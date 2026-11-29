@@ -1,4 +1,5 @@
 import DateText from '@/Components/DateText';
+import { GlassBackLink, GlassCard, GlassPage } from '@/Components/glass';
 import { BackLink, Card, EmptyState, Page, StatusBadge } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { BookOpenIcon } from '@heroicons/react/24/outline';
@@ -10,16 +11,20 @@ import { useTranslation } from 'react-i18next';
 export default function Mine({ loans }) {
     const { t } = useTranslation();
     const { auth } = usePage().props;
+    const plain = auth.role === 'parent' || auth.role === 'teacher';
+    const PageC = plain ? Page : GlassPage;
+    const CardC = plain ? Card : GlassCard;
+    const BackLinkC = plain ? BackLink : GlassBackLink;
 
     return (
         <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">{t('library.my_title')}</h2>}>
-            <Page title={t('library.my_title')} description={t('library.my_desc')} width="default" back={<BackLink big={auth.role === 'teacher'} href={route('dashboard')}>{t('common.back')}</BackLink>}>
+            <PageC title={t('library.my_title')} description={t('library.my_desc')} width="default" back={<BackLinkC big={auth.role === 'teacher'} href={route('dashboard')}>{t('common.back')}</BackLinkC>}>
                 {loans.length === 0 ? (
-                    <Card><EmptyState icon={BookOpenIcon} title={t('library.my_none_title')}>{t('library.my_none_body')}</EmptyState></Card>
+                    <CardC><EmptyState icon={BookOpenIcon} title={t('library.my_none_title')}>{t('library.my_none_body')}</EmptyState></CardC>
                 ) : (
                     <div className="space-y-3">
                         {loans.map((l) => (
-                            <Card key={l.id} data-testid="my-loan-row">
+                            <CardC key={l.id} data-testid="my-loan-row">
                                 <div className="flex flex-wrap items-center justify-between gap-3">
                                     <div>
                                         <p className="text-base font-semibold text-stone-900 dark:text-stone-100">{l.book_title}</p>
@@ -37,11 +42,11 @@ export default function Mine({ loans }) {
                                         <StatusBadge tone={l.status === 'active' ? 'info' : l.status === 'returned' ? 'success' : 'warning'} label={t(`library.status_${l.status === 'active' ? 'on_loan' : l.status}`)} />
                                     </div>
                                 </div>
-                            </Card>
+                            </CardC>
                         ))}
                     </div>
                 )}
-            </Page>
+            </PageC>
         </AuthenticatedLayout>
     );
 }

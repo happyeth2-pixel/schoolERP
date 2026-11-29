@@ -1,3 +1,4 @@
+import { GlassBackLink, GlassCard, GlassPage } from '@/Components/glass';
 import { BackLink, Card, EmptyState, Page, SectionHeader } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { BanknotesIcon } from '@heroicons/react/24/outline';
@@ -9,18 +10,22 @@ const money = (n) => Number(n).toLocaleString(undefined, { minimumFractionDigits
 export default function Mine({ employee, payslips }) {
     const { t } = useTranslation();
     const { auth } = usePage().props;
+    const plain = auth.role === 'parent' || auth.role === 'teacher';
+    const PageC = plain ? Page : GlassPage;
+    const CardC = plain ? Card : GlassCard;
+    const BackLinkC = plain ? BackLink : GlassBackLink;
 
     return (
         <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">{t('payroll.my_title')}</h2>}>
-            <Page
+            <PageC
                 title={t('payroll.my_title')}
                 description={t('payroll.my_desc')}
-                back={<BackLink big={auth.role === 'teacher'} href={route('dashboard')}>{t('common.back')}</BackLink>}
+                back={<BackLinkC big={auth.role === 'teacher'} href={route('dashboard')}>{t('common.back')}</BackLinkC>}
             >
                 {!employee ? (
-                    <Card><EmptyState icon={BanknotesIcon} title={t('payroll.no_employee_record_title')}>{t('payroll.no_employee_record_body')}</EmptyState></Card>
+                    <CardC><EmptyState icon={BanknotesIcon} title={t('payroll.no_employee_record_title')}>{t('payroll.no_employee_record_body')}</EmptyState></CardC>
                 ) : (
-                    <Card>
+                    <CardC>
                         <SectionHeader as="h3" title={t('payroll.my_title')} />
                         {payslips.length === 0 ? (
                             <p className="text-base text-stone-600 dark:text-stone-400" data-testid="no-payslips">{t('payroll.no_payslips')}</p>
@@ -39,9 +44,9 @@ export default function Mine({ employee, payslips }) {
                                 ))}
                             </ul>
                         )}
-                    </Card>
+                    </CardC>
                 )}
-            </Page>
+            </PageC>
         </AuthenticatedLayout>
     );
 }

@@ -1,47 +1,15 @@
 import DateInput from '@/Components/DateInput';
 import { BackLink, Button, Card, EmptyState, Input, Page, Select } from '@/Components/ui';
+import useAuditWords from '@/hooks/useAuditWords';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
-import { useTranslation } from 'react-i18next';
 
 // The audit log: who did what, to which record, when, why, and exactly what changed. Every column the old table
 // had is still here (time, person, action code, record type and number, before/after, reason, IP address) and
 // the filters and the Excel export are unchanged; this only says it in words. The raw action code is always shown
 // beside its plain-language sentence, so nothing is hidden and nothing is lost in translation.
-
-const humanise = (s) => String(s).replaceAll('_', ' ').replaceAll('.', ' ');
-
-function useAuditWords() {
-    const { t, i18n } = useTranslation();
-    const has = (key) => i18n.exists(key);
-
-    const noun = (model) => {
-        const key = `audit.noun_${String(model).replace(/([a-z])([A-Z])/g, '$1_$2').toLowerCase()}`;
-        return has(key) ? t(key) : humanise(String(model).replace(/([a-z])([A-Z])/g, '$1 $2')).toLowerCase();
-    };
-
-    /** "student.promoted" -> "A student was promoted"; unknown codes fall back to "Changed: student", never to nothing. */
-    const action = (code) => {
-        const named = `audit.action_${code.replaceAll('.', '_')}`;
-        if (has(named)) return t(named);
-        const [model, ...rest] = code.split('.');
-        const verb = rest.join('_');
-        const generic = `audit.generic_${verb}`;
-        if (has(generic)) return t(generic, { noun: noun(model) });
-        return t('audit.generic_other', { noun: noun(model), what: humanise(verb) });
-    };
-
-    const value = (v) => {
-        if (v === null || v === undefined || v === '') return t('audit.empty');
-        if (v === true) return t('audit.yes');
-        if (v === false) return t('audit.no');
-        return typeof v === 'object' ? JSON.stringify(v) : String(v);
-    };
-
-    return { t, action, noun, value };
-}
 
 /** field: was X, now Y -- in words as well as colour. */
 function Changes({ before, after, limit = 4 }) {

@@ -197,6 +197,11 @@ return [
         'body' => 'ናይ :subject ምደባ «:title» ጽባሕ ይበቅዕ።',
     ],
 
+    'attendance_reminder' => [
+        'title' => 'መዘኻኸሪ ህላወ',
+        'body' => ':section ናይ ሎሚ ህላወ ገና ኣይተመዝገበን። በጃኻ ክትክእል ከለኻ መዝግቦ።',
+    ],
+
     'new_parent_message' => [
         'title' => 'ሓድሽ መልእኽቲ',
         'body' => ':sender ብዛዕባ :student መልእኽቲ ልኢኹ።',

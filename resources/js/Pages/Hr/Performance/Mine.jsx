@@ -1,3 +1,4 @@
+import { GlassBackLink, GlassCard, GlassPage } from '@/Components/glass';
 import { BackLink, Card, EmptyState, Page, SectionHeader } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { StarIcon } from '@heroicons/react/24/outline';
@@ -7,18 +8,22 @@ import { useTranslation } from 'react-i18next';
 export default function Mine({ employee, reviews }) {
     const { t } = useTranslation();
     const { auth } = usePage().props;
+    const plain = auth.role === 'parent' || auth.role === 'teacher';
+    const PageC = plain ? Page : GlassPage;
+    const CardC = plain ? Card : GlassCard;
+    const BackLinkC = plain ? BackLink : GlassBackLink;
 
     return (
         <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">{t('performance.my_title')}</h2>}>
-            <Page
+            <PageC
                 title={t('performance.my_title')}
                 description={t('performance.my_desc')}
-                back={<BackLink big={auth.role === 'teacher'} href={route('dashboard')}>{t('common.back')}</BackLink>}
+                back={<BackLinkC big={auth.role === 'teacher'} href={route('dashboard')}>{t('common.back')}</BackLinkC>}
             >
                 {!employee ? (
-                    <Card><EmptyState icon={StarIcon} title={t('performance.no_employee_record_title')}>{t('performance.no_employee_record_body')}</EmptyState></Card>
+                    <CardC><EmptyState icon={StarIcon} title={t('performance.no_employee_record_title')}>{t('performance.no_employee_record_body')}</EmptyState></CardC>
                 ) : (
-                    <Card>
+                    <CardC>
                         <SectionHeader as="h3" title={t('performance.my_reviews_title')} />
                         {reviews.length === 0 ? (
                             <p className="text-base text-stone-600 dark:text-stone-400" data-testid="no-reviews">{t('performance.no_reviews')}</p>
@@ -33,9 +38,9 @@ export default function Mine({ employee, reviews }) {
                                 ))}
                             </ul>
                         )}
-                    </Card>
+                    </CardC>
                 )}
-            </Page>
+            </PageC>
         </AuthenticatedLayout>
     );
 }

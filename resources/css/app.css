@@ -58,6 +58,73 @@
     font-feature-settings: 'liga' 1, 'kern' 1;
 }
 
+/* The "warm frosted glass" look (the redesigned sidebar/header, the owner's executive dashboard, and
+   the Students/Staff/Help/My-* pages that switch to it for every role except parent/teacher -- see
+   AuthenticatedLayout's own noSidebar). Values live here, once, so the whole look can be re-themed (or
+   fixed for dark mode, as it was here) in one place instead of hunting down every literal hex across
+   a dozen files. Light is the values the design brief specified; dark keeps the same forest/brass
+   identity, just restated for a dark surface instead of silently reusing the light hex (which is what
+   made dark mode unreadable here before this block existed). */
+:root {
+    --glass-sand-from: #F4F1EA;
+    --glass-sand-to: #E6ECE8;
+    --glass-surface: rgba(255, 255, 255, 0.65);
+    --glass-surface-soft: rgba(255, 255, 255, 0.70);
+    --glass-surface-strong: rgba(255, 255, 255, 0.92);
+    --glass-surface-hover: rgba(255, 255, 255, 0.70);
+    --glass-border: rgba(255, 255, 255, 0.8);
+    --glass-divider: rgba(20, 54, 40, 0.08);
+    --glass-ink: #143628;
+    --glass-ink-body: #2A3330;
+    --glass-ink-muted: #6B7570;
+    --glass-ink-faint: #8C9690;
+    --glass-hover: rgba(20, 54, 40, 0.08);
+    --glass-ink-tint: rgba(20, 54, 40, 0.10);
+    --glass-ink-soft: #4A6358;
+    --glass-brass: #B08D57;
+    --glass-brass-text: #8A6A3E;
+    --glass-brass-tint: rgba(176, 141, 87, 0.15);
+    --glass-brass-hover: rgba(176, 141, 87, 0.10);
+    --glass-brass-soft: rgba(176, 141, 87, 0.45);
+    --glass-sage-tint: rgba(207, 227, 218, 0.6);
+    --glass-active-bg: #143628;
+    --glass-active-hover: #0E2A20;
+    /* RevenueExpenseChart's two series. Green+brass (the page's own accent pair) fails the dataviz
+       skill's CVD check outright on a dark surface (validated ΔE 3.0, below the 6-8 floor), so the
+       second series is blue instead -- green+blue is the one pair that cleared every check in BOTH
+       light and dark (see the validator runs in this change's history). */
+    --glass-chart-revenue: #008300;
+    --glass-chart-expense: #2a78d6;
+}
+
+.dark {
+    --glass-sand-from: #15201B;
+    --glass-sand-to: #0E1713;
+    --glass-surface: rgba(30, 42, 36, 0.70);
+    --glass-surface-soft: rgba(30, 42, 36, 0.60);
+    --glass-surface-strong: rgba(23, 36, 29, 0.95);
+    --glass-surface-hover: rgba(255, 255, 255, 0.06);
+    --glass-border: rgba(255, 255, 255, 0.10);
+    --glass-divider: rgba(255, 255, 255, 0.08);
+    --glass-ink: #EAF2EE;
+    --glass-ink-body: #D7E0DB;
+    --glass-ink-muted: #9BA8A1;
+    --glass-ink-faint: #7C8880;
+    --glass-hover: rgba(255, 255, 255, 0.08);
+    --glass-ink-tint: rgba(255, 255, 255, 0.10);
+    --glass-ink-soft: #B9C4BE;
+    --glass-brass: #D9B978;
+    --glass-brass-text: #E3C78A;
+    --glass-brass-tint: rgba(217, 185, 120, 0.20);
+    --glass-brass-hover: rgba(217, 185, 120, 0.12);
+    --glass-brass-soft: rgba(217, 185, 120, 0.35);
+    --glass-sage-tint: rgba(31, 92, 71, 0.25);
+    --glass-active-bg: #2F6F52;
+    --glass-active-hover: #1A4433;
+    --glass-chart-revenue: #0ca30c;
+    --glass-chart-expense: #3987e5;
+}
+
 .ph-glass {
     background: rgba(255, 255, 255, 0.08);
     backdrop-filter: blur(18px) saturate(140%);

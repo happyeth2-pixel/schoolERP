@@ -136,9 +136,14 @@ function NotificationBell() {
     );
 }
 
-// The sidebar is a dark, fixed surface in both themes -- its own brand chrome, not something that
-// flips with light/dark mode -- so the active page is "obviously obvious": a solid filled pill, never
-// a thin coloured line at the edge of an otherwise plain row.
+// The sidebar is a warm frosted-glass card, fixed in both themes -- its own brand chrome (like the
+// public marketing nav and the owner executive dashboard), not something that flips with the app's
+// light/dark toggle. The active page is "obviously obvious": a solid forest-green pill, never a thin
+// coloured line at the edge of an otherwise plain row. Per-section rainbow colour-coding (the previous
+// "Overview is the blue one, Organization is the purple one" scheme) was deliberately dropped for this
+// look -- a single brand accent (forest pill, brass icon) reads as "one considered system", which a
+// 14-hue rainbow does not; the section GROUPING itself (the labelled, collapsible headers) still does
+// the scannability job the old colour-coding was for.
 /** The same unread count the header bell shows, repeated here -- "Notifications" in the menu should say
  *  how many are unread too, not just the bell icon up top (which, on a phone with the sidebar closed, is
  *  the only place it would otherwise show at all). */
@@ -149,14 +154,14 @@ function sidebarBadgeFor(route_, notifications) {
     return n > 0 ? (n > 9 ? '9+' : n) : null;
 }
 
-function SidebarLink({ item, collapsed, accent = ACCENTS.slate }) {
+function SidebarLink({ item, collapsed }) {
     const { notifications } = usePage().props;
     const Icon = item.icon;
-    const base = `flex min-h-[48px] items-center gap-3 rounded-lg px-3 py-2 text-base transition-colors md:min-h-[40px] md:gap-2.5 md:text-sm ${collapsed ? 'justify-center' : ''}`;
+    const base = `flex min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-base transition-colors md:min-h-[40px] md:gap-2.5 md:text-sm ${collapsed ? 'justify-center' : ''}`;
 
     if (!item.enabled) {
         return (
-            <span className={`${base} cursor-not-allowed text-stone-600`} title="Coming in a later phase">
+            <span className={`${base} cursor-not-allowed text-[var(--glass-ink-faint)]`} title="Coming in a later phase">
                 {Icon && <Icon className="h-5 w-5 shrink-0" />}
                 {!collapsed && item.label}
             </span>
@@ -170,14 +175,14 @@ function SidebarLink({ item, collapsed, accent = ACCENTS.slate }) {
         <Link
             href={route(item.route, item.params)}
             title={collapsed ? item.label : undefined}
-            className={`${base} relative ${
-                active ? 'bg-brand-700 font-semibold text-white' : `text-stone-300 ${accent.hover}`
+            className={`${base} relative font-['Inter',sans-serif] ${
+                active ? 'bg-[var(--glass-active-bg)] font-semibold text-white' : 'text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]'
             }`}
         >
-            {Icon && <Icon className={`h-5 w-5 shrink-0 ${active ? '' : accent.text}`} />}
+            {Icon && <Icon className={`h-5 w-5 shrink-0 ${active ? 'text-[#D9B978]' : 'text-[var(--glass-brass)]'}`} />}
             {!collapsed && <span className="flex-1">{item.label}</span>}
             {badge && (
-                <span className={`flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-semibold ${collapsed ? 'absolute -right-1 -top-1' : ''} ${active ? 'bg-white text-brand-700' : 'bg-red-600 text-white'}`}>
+                <span className={`flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-semibold ${collapsed ? 'absolute -right-1 -top-1' : ''} ${active ? 'bg-white text-[var(--glass-ink)]' : 'bg-[var(--glass-brass-text)] text-white'}`}>
                     {badge}
                 </span>
             )}
@@ -185,74 +190,15 @@ function SidebarLink({ item, collapsed, accent = ACCENTS.slate }) {
     );
 }
 
-const MOBILE_NAV_TINTS = [
-    'bg-sky-700 text-white', 'bg-violet-700 text-white', 'bg-emerald-700 text-white', 'bg-amber-700 text-white',
-    'bg-rose-700 text-white', 'bg-indigo-700 text-white', 'bg-teal-700 text-white', 'bg-fuchsia-700 text-white',
-    'bg-cyan-700 text-white', 'bg-orange-700 text-white', 'bg-lime-700 text-white', 'bg-pink-700 text-white',
-];
-
-// Desktop sidebar: each section gets its own colour identity (header hover, chevron, and its items'
-// icons/hover all pick it up) so a long, dropdown-folded menu stays visually sortable at a glance --
-// "Overview is the blue one, Organization is the purple one" -- instead of every section looking the
-// same dark row. Classes are written out in full (never built from a template string) because Tailwind's
-// build only keeps classes it can see literally in the source.
-const ACCENTS = {
-    blue: { hover: 'hover:bg-blue-900/30 hover:text-blue-200', text: 'text-blue-400' },
-    purple: { hover: 'hover:bg-purple-900/30 hover:text-purple-200', text: 'text-purple-400' },
-    slate: { hover: 'hover:bg-slate-700/40 hover:text-slate-200', text: 'text-slate-300' },
-    indigo: { hover: 'hover:bg-indigo-900/30 hover:text-indigo-200', text: 'text-indigo-400' },
-    emerald: { hover: 'hover:bg-emerald-900/30 hover:text-emerald-200', text: 'text-emerald-400' },
-    teal: { hover: 'hover:bg-teal-900/30 hover:text-teal-200', text: 'text-teal-400' },
-    rose: { hover: 'hover:bg-rose-900/30 hover:text-rose-200', text: 'text-rose-400' },
-    pink: { hover: 'hover:bg-pink-900/30 hover:text-pink-200', text: 'text-pink-400' },
-    orange: { hover: 'hover:bg-orange-900/30 hover:text-orange-200', text: 'text-orange-400' },
-    cyan: { hover: 'hover:bg-cyan-900/30 hover:text-cyan-200', text: 'text-cyan-400' },
-    lime: { hover: 'hover:bg-lime-900/30 hover:text-lime-200', text: 'text-lime-300' },
-    fuchsia: { hover: 'hover:bg-fuchsia-900/30 hover:text-fuchsia-200', text: 'text-fuchsia-400' },
-    amber: { hover: 'hover:bg-amber-900/30 hover:text-amber-200', text: 'text-amber-400' },
-    green: { hover: 'hover:bg-green-900/30 hover:text-green-200', text: 'text-green-400' },
-    yellow: { hover: 'hover:bg-yellow-900/30 hover:text-yellow-200', text: 'text-yellow-300' },
-    sky: { hover: 'hover:bg-sky-900/30 hover:text-sky-200', text: 'text-sky-400' },
-    violet: { hover: 'hover:bg-violet-900/30 hover:text-violet-200', text: 'text-violet-400' },
-    red: { hover: 'hover:bg-red-900/30 hover:text-red-200', text: 'text-red-400' },
-    stone: { hover: 'hover:bg-stone-700/40 hover:text-stone-200', text: 'text-stone-300' },
-};
-
-const SECTION_COLOR = {
-    overview: 'blue',
-    organization: 'purple',
-    settings: 'slate',
-    academics: 'indigo',
-    results: 'emerald',
-    people: 'teal',
-    discipline: 'rose',
-    medical: 'pink',
-    assignments: 'orange',
-    attendance: 'cyan',
-    finance: 'lime',
-    communication: 'fuchsia',
-    inventory: 'amber',
-    library: 'green',
-    procurement: 'yellow',
-    accounting: 'sky',
-    hr: 'violet',
-    reports: 'red',
-    oversight: 'stone',
-    my_school: 'teal',
-};
-
-function sectionAccent(id) {
-    return ACCENTS[SECTION_COLOR[id]] ?? ACCENTS.slate;
-}
-
-/** The mobile drawer's version of a nav item: a big, colourful icon tile instead of a thin dark row --
- *  same data, same permissions, same route, just sized and styled for a thumb instead of a mouse. */
-function MobileNavTile({ item, tintIndex }) {
+/** The mobile drawer's version of a nav item: a big glass tile instead of a thin row -- same data,
+ *  same permissions, same route, just sized and styled for a thumb instead of a mouse. Every tile
+ *  shares one warm-glass look (no more per-item rainbow tint) to match the desktop rail. */
+function MobileNavTile({ item }) {
     const { notifications } = usePage().props;
 
     if (!item.enabled) {
         return (
-            <span className="flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-stone-700 p-3 text-center text-sm font-semibold text-stone-600" title="Coming in a later phase">
+            <span className="flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-[rgba(20,54,40,0.15)] p-3 text-center text-sm font-semibold text-[var(--glass-ink-faint)]" title="Coming in a later phase">
                 {item.icon && <item.icon className="h-6 w-6" aria-hidden="true" />}
                 {item.label}
             </span>
@@ -261,17 +207,18 @@ function MobileNavTile({ item, tintIndex }) {
 
     const active = route().current(item.route);
     const badge = sidebarBadgeFor(item.route, notifications);
-    const tint = MOBILE_NAV_TINTS[tintIndex % MOBILE_NAV_TINTS.length];
 
     return (
         <Link
             href={route(item.route, item.params)}
-            className={`relative flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-xl p-3 text-center text-sm font-semibold leading-tight ${tint} ${active ? 'ring-4 ring-white' : ''}`}
+            className={`relative flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center text-sm font-semibold font-['Inter',sans-serif] leading-tight backdrop-blur-md ${
+                active ? 'border-[var(--glass-active-bg)] bg-[var(--glass-active-bg)] text-white' : 'border-[var(--glass-border)] bg-[var(--glass-surface)] text-[var(--glass-ink-body)]'
+            }`}
         >
-            {item.icon && <item.icon className="h-7 w-7" aria-hidden="true" />}
+            {item.icon && <item.icon className={`h-7 w-7 ${active ? 'text-[#D9B978]' : 'text-[var(--glass-brass)]'}`} aria-hidden="true" />}
             {item.label}
             {badge && (
-                <span className="absolute right-2 top-2 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-red-600 px-1 text-[11px] font-bold text-white">
+                <span className={`absolute right-2 top-2 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-[11px] font-bold ${active ? 'bg-white text-[var(--glass-ink)]' : 'bg-[var(--glass-brass-text)] text-white'}`}>
                     {badge}
                 </span>
             )}
@@ -305,13 +252,13 @@ function MyChildren() {
     if (!parentChildren || parentChildren.length === 0) return null;
 
     return (
-        <div className="shrink-0 border-b border-stone-800 px-4 py-3">
-            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-stone-500">{t('parent.sidebar_my_children')}</p>
+        <div className="shrink-0 border-b border-[var(--glass-divider)] px-4 py-3">
+            <p className="mb-1.5 font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wider text-[var(--glass-ink-faint)]">{t('parent.sidebar_my_children')}</p>
             <ul className="space-y-1">
                 {parentChildren.map((c) => (
-                    <li key={c.id} className="flex items-baseline gap-2 text-sm">
-                        <span className="font-bold text-stone-100">{c.name}</span>
-                        {c.class && <span className="truncate font-bold text-brand-400">{c.class}</span>}
+                    <li key={c.id} className="flex items-baseline gap-2 font-['Inter',sans-serif] text-sm">
+                        <span className="font-bold text-[var(--glass-ink)]">{c.name}</span>
+                        {c.class && <span className="truncate font-bold text-[var(--glass-brass)]">{c.class}</span>}
                     </li>
                 ))}
             </ul>
@@ -400,146 +347,171 @@ function Sidebar({ mobileOpen, onClose }) {
 
     const isOpen = (section, index) => Boolean(query) || (stored[section.id] ?? (index < 3 || section.id === activeId));
 
+    const user = auth.user;
+
     return (
-        <aside
-            className={`fixed inset-y-0 left-0 z-30 flex w-[88vw] max-w-sm transform flex-col bg-forest-950 transition-all lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
-                collapsed ? 'lg:w-16' : 'lg:w-64'
+        // The warm sand/sage mesh is this rail's OWN backdrop, scoped to this fixed-width column only --
+        // not the whole app's background (every other page keeps its existing stone-100/900 content
+        // area; see the root wrapper below). That keeps this a self-contained "standalone sidebar"
+        // redesign rather than a retint of all ~90 pages behind it.
+        <div
+            className={`fixed inset-y-0 left-0 z-30 w-[88vw] max-w-sm transform bg-gradient-to-b from-[var(--glass-sand-from)] to-[var(--glass-sand-to)] p-3 transition-all lg:sticky lg:top-0 lg:h-screen lg:translate-x-0 ${
+                collapsed ? 'lg:w-24' : 'lg:w-72'
             } ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}`}
         >
-            <div className="flex h-16 shrink-0 items-center gap-1 border-b border-forest-800 px-4">
-                <Link href="/" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brand-400 bg-white p-0.5">
-                    <img src="/images/brand/paradise-logo.jpg" alt="School of Paradise Hills crest" className="h-full w-full rounded-full object-cover" />
-                </Link>
+            <aside className="flex h-full flex-col overflow-hidden rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)] backdrop-blur-md">
+                {/* School crest header. When collapsed (desktop-only -- see toggleCollapsed's own comment,
+                    this never applies on mobile), the logo and the collapse/expand button no longer fit
+                    side by side in a 96px-wide rail, so the row becomes a column instead: logo on top,
+                    the button it would otherwise crowd out stacked right below it, both still reachable. */}
+                <div className={`flex shrink-0 items-center gap-1 border-b border-[var(--glass-divider)] px-4 ${collapsed ? 'h-16 lg:h-auto lg:flex-col lg:justify-center lg:gap-2 lg:py-3' : 'h-16'}`}>
+                    <Link href="/" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--glass-brass)] bg-white p-0.5">
+                        <img src="/images/brand/paradise-logo.jpg" alt="School of Paradise Hills crest" className="h-full w-full rounded-full object-cover" />
+                    </Link>
+                    {!collapsed && (
+                        <span className="min-w-0 flex-1 truncate pl-1.5 font-['Playfair_Display',serif] text-sm font-semibold text-[var(--glass-ink)]">
+                            {auth.school?.name ?? 'School ERP'}
+                        </span>
+                    )}
+                    {collapsed && <span className="flex-1 lg:hidden" aria-hidden="true" />}
+                    {/* Mobile: the drawer is an overlay over the page, so it needs its own obvious way to close,
+                        not just "tap the dark area behind it". Desktop never shows this -- there, the rail is
+                        part of the page, not a drawer. */}
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label={t('layout.close_menu')}
+                        title={t('layout.close_menu')}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--glass-ink-soft)] hover:bg-[var(--glass-hover)] lg:hidden"
+                    >
+                        <XMarkIcon className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    {/* Desktop only: collapse the rail to icons to get the width back, or expand it again. */}
+                    <button
+                        type="button"
+                        onClick={toggleCollapsed}
+                        aria-label={collapsed ? t('layout.expand_menu') : t('layout.collapse_menu')}
+                        title={collapsed ? t('layout.expand_menu') : t('layout.collapse_menu')}
+                        className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--glass-ink-soft)] hover:bg-[var(--glass-hover)] lg:flex"
+                    >
+                        {collapsed ? <ChevronDoubleRightIcon className="h-5 w-5" aria-hidden="true" /> : <ChevronDoubleLeftIcon className="h-5 w-5" aria-hidden="true" />}
+                    </button>
+                </div>
+
+                {!collapsed && <MyChildren />}
+
                 {!collapsed && (
-                    <span className="min-w-0 flex-1 truncate pl-1.5 text-sm font-semibold text-stone-100">
-                        {auth.school?.name ?? 'School ERP'}
-                    </span>
-                )}
-                {collapsed && <span className="flex-1" aria-hidden="true" />}
-                {/* Mobile: the drawer is an overlay over the page, so it needs its own obvious way to close,
-                    not just "tap the dark area behind it". Desktop never shows this -- there, the rail is
-                    part of the page, not a drawer. */}
-                <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label={t('layout.close_menu')}
-                    title={t('layout.close_menu')}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-stone-400 hover:bg-forest-800 hover:text-white lg:hidden"
-                >
-                    <XMarkIcon className="h-5 w-5" aria-hidden="true" />
-                </button>
-                {/* Desktop only: collapse the rail to icons to get the width back, or expand it again. */}
-                <button
-                    type="button"
-                    onClick={toggleCollapsed}
-                    aria-label={collapsed ? t('layout.expand_menu') : t('layout.collapse_menu')}
-                    title={collapsed ? t('layout.expand_menu') : t('layout.collapse_menu')}
-                    className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-stone-400 hover:bg-forest-800 hover:text-white lg:flex"
-                >
-                    {collapsed ? <ChevronDoubleRightIcon className="h-5 w-5" aria-hidden="true" /> : <ChevronDoubleLeftIcon className="h-5 w-5" aria-hidden="true" />}
-                </button>
-            </div>
-
-            {!collapsed && <MyChildren />}
-
-            {!collapsed && (
-                <div className="shrink-0 px-3 pt-3">
-                    <div className="relative">
-                        <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-500" aria-hidden="true" />
-                        <input
-                            type="search"
-                            value={navSearch}
-                            onChange={(e) => setNavSearch(e.target.value)}
-                            placeholder={t('layout.search_menu')}
-                            aria-label={t('layout.search_menu')}
-                            className="h-11 w-full rounded-lg border-2 border-forest-800 bg-forest-900 pl-9 pr-3 text-sm text-stone-100 placeholder:text-stone-500 focus:border-brand-500 focus:outline-none"
-                        />
+                    <div className="shrink-0 px-3 pt-3">
+                        <div className="relative">
+                            <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--glass-ink-faint)]" aria-hidden="true" />
+                            <input
+                                type="search"
+                                value={navSearch}
+                                onChange={(e) => setNavSearch(e.target.value)}
+                                placeholder={t('layout.search_menu')}
+                                aria-label={t('layout.search_menu')}
+                                className="h-11 w-full rounded-lg border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] pl-9 pr-3 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] placeholder:text-[var(--glass-ink-faint)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
+                            />
+                        </div>
                     </div>
-                </div>
-            )}
-
-            <nav ref={navRef} onScroll={saveScroll} className="flex-1 space-y-4 overflow-y-auto px-3 py-4" aria-label={t('layout.main_menu')}>
-                {query && filteredSections.length === 0 && (
-                    <p className="px-1 text-sm text-stone-500">{t('layout.search_no_results')}</p>
                 )}
-                {/* Mobile: a dense dark text list asks a first-time phone user to read and parse rows of
-                    small type -- the same reason Home is giant buttons for a parent or teacher. Every
-                    item here is the exact same permission-filtered data as the desktop list below, just
-                    shown as big, colourful, icon-forward tiles instead -- unchanged. The only thing added
-                    is the same colour-coded dropdown header the desktop rail has, so a long menu folds
-                    here too instead of being one long scroll. */}
-                <div className="space-y-3 lg:hidden">
-                    {filteredSections.filter((section) => section.items.length > 0).map((section, sIndex) => {
-                        const open = isOpen(section, sIndex);
-                        const accent = sectionAccent(section.id);
-                        const panelId = `nav-section-mobile-${section.id}`;
 
-                        return (
-                            <div key={section.id ?? section.label}>
-                                <button
-                                    type="button"
-                                    aria-expanded={open}
-                                    aria-controls={panelId}
-                                    onClick={() => save({ ...stored, [section.id]: !open })}
-                                    className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-1 text-left text-xs font-semibold uppercase tracking-wider transition-colors ${open ? accent.text : 'text-stone-500'} ${accent.hover}`}
-                                >
-                                    {section.label}
-                                    <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-                                </button>
-                                {open && (
-                                    <div id={panelId} className="mt-2 grid grid-cols-2 gap-3">
-                                        {section.items.map((item) => (
-                                            <MobileNavTile key={item.label} item={item} tintIndex={sIndex} />
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
-                </div>
+                <nav ref={navRef} onScroll={saveScroll} className="flex-1 space-y-4 overflow-y-auto px-3 py-4" aria-label={t('layout.main_menu')}>
+                    {query && filteredSections.length === 0 && (
+                        <p className="px-1 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-faint)]">{t('layout.search_no_results')}</p>
+                    )}
+                    {/* Mobile: a dense text list asks a first-time phone user to read and parse rows of small
+                        type -- the same reason Home is giant buttons for a parent or teacher. Every item here
+                        is the exact same permission-filtered data as the desktop list below, just sized and
+                        styled for a thumb instead of a mouse. The only thing added is the same collapsible
+                        dropdown header the desktop rail has, so a long menu folds here too instead of being
+                        one long scroll. */}
+                    <div className="space-y-3 lg:hidden">
+                        {filteredSections.filter((section) => section.items.length > 0).map((section, sIndex) => {
+                            const open = isOpen(section, sIndex);
+                            const panelId = `nav-section-mobile-${section.id}`;
 
-                <div className="hidden lg:block lg:space-y-4">
-                {collapsed
-                    ? sections.map((section) => {
-                        const accent = sectionAccent(section.id);
-                        return (
-                            <div key={section.id ?? section.label} className="space-y-0.5 border-t border-forest-800 pt-2 first:border-t-0 first:pt-0">
+                            return (
+                                <div key={section.id ?? section.label}>
+                                    <button
+                                        type="button"
+                                        aria-expanded={open}
+                                        aria-controls={panelId}
+                                        onClick={() => save({ ...stored, [section.id]: !open })}
+                                        className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-1 text-left font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--glass-hover)] ${open ? 'text-[var(--glass-ink)]' : 'text-[var(--glass-ink-faint)]'}`}
+                                    >
+                                        {section.label}
+                                        <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                                    </button>
+                                    {open && (
+                                        <div id={panelId} className="mt-2 grid grid-cols-2 gap-3">
+                                            {section.items.map((item) => (
+                                                <MobileNavTile key={item.label} item={item} />
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+
+                    <div className="hidden lg:block lg:space-y-4">
+                    {collapsed
+                        ? sections.map((section) => (
+                            <div key={section.id ?? section.label} className="space-y-0.5 border-t border-[var(--glass-divider)] pt-2 first:border-t-0 first:pt-0">
                                 {section.items.map((item) => (
-                                    <SidebarLink key={item.label} item={item} accent={accent} collapsed />
+                                    <SidebarLink key={item.label} item={item} collapsed />
                                 ))}
                             </div>
-                        );
-                    })
-                    : filteredSections.map((section, index) => {
-                        const open = isOpen(section, index);
-                        const panelId = `nav-section-${section.id}`;
-                        const accent = sectionAccent(section.id);
+                        ))
+                        : filteredSections.map((section, index) => {
+                            const open = isOpen(section, index);
+                            const panelId = `nav-section-${section.id}`;
 
-                        return (
-                            <div key={section.id ?? section.label}>
-                                <button
-                                    type="button"
-                                    aria-expanded={open}
-                                    aria-controls={panelId}
-                                    onClick={() => save({ ...stored, [section.id]: !open })}
-                                    className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 text-left text-xs font-semibold uppercase tracking-wider transition-colors ${open ? accent.text : 'text-stone-500'} ${accent.hover}`}
-                                >
-                                    {section.label}
-                                    <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-                                </button>
-                                {open && (
-                                    <div id={panelId} className="mt-0.5 space-y-0.5">
-                                        {section.items.map((item) => (
-                                            <SidebarLink key={item.label} item={item} accent={accent} />
-                                        ))}
-                                    </div>
-                                )}
-                            </div>
-                        );
-                    })}
+                            return (
+                                <div key={section.id ?? section.label}>
+                                    <button
+                                        type="button"
+                                        aria-expanded={open}
+                                        aria-controls={panelId}
+                                        onClick={() => save({ ...stored, [section.id]: !open })}
+                                        className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 text-left font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--glass-hover)] ${open ? 'text-[var(--glass-ink)]' : 'text-[var(--glass-ink-faint)]'}`}
+                                    >
+                                        {section.label}
+                                        <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                                    </button>
+                                    {open && (
+                                        <div id={panelId} className="mt-0.5 space-y-0.5">
+                                            {section.items.map((item) => (
+                                                <SidebarLink key={item.label} item={item} />
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            );
+                        })}
+                    </div>
+                </nav>
+
+                {/* Head-of-school (or whichever role is signed in) profile card, pinned at the bottom --
+                    a glass tile of its own, same ingredients as every other card on this rail. */}
+                <div className="shrink-0 border-t border-[var(--glass-divider)] p-3">
+                    <Link
+                        href={route('profile.edit')}
+                        className={`flex items-center gap-3 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] p-2.5 transition-colors hover:bg-[var(--glass-surface-strong)] ${collapsed ? 'justify-center' : ''}`}
+                        title={collapsed ? user.name : undefined}
+                    >
+                        <Avatar src={user.profile_photo_url} name={user.name} size={36} fallback="initials" />
+                        {!collapsed && (
+                            <span className="min-w-0 flex-1 font-['Inter',sans-serif] leading-tight">
+                                <span className="block truncate text-sm font-semibold text-[var(--glass-ink)]">{user.name}</span>
+                                <span className="block truncate text-xs text-[var(--glass-ink-faint)]">{user.title || auth.role}</span>
+                            </span>
+                        )}
+                    </Link>
                 </div>
-            </nav>
-        </aside>
+            </aside>
+        </div>
     );
 }
 
@@ -572,7 +544,13 @@ export default function AuthenticatedLayout({ header, children }) {
     }, [locale]);
 
     return (
-        <div className="min-h-screen bg-stone-100 dark:bg-stone-900 lg:flex">
+        // The warm sand/sage backdrop is every page's own background for every role that gets the
+        // redesigned sidebar (not just the owner's bespoke dashboard content, which painted its own
+        // copy of this same gradient before this existed app-wide -- see OwnerExecutiveDashboard in
+        // Pages/Dashboard.jsx). Parents and teachers keep the plain stone background unchanged, same
+        // scope as noSidebar itself -- their simplified, low-literacy-first screens were never part of
+        // this redesign.
+        <div className={`min-h-screen lg:flex ${noSidebar ? 'bg-stone-100 dark:bg-stone-900' : 'bg-gradient-to-br from-[var(--glass-sand-from)] to-[var(--glass-sand-to)]'}`}>
             {!noSidebar && (
                 <Sidebar
                     mobileOpen={mobileOpen}
@@ -588,7 +566,7 @@ export default function AuthenticatedLayout({ header, children }) {
             )}
 
             <div className="flex min-h-screen flex-1 flex-col">
-                <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-stone-200 bg-white px-3 sm:px-4 dark:border-stone-700 dark:bg-stone-800">
+                <header className={`sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-2 px-3 sm:px-4 ${noSidebar ? 'border-b border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-800' : 'border-b border-[var(--glass-border)] bg-[var(--glass-surface)] backdrop-blur-md'}`}>
                     <div className="flex min-w-0 flex-1 items-center gap-0.5 sm:gap-2">
                         {/* A plain browser back/forward, right in the app's own header -- so moving between
                             pages never depends on knowing the phone browser's own back gesture or button. */}

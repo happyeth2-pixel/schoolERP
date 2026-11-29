@@ -40,6 +40,7 @@ class NotificationPresenter
             'PurchaseRequestSubmitted', 'PurchaseRequestApproved', 'PurchaseRequestRejected', 'PurchaseRequestFulfilled' => isset($data['purchase_request_id']) ? route('purchase-requests.show', $data['purchase_request_id']) : null,
             'ContractExpiringSoon' => isset($data['employee_id']) ? route('employees.show', $data['employee_id']) : null,
             'AttendanceCorrectionRequested' => route('staff-attendance.corrections'),
+            'AttendanceReminderRequested' => isset($data['section_id']) ? route('attendance.show', $data['section_id']) : route('attendance.index'),
             'AttendanceCorrectionReviewed' => isset($data['employee_id']) ? route('employees.show', $data['employee_id']) : null,
             'LeaveRequestSubmitted' => route('leave-requests.pending'),
             // The recipient here is always the employee the leave is FOR -- often a self-service-only

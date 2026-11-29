@@ -31,13 +31,180 @@ class DashboardController extends Controller
 
         return Inertia::render('Dashboard', [
             'stats' => match ($role) {
-                'owner', 'branch_admin', 'auditor' => $this->orgStats($user),
+                // Every org-admin-tier role shares the same "warm glass" executive dashboard (see
+                // Pages/Dashboard.jsx's OwnerExecutiveDashboard) -- only teacher/parent keep their own
+                // separate, giant-button home page (see the two early returns in that same file).
+                'owner', 'branch_admin', 'auditor' => [...$this->orgStats($user), 'executive' => $this->executiveStats($user)],
                 'teacher' => $this->teacherStats($user),
                 'accountant' => $this->accountantStats($user),
                 'parent' => $this->parentStats($user),
                 default => [],
             },
         ]);
+    }
+
+    /**
+     * "Notify Teachers": the executive dashboard's attendance KPI, made real -- every homeroom in the
+     * actor's scope that has no attendance marked yet today gets its class teacher a one-off in-app
+     * nudge (AttendanceReminderRequested), linking straight back to that section's attendance page.
+     * Never automatic/scheduled (see that notification's own docblock for why) -- only ever sent
+     * because a person with this permission chose, right now, to send it.
+     */
+    /** Every homeroom in the actor's scope, this year, with a class teacher assigned, that has not had
+     *  a single attendance record taken today -- shared by notifyAttendance() (which acts on it) and
+     *  executiveStats() (which just counts it for the KPI), so the two never drift apart. */
+    private function unmarkedHomerooms(User $user): \Illuminate\Support\Collection
+    {
+        $today = SchoolCalendar::today()->toDateString();
+
+        return Section::whereIn('id', $this->scopedSectionIds($user))
+            ->whereNotNull('class_teacher_id')
+            ->with('classTeacher', 'grade')
+            ->get()
+            ->filter(fn (Section $section) => $section->classTeacher && ! AttendanceRecord::whereDate('date', $today)
+                ->whereHas('enrollment', fn ($q) => $q->where('section_id', $section->id))
+                ->exists());
+    }
+
+    public function notifyAttendance(Request $request): \Illuminate\Http\RedirectResponse
+    {
+        $user = $request->user();
+        $user->can('mark-attendance') || $user->can('view-attendance-reports') || abort(403);
+
+        $notified = 0;
+        foreach ($this->unmarkedHomerooms($user) as $section) {
+            $section->classTeacher->notify(new \App\Notifications\AttendanceReminderRequested($section));
+            $notified++;
+        }
+
+        if ($notified === 0) {
+            return back()->with('success', 'Every homeroom already has today\'s attendance marked.');
+        }
+
+        return back()->with('success', "Reminder sent to {$notified} teacher(s) who haven't taken today's attendance yet.");
+    }
+
+    /**
+     * The executive dashboard: net cash flow (last 30 days), enrollment capacity, a 6-month
+     * tuition-revenue-vs-expenses series, one consolidated pending-approvals-and-overdue-fees action
+     * list, and a glance at the latest campus activity. Owner/branch_admin/auditor/accountant all
+     * share this -- unlike the owner (always org-wide), branch_admin can be branch-scoped, so every
+     * sub-query here respects isOrgWide() the same way orgStats() above does.
+     */
+    private function executiveStats(User $user): array
+    {
+        $orgWide = $user->isOrgWide();
+        $branchIds = $orgWide ? $user->school->branches()->pluck('id') : collect([$user->branch_id]);
+
+        $cashflow = Finance::cashFlow($user, SchoolCalendar::today()->subDays(30)->utc(), SchoolCalendar::today()->addDay()->utc());
+
+        // Capacity: only this year's sections someone actually gave a seat count -- a section nobody
+        // set one for can't be called "full" or "empty", so it sits out of both sides of the ratio.
+        $sections = Section::whereIn('id', $this->scopedSectionIds($user))->whereNotNull('capacity')->get(['id', 'capacity']);
+        $capacity = (int) $sections->sum('capacity');
+        $enrolled = \App\Models\Enrollment::active()->whereIn('section_id', $sections->pluck('id'))->count();
+
+        // Tuition revenue vs. operating expenses, the last 6 calendar months, oldest first. Revenue is
+        // cash actually collected in the month (Finance::cashFlow's own 'received'); expenses are what
+        // actually paid out that month -- finalized payroll net pay, plus supplier bill payments net of
+        // their own reversals -- never what was merely billed or accrued.
+        $series = [];
+        for ($i = 5; $i >= 0; $i--) {
+            $start = SchoolCalendar::today()->startOfMonth()->subMonthsNoOverflow($i)->utc();
+            $end = $start->copy()->addMonth();
+
+            $revenue = Finance::cashFlow($user, $start, $end)['received'];
+
+            $payroll = (float) \App\Models\Payslip::whereHas('payrollRun', fn ($q) => $q->where('school_id', $user->school_id)
+                ->whereIn('branch_id', $branchIds)
+                ->where('status', 'finalized')->where('year', $start->year)->where('month', $start->month))->sum('net_pay');
+
+            $supplierPaid = (float) \App\Models\SupplierPayment::where('school_id', $user->school_id)
+                ->whereIn('branch_id', $branchIds)
+                ->whereDate('paid_date', '>=', $start->toDateString())->whereDate('paid_date', '<', $end->toDateString())
+                ->sum('amount');
+            $supplierReversed = (float) \App\Models\SupplierPaymentReversal::whereHas('supplierPayment', fn ($q) => $q->where('school_id', $user->school_id)
+                ->whereIn('branch_id', $branchIds)
+                ->whereDate('paid_date', '>=', $start->toDateString())->whereDate('paid_date', '<', $end->toDateString()))->sum('amount');
+
+            $series[] = [
+                'month' => $start->translatedFormat('M Y'),
+                'revenue' => round($revenue, 2),
+                'expenses' => round($payroll + max(0, $supplierPaid - $supplierReversed), 2),
+            ];
+        }
+
+        // One unified action list: every permission this owner personally holds that has something
+        // waiting on it right now -- the same counts the folded HR/Inventory/Procurement sections
+        // already compute, just surfaced together instead of three clicks away.
+        // 'key' names which i18n label the client shows (Components/owner/ApprovalsOverdueList.jsx) --
+        // this never sends an English label itself, the same "data only, never prose" rule every other
+        // dashboard figure here already follows (see $hrStats, $requisitionStats, etc., all rendered
+        // through t('dashboard.xxx') client-side).
+        $actions = [];
+        if ($user->can('verify-payments')) {
+            $actions[] = ['key' => 'payment_proofs', 'count' => $this->pendingPaymentsCount($user), 'href' => route('payments.pending')];
+        }
+        if ($user->can('leave-approve')) {
+            $pending = \App\Models\LeaveRequest::where('status', 'submitted')
+                ->whereHas('employee', fn ($q) => $q->where('school_id', $user->school_id)->whereIn('branch_id', $branchIds))
+                ->count();
+            $actions[] = ['key' => 'leave_requests', 'count' => $pending, 'href' => route('leave-requests.pending')];
+        }
+        if ($user->can('requisition-approve')) {
+            $storeIds = InventoryStore::where('school_id', $user->school_id)
+                ->when(! $orgWide, fn ($q) => $q->where(fn ($q2) => $q2->whereNull('branch_id')->orWhere('branch_id', $user->branch_id)))
+                ->pluck('id');
+            $pending = \App\Models\Requisition::where('school_id', $user->school_id)->where('status', 'submitted')->whereIn('store_id', $storeIds)->count();
+            $actions[] = ['key' => 'requisitions', 'count' => $pending, 'href' => route('requisitions.index', ['status' => 'submitted'])];
+        }
+        if ($user->can('purchase-approve') || $user->can('purchase-approve-large')) {
+            $pending = \App\Models\PurchaseRequest::where('school_id', $user->school_id)->where('status', 'submitted')
+                ->when(! $orgWide, fn ($q) => $q->where(fn ($q2) => $q2->whereNull('branch_id')->orWhere('branch_id', $user->branch_id)))
+                ->count();
+            $actions[] = ['key' => 'purchase_requests', 'count' => $pending, 'href' => route('purchase-requests.index', ['status' => 'submitted'])];
+        }
+
+        // Overdue fees: this year's unwaived invoices past their due date, most overdue first -- the
+        // exact same isOverdue()/figures() every invoice screen already uses, never a second definition.
+        $overdueInvoices = Finance::invoicesFor($user)->with('student', 'items', 'payments.refunds')->get()
+            ->filter(fn (Invoice $i) => $i->isOverdue())
+            ->sortBy(fn (Invoice $i) => $i->dueDate())
+            ->take(5)
+            ->map(fn (Invoice $i) => [
+                'id' => $i->id,
+                'student_name' => $i->student->publicName(),
+                'outstanding' => $i->figures()['outstanding'],
+                'days_overdue' => (int) $i->dueDate()->diffInDays(SchoolCalendar::today()),
+                'href' => route('invoices.show', $i->id),
+            ])->values();
+
+        // Campus activity: the newest handful of audit entries, org-wide, read-only -- the same trail
+        // AuditLogController's own index shows in full, just its latest few for a glance. The actor's
+        // role rides along so the feed can show it as a tag (grouping/labelling is a presentation
+        // choice the client makes; this sends the same raw facts AuditLogController does, nothing more).
+        $activity = \App\Models\AuditLog::where('school_id', $user->school_id)->with('user.roles')->latest('created_at')->latest('id')->limit(8)->get()
+            ->map(fn (\App\Models\AuditLog $log) => [
+                'id' => $log->id,
+                'actor' => $log->user?->name ?? 'System',
+                'actor_role' => $log->user?->getRoleNames()->first(),
+                'action' => $log->action,
+                'subject_label' => $log->subject_label,
+                'created_at' => SchoolCalendar::dateTime($log->created_at, $user),
+            ]);
+
+        return [
+            'net_cashflow_30d' => $cashflow['net'],
+            'enrollment_capacity' => $capacity > 0 ? ['enrolled' => $enrolled, 'capacity' => $capacity, 'pct' => round(min($enrolled, $capacity) / $capacity * 100, 1)] : null,
+            'revenue_expense_series' => $series,
+            'actions' => $actions,
+            'overdue_invoices' => $overdueInvoices,
+            'activity' => $activity,
+            // Not just "nothing marked yet" (today_attendance_rate already covers that) -- this also
+            // catches the mixed case, some homerooms done and others not, where the overall rate is
+            // already a real number and so no longer null.
+            'attendance_pending_homerooms' => $this->unmarkedHomerooms($user)->count(),
+        ];
     }
 
     private function pendingPaymentsCount(User $user): int
@@ -359,6 +526,15 @@ class DashboardController extends Controller
         $today = Finance::cashFlow($user, ...Finance::today());
         $month = Finance::cashFlow($user, ...Finance::thisMonth());
 
+        // Same definition orgStats() uses, so the executive dashboard's attendance KPI means the same
+        // thing for an accountant as it does for an owner/branch_admin/auditor sharing that same view.
+        $todayDate = SchoolCalendar::today()->toDateString();
+        $todayRecords = AttendanceRecord::whereDate('date', $todayDate)
+            ->whereHas('enrollment', fn ($q) => $q->whereIn('section_id', $this->scopedSectionIds($user)))
+            ->get();
+        $marked = $todayRecords->count();
+        $present = $todayRecords->whereIn('status', ['present', 'late'])->count();
+
         return [
             // money that moved in the period, net of refunds (any year's invoice)
             'collected_today' => $today['net'],
@@ -368,12 +544,15 @@ class DashboardController extends Controller
             // position of the current year's invoices
             'fees_total' => $money['due'],
             'fees_paid' => $money['collected'],
+            'fee_collection_rate' => $money['collection_rate'] ?? null,
             'outstanding_balance' => $money['outstanding'],
             'fees_waived' => $money['waived'],
+            'today_attendance_rate' => $marked > 0 ? round($present / $marked * 100, 1) : null,
             'pending_payments_count' => $this->pendingPaymentsCount($user),
             'inventory' => $this->inventoryStats($user),
             'requisitions' => $this->requisitionStats($user),
             'demographics' => $this->studentDemographics($user),
+            'executive' => $this->executiveStats($user),
         ];
     }
 

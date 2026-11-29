@@ -197,6 +197,11 @@ return [
         'body' => 'Hojiin manaa :subject ":title" boru dhihaata.',
     ],
 
+    'attendance_reminder' => [
+        'title' => 'Yaadachiisa Argamaa',
+        'body' => ':section argamaa har\'aa hanga ammaatti hin galmeeffamne. Maaloo yeroo dandeesse galmeessi.',
+    ],
+
     'new_parent_message' => [
         'title' => 'Ergaa Haaraa',
         'body' => ':sender waa\'ee :student ergaa ergeera.',

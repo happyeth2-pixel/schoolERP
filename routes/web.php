@@ -95,6 +95,7 @@ Route::get('/contact', [PublicSiteController::class, 'contact'])->name('contact'
 Route::post('/contact', [PublicSiteController::class, 'submitContact'])->middleware('throttle:contact')->name('contact.submit');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])->middleware(['auth', 'verified', 'throttle:dashboard'])->name('dashboard');
+Route::post('/dashboard/notify-attendance', [DashboardController::class, 'notifyAttendance'])->middleware(['auth', 'verified', 'throttle:admin'])->name('dashboard.notify-attendance');
 
 // Public, no-login ID card verification -- this is what a card's QR code
 // points to, so it deliberately lives outside the auth middleware group.

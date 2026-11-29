@@ -1,3 +1,4 @@
+import { GlassBackLink } from '@/Components/glass';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { BackLink } from '@/Components/ui';
 import {
@@ -25,14 +26,27 @@ function StepList({ items }) {
     );
 }
 
-function Section({ icon: Icon, title, blurb, children }) {
-    return (
-        <div className="rounded-lg bg-white p-6 shadow-sm dark:bg-stone-800">
-            <div className="mb-1 flex items-center gap-2">
-                <Icon className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-                <h3 className="text-base font-semibold text-stone-900 dark:text-stone-100">{title}</h3>
+function Section({ icon: Icon, title, blurb, children, plain }) {
+    if (plain) {
+        return (
+            <div className="rounded-lg bg-white p-6 shadow-sm dark:bg-stone-800">
+                <div className="mb-1 flex items-center gap-2">
+                    <Icon className="h-5 w-5 text-brand-600 dark:text-brand-400" />
+                    <h3 className="text-base font-semibold text-stone-900 dark:text-stone-100">{title}</h3>
+                </div>
+                <p className="text-sm text-stone-500">{blurb}</p>
+                {children}
             </div>
-            <p className="text-sm text-stone-500">{blurb}</p>
+        );
+    }
+
+    return (
+        <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)] p-6 backdrop-blur-md">
+            <div className="mb-1 flex items-center gap-2">
+                <Icon className="h-5 w-5 text-[var(--glass-brass)]" />
+                <h3 className="font-['Playfair_Display',serif] text-base font-semibold text-[var(--glass-ink)]">{title}</h3>
+            </div>
+            <p className="font-['Inter',sans-serif] text-sm text-[var(--glass-ink-muted)]">{blurb}</p>
             {children}
         </div>
     );
@@ -70,6 +84,9 @@ export default function Index() {
     const has = (perm) => permissions.includes(perm);
     const isAuditor = role === 'auditor';
     const isFamily = role === 'parent';
+    const plain = role === 'parent' || role === 'teacher';
+    const SectionC = (props) => <Section {...props} plain={plain} />;
+    const BackLinkC = plain ? BackLink : GlassBackLink;
 
     // returnObjects: true is needed for the step lists, which are stored as JSON arrays
     // in resources/js/lang/*.json rather than one key per line -- see LOCALIZATION.md.
@@ -97,10 +114,10 @@ export default function Index() {
 
             <div className="py-8">
                 <div className="mx-auto max-w-3xl space-y-4 px-4 sm:px-6 lg:px-8">
-                    <BackLink href={route('dashboard')}>{t('common.back')}</BackLink>
-                    <p className="text-sm text-stone-500">{t('help.intro')}</p>
+                    <BackLinkC href={route('dashboard')}>{t('common.back')}</BackLinkC>
+                    <p className={plain ? 'text-sm text-stone-500' : "font-['Inter',sans-serif] text-sm text-[var(--glass-ink-muted)]"}>{t('help.intro')}</p>
 
-                    <Section icon={HomeIcon} title={t('help.getting_started.title')} blurb={t('help.getting_started.blurb')}>
+                    <SectionC icon={HomeIcon} title={t('help.getting_started.title')} blurb={t('help.getting_started.blurb')}>
                         <Diagram viewBox="0 0 640 70">
                             <Box x={5} y={12} w={140} h={46} label={t('help.getting_started.diagram.log_in')} />
                             <Arrow x1={145} y1={35} x2={180} y2={35} />
@@ -111,10 +128,10 @@ export default function Index() {
                             <Box x={539} y={12} w={95} h={46} label={t('help.getting_started.diagram.bell')} sub={t('help.getting_started.diagram.bell_sub')} />
                         </Diagram>
                         <StepList items={steps('help.getting_started.steps')} />
-                    </Section>
+                    </SectionC>
 
                     {has('manage-students') && (
-                        <Section icon={AcademicCapIcon} title={t('help.enrolling.title')} blurb={t('help.enrolling.blurb')}>
+                        <SectionC icon={AcademicCapIcon} title={t('help.enrolling.title')} blurb={t('help.enrolling.blurb')}>
                             <Diagram viewBox="0 0 640 130">
                                 <Box x={5} y={10} w={180} h={46} label={t('help.enrolling.diagram.enroll')} sub={t('help.enrolling.diagram.enroll_sub')} />
                                 <Arrow x1={95} y1={56} x2={95} y2={92} />
@@ -125,11 +142,11 @@ export default function Index() {
                                 <Box x={228} y={90} w={190} h={46} label={t('help.enrolling.diagram.promote')} sub={t('help.enrolling.diagram.promote_sub')} fill="#b45309" />
                             </Diagram>
                             <StepList items={steps('help.enrolling.steps')} />
-                        </Section>
+                        </SectionC>
                     )}
 
                     {(has('manage-fee-structures') || has('manage-invoices') || has('verify-payments') || has('view-financial-reports')) && (
-                        <Section icon={CurrencyDollarIcon} title={t('help.money.title')} blurb={t('help.money.blurb')}>
+                        <SectionC icon={CurrencyDollarIcon} title={t('help.money.title')} blurb={t('help.money.blurb')}>
                             <Diagram viewBox="0 0 640 100">
                                 <Box x={5} y={27} w={140} h={46} label={t('help.money.diagram.fee')} sub={t('help.money.diagram.fee_sub')} />
                                 <Arrow x1={145} y1={50} x2={180} y2={50} />
@@ -140,11 +157,11 @@ export default function Index() {
                                 <Box x={509} y={27} w={125} h={46} label={t('help.money.diagram.verified')} fill="#059669" sub={t('help.money.diagram.verified_sub')} />
                             </Diagram>
                             <StepList items={steps('help.money.steps')} />
-                        </Section>
+                        </SectionC>
                     )}
 
                     {(has('mark-attendance') || has('view-attendance-reports')) && (
-                        <Section icon={ClipboardDocumentCheckIcon} title={t('help.attendance_flow.title')} blurb={t('help.attendance_flow.blurb')}>
+                        <SectionC icon={ClipboardDocumentCheckIcon} title={t('help.attendance_flow.title')} blurb={t('help.attendance_flow.blurb')}>
                             <Diagram viewBox="0 0 640 70">
                                 <Box x={5} y={12} w={160} h={46} label={t('help.attendance_flow.diagram.pick')} />
                                 <Arrow x1={165} y1={35} x2={200} y2={35} />
@@ -155,11 +172,11 @@ export default function Index() {
                                 <Box x={559} y={12} w={76} h={46} label={t('help.attendance_flow.diagram.notify')} sub={t('help.attendance_flow.diagram.notify_sub')} fill="#b45309" />
                             </Diagram>
                             <StepList items={steps('help.attendance_flow.steps')} />
-                        </Section>
+                        </SectionC>
                     )}
 
                     {(has('enter-marks') || has('approve-results') || has('publish-results')) && (
-                        <Section icon={PencilIcon} title={t('help.marks_flow.title')} blurb={t('help.marks_flow.blurb')}>
+                        <SectionC icon={PencilIcon} title={t('help.marks_flow.title')} blurb={t('help.marks_flow.blurb')}>
                             <Diagram viewBox="0 0 640 70">
                                 <Box x={5} y={12} w={130} h={46} label={t('help.marks_flow.diagram.draft')} fill="#818cf8" />
                                 <Arrow x1={135} y1={35} x2={170} y2={35} />
@@ -170,11 +187,11 @@ export default function Index() {
                                 <Box x={529} y={12} w={106} h={46} label={t('help.marks_flow.diagram.published')} />
                             </Diagram>
                             <StepList items={steps('help.marks_flow.steps')} />
-                        </Section>
+                        </SectionC>
                     )}
 
                     {(has('manage-complaints') || isAuditor) && (
-                        <Section icon={ChatBubbleLeftRightIcon} title={t('help.complaints_staff.title')} blurb={t('help.complaints_staff.blurb')}>
+                        <SectionC icon={ChatBubbleLeftRightIcon} title={t('help.complaints_staff.title')} blurb={t('help.complaints_staff.blurb')}>
                             <Diagram viewBox="0 0 640 70">
                                 <Box x={5} y={12} w={190} h={46} label={t('help.complaints_staff.diagram.submits')} />
                                 <Arrow x1={195} y1={35} x2={230} y2={35} />
@@ -183,12 +200,12 @@ export default function Index() {
                                 <Box x={461} y={12} w={174} h={46} label={t('help.complaints_staff.diagram.resolved')} fill="#059669" sub={t('help.complaints_staff.diagram.resolved_sub')} />
                             </Diagram>
                             <StepList items={steps('help.complaints_staff.steps')} />
-                        </Section>
+                        </SectionC>
                     )}
 
                     {isFamily && (
                         <>
-                            <Section icon={ChatBubbleLeftRightIcon} title={t('help.complaints_family.title')} blurb={t('help.complaints_family.blurb')}>
+                            <SectionC icon={ChatBubbleLeftRightIcon} title={t('help.complaints_family.title')} blurb={t('help.complaints_family.blurb')}>
                                 <Diagram viewBox="0 0 640 70">
                                     <Box x={5} y={12} w={190} h={46} label={t('help.complaints_family.diagram.write')} sub={t('help.complaints_family.diagram.write_sub')} />
                                     <Arrow x1={195} y1={35} x2={230} y2={35} />
@@ -197,9 +214,9 @@ export default function Index() {
                                     <Box x={461} y={12} w={174} h={46} label={t('help.complaints_family.diagram.notified')} fill="#059669" sub={t('help.complaints_family.diagram.notified_sub')} />
                                 </Diagram>
                                 <StepList items={steps('help.complaints_family.steps')} />
-                            </Section>
+                            </SectionC>
 
-                            <Section icon={CurrencyDollarIcon} title={t('help.paying_invoice.title')} blurb={t('help.paying_invoice.blurb')}>
+                            <SectionC icon={CurrencyDollarIcon} title={t('help.paying_invoice.title')} blurb={t('help.paying_invoice.blurb')}>
                                 <Diagram viewBox="0 0 640 70">
                                     <Box x={5} y={12} w={170} h={46} label={t('help.paying_invoice.diagram.open')} sub={t('help.paying_invoice.diagram.open_sub')} />
                                     <Arrow x1={175} y1={35} x2={210} y2={35} />
@@ -210,16 +227,16 @@ export default function Index() {
                                     <Box x={599} y={12} w={36} h={46} label="✓" fill="#059669" />
                                 </Diagram>
                                 <StepList items={steps('help.paying_invoice.steps')} />
-                            </Section>
+                            </SectionC>
                         </>
                     )}
 
                     {isAuditor && (
-                        <Section icon={ShieldCheckIcon} title={t('help.auditor.title')} blurb={t('help.auditor.blurb')}>
+                        <SectionC icon={ShieldCheckIcon} title={t('help.auditor.title')} blurb={t('help.auditor.blurb')}>
                             <p className="mt-3 text-sm text-stone-600 dark:text-stone-300">
                                 {t('help.auditor.body')}
                             </p>
-                        </Section>
+                        </SectionC>
                     )}
                 </div>
             </div>

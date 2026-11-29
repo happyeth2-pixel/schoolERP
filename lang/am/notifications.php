@@ -197,6 +197,11 @@ return [
         'body' => 'የ:subject ምደባ «:title» ነገ ይደርሳል።',
     ],
 
+    'attendance_reminder' => [
+        'title' => 'የመገኘት ማስታወሻ',
+        'body' => ':section የዛሬ መገኘት ገና አልተመዘገበም። እባክዎ በተቻለ ፍጥነት ይመዝግቡ።',
+    ],
+
     'new_parent_message' => [
         'title' => 'አዲስ መልዕክት',
         'body' => ':sender ስለ :student መልዕክት ልኳል።',

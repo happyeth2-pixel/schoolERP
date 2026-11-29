@@ -94,6 +94,17 @@ class StudentController extends Controller
             $query->where('branch_id', $user->branch_id);
         }
 
+        // The directory's quick-filter pills: 'all' (default) leaves every status in; 'active'/'withdrawn'
+        // narrow to just that one. A grade filter narrows to that grade's CURRENT enrollment -- a student
+        // with no current section never matches a specific grade (they already show as "Unassigned").
+        $status = $request->query('status', 'all');
+        if (in_array($status, ['active', 'withdrawn'], true)) {
+            $query->where('status', $status);
+        }
+        if ($gradeId = $request->query('grade_id')) {
+            $query->whereHas('currentEnrollment.section', fn ($q) => $q->where('grade_id', (int) $gradeId));
+        }
+
         $term = trim((string) $request->query('q', ''));
         if ($term !== '') {
             $this->applyStudentSearch($query, $term);
@@ -144,10 +155,26 @@ class StudentController extends Controller
             'mother_name' => $s->mother_name,
         ])->values();
 
+        // The quick-filter pill counts (All / Active / Withdrawn) are always the WHOLE roster's, independent
+        // of whatever is currently typed or filtered -- otherwise "Active (12)" would shrink every time a
+        // search narrowed the table, which would read as if 32 active students had vanished.
+        $scopeCount = fn (?string $forStatus) => Student::where('school_id', $user->school_id)
+            ->when(! $user->isOrgWide(), fn ($q) => $q->where('branch_id', $user->branch_id))
+            ->when($forStatus, fn ($q) => $q->where('status', $forStatus))
+            ->count();
+
         return Inertia::render('Students/Index', [
             'students' => $students,
             'studentsMeta' => $this->paginationMeta($paginator),
             'q' => $term,
+            'status' => $status,
+            'gradeId' => $gradeId ? (int) $gradeId : null,
+            'statusCounts' => [
+                'all' => $scopeCount(null),
+                'active' => $scopeCount('active'),
+                'withdrawn' => $scopeCount('withdrawn'),
+            ],
+            'grades' => \App\Models\Grade::where('school_id', $user->school_id)->orderBy('sort_order')->orderBy('name')->get(['id', 'name']),
             'justRegistered' => $justRegistered,
             'canManage' => $user->can('manage-students'),
         ]);

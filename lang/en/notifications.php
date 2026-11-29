@@ -202,6 +202,11 @@ return [
         'body' => ':subject assignment ":title" is due tomorrow.',
     ],
 
+    'attendance_reminder' => [
+        'title' => 'Attendance reminder',
+        'body' => ':section hasn\'t had today\'s attendance taken yet. Please mark it when you can.',
+    ],
+
     'new_parent_message' => [
         'title' => 'New message',
         'body' => ':sender sent a message about :student.',

@@ -1,4 +1,5 @@
 import LeaveRequestDialog from '@/Components/LeaveRequestDialog';
+import { GlassBackLink, GlassCard, GlassPage } from '@/Components/glass';
 import { BackLink, Button, Card, EmptyState, FlashMessages, Page, SectionHeader, StatusBadge, useConfirm } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { CalendarIcon } from '@heroicons/react/24/outline';
@@ -13,6 +14,12 @@ export default function Mine({ employee, leaveTypes, allocations, requests }) {
     const { auth } = usePage().props;
     const [dialog, setDialog] = useState(null); // null | 'new' | a request object
     const [ask, confirmDialog] = useConfirm();
+    // The redesigned "warm glass" look applies to every role that gets the redesigned sidebar --
+    // parent/teacher keep this page exactly as it always was (see AuthenticatedLayout's own noSidebar).
+    const plain = auth.role === 'parent' || auth.role === 'teacher';
+    const PageC = plain ? Page : GlassPage;
+    const CardC = plain ? Card : GlassCard;
+    const BackLinkC = plain ? BackLink : GlassBackLink;
 
     const remove = async (r) => {
         if (await ask({
@@ -27,18 +34,18 @@ export default function Mine({ employee, leaveTypes, allocations, requests }) {
 
     return (
         <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">{t('leave.my_leave_title')}</h2>}>
-            <Page
+            <PageC
                 title={t('leave.my_leave_title')}
                 description={t('leave.my_leave_desc')}
-                back={<BackLink big={auth.role === 'teacher'} href={route('dashboard')}>{t('common.back')}</BackLink>}
+                back={<BackLinkC big={auth.role === 'teacher'} href={route('dashboard')}>{t('common.back')}</BackLinkC>}
             >
                 <FlashMessages errorKeys={['leave']} />
 
                 {!employee ? (
-                    <Card><EmptyState icon={CalendarIcon} title={t('leave.no_employee_record_title')}>{t('leave.no_employee_record_body')}</EmptyState></Card>
+                    <CardC><EmptyState icon={CalendarIcon} title={t('leave.no_employee_record_title')}>{t('leave.no_employee_record_body')}</EmptyState></CardC>
                 ) : (
                     <>
-                        <Card>
+                        <CardC>
                             <SectionHeader as="h3" title={t('leave.balances_title')} />
                             {allocations.length === 0 ? (
                                 <p className="text-base text-stone-600 dark:text-stone-400">{t('leave.no_allocations')}</p>
@@ -52,9 +59,9 @@ export default function Mine({ employee, leaveTypes, allocations, requests }) {
                                     ))}
                                 </ul>
                             )}
-                        </Card>
+                        </CardC>
 
-                        <Card>
+                        <CardC>
                             <SectionHeader
                                 as="h3"
                                 title={t('leave.my_requests_title')}
@@ -86,10 +93,10 @@ export default function Mine({ employee, leaveTypes, allocations, requests }) {
                                     ))}
                                 </ul>
                             )}
-                        </Card>
+                        </CardC>
                     </>
                 )}
-            </Page>
+            </PageC>
 
             {employee && (
                 <LeaveRequestDialog

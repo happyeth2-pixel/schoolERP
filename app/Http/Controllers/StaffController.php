@@ -52,6 +52,14 @@ class StaffController extends Controller
      * title, the role's own (English) slug, and a phone number however it was typed -- the same fields the page
      * used to filter over client-side, now resolved by the database instead of in a fully-loaded array.
      */
+    /** The directory's "Finance & Audit" pill groups these two tiers into one filter, same as the brief's own grouping. */
+    private const ROLE_GROUPS = [
+        'owner' => ['owner'],
+        'branch_admin' => ['branch_admin'],
+        'teacher' => ['teacher'],
+        'finance_audit' => ['accountant', 'auditor'],
+    ];
+
     private function staffQuery(Request $request, $user): Builder
     {
         $query = User::query()
@@ -60,6 +68,14 @@ class StaffController extends Controller
 
         if (! $user->isOrgWide()) {
             $query->where('branch_id', $user->branch_id);
+        }
+
+        if ($roleGroup = self::ROLE_GROUPS[$request->query('role_group')] ?? null) {
+            $query->whereHas('roles', fn ($q) => $q->whereIn('name', $roleGroup));
+        }
+
+        if ($branchId = $request->query('branch_id')) {
+            $query->where('branch_id', (int) $branchId);
         }
 
         if ($term = trim((string) $request->query('search', ''))) {
@@ -112,10 +128,24 @@ class StaffController extends Controller
             'permissions' => $u->getAllPermissions()->pluck('name'),
         ])->values();
 
+        // Role-group and branch pill counts: always the WHOLE roster's, independent of whatever is
+        // currently searched or filtered -- same reasoning as Students/Index's statusCounts.
+        $baseScope = fn () => User::where('school_id', $user->school_id)
+            ->whereHas('roles', fn ($q) => $q->whereIn('name', self::STAFF_ROLES))
+            ->when(! $user->isOrgWide(), fn ($q) => $q->where('branch_id', $user->branch_id));
+
+        $roleCounts = ['all' => $baseScope()->count()];
+        foreach (self::ROLE_GROUPS as $key => $roles) {
+            $roleCounts[$key] = $baseScope()->whereHas('roles', fn ($q) => $q->whereIn('name', $roles))->count();
+        }
+
         return Inertia::render('Staff/Index', [
             'staff' => $staff,
             'staffMeta' => $this->paginationMeta($paginator),
             'search' => $request->query('search', ''),
+            'roleGroup' => $request->query('role_group', 'all'),
+            'branchId' => $request->query('branch_id') ? (int) $request->query('branch_id') : null,
+            'roleCounts' => $roleCounts,
             'canManage' => $user->can('manage-staff'),
             'canView' => $user->canViewOrManage('manage-staff'),
             ...$this->accessProps($user),
