@@ -208,7 +208,29 @@
         "employees_marked": "employees marked",
         "pending_leave_requests": "Pending Leave Requests",
         "reviews_finalized_this_year": "Reviews Finalized This Year",
-        "latest_payroll_run_x": "Latest payroll run: {{period}}"
+        "latest_payroll_run_x": "Latest payroll run: {{period}}",
+        "view_link": "View",
+        "module_library": "Library",
+        "module_hr": "Human Resources",
+        "module_security": "Security",
+        "module_accounting": "Accounting",
+        "module_inventory": "Inventory & Assets",
+        "module_procurement": "Procurement",
+        "module_activity_breakdown": "Activity by Category (30 days)",
+        "library_on_time": "On Time",
+        "library_overdue": "Overdue",
+        "library_fines": "{{amount}} ETB in unresolved fines",
+        "discipline_open": "Open",
+        "discipline_review": "Under Review",
+        "discipline_resolved": "Resolved",
+        "discipline_period": "Last 30 days",
+        "accounting_period": "Current period: {{name}}",
+        "accounting_no_period": "No open period",
+        "accounting_draft_entries": "{{count}} draft journal entries",
+        "security_total": "{{count}} sign-in events (7 days)",
+        "security_concerning": "{{count}} need a look",
+        "security_clear": "Nothing concerning",
+        "procurement_none": "Nothing waiting right now"
     },
     "exec": {
         "overview_eyebrow": "Executive overview",
@@ -2614,7 +2636,10 @@
         "show_password": "Show password",
         "hide_password": "Hide password",
         "forgot_office": "Forgot your password? Ask the school office. They will give you a new one.",
-        "password_reminder": "It is recommended that you change your password once a month."
+        "password_reminder": "It is recommended that you change your password once a month.",
+        "forgot_trigger": "Forgot password?",
+        "forgot_popover": "Ask the school office. They will give you a new one.",
+        "submit_button": "Sign In to Portal"
     },
     "pwreq": {
         "title": "Choose a new password",

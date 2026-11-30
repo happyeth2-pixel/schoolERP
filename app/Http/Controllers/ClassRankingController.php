@@ -144,7 +144,49 @@ class ClassRankingController extends Controller
                 'code' => Student::formatReportCardToken($s->report_card_token),
                 'lookup_url' => route('report-card.lookup.show', $s->report_card_token),
             ])->values(),
+            'codesExportUrl' => route('sections.class-codes.export', $section),
         ]);
+    }
+
+    /** Same list as classCodes(), as a spreadsheet -- for filing, re-printing elsewhere, or handing to
+     *  front-office staff who'd rather work from a list than the printable QR sheet. No QR column: a
+     *  code or a plain lookup link is all a spreadsheet cell can usefully hold, and the printable sheet
+     *  already covers the scan-it case. */
+    public function exportCodesExcel(Request $request, Section $section)
+    {
+        $user = $request->user();
+        abort_unless($section->canManageRequiredSubjectsBy($user) || $user->can('publish-results') || $user->hasRole('owner'), 403);
+        $this->assertBranchInScope($user, $section);
+
+        $students = Student::whereHas('enrollments', fn ($q) => $q->where('section_id', $section->id)->whereIn('status', ['active', 'completed']))
+            ->orderBy('first_name')->get();
+
+        foreach ($students as $student) {
+            if (! $student->report_card_token) {
+                $student->update(['report_card_token' => Student::newReportCardToken()]);
+            }
+        }
+
+        $label = "{$section->grade->name} {$section->name}";
+
+        $rows = [
+            [$user->school->name],
+            ["Report Card Codes — {$label} — {$section->academicYear->name}"],
+            ['Student ID', 'Name', 'Code', 'Lookup URL'],
+        ];
+
+        foreach ($students as $s) {
+            $rows[] = [
+                $s->student_id_number,
+                $s->fullName(),
+                Student::formatReportCardToken($s->report_card_token),
+                route('report-card.lookup.show', $s->report_card_token),
+            ];
+        }
+
+        $filename = str_replace(' ', '-', strtolower("{$label}-report-card-codes")).'.xlsx';
+
+        return Excel::download(new SimpleArrayExport($rows, "Codes — {$label}"), $filename);
     }
 
     private function assertCanView($user, Section $section): void

@@ -95,6 +95,14 @@
        light and dark (see the validator runs in this change's history). */
     --glass-chart-revenue: #008300;
     --glass-chart-expense: #2a78d6;
+    /* Status set for every small module widget's breakdown pie (library overdue/on-time, discipline
+       open/resolved, security concerning/normal, etc). Reuses the chart's own green+blue pair (already
+       validated) plus a red for "critical" -- validated together as a 3-slot categorical set against
+       this surface; ALWAYS pair with a visible label/legend too (never color alone), since the
+       green/red adjacency alone sits at the CVD floor. */
+    --glass-status-good: #008300;
+    --glass-status-neutral: #2a78d6;
+    --glass-status-critical: #C0392B;
 }
 
 .dark {
@@ -123,6 +131,9 @@
     --glass-active-hover: #1A4433;
     --glass-chart-revenue: #0ca30c;
     --glass-chart-expense: #3987e5;
+    --glass-status-good: #0ca30c;
+    --glass-status-neutral: #3987e5;
+    --glass-status-critical: #D4524A;
 }
 
 .ph-glass {

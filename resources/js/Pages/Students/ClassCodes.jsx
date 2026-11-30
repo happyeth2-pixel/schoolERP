@@ -1,12 +1,15 @@
-import { BackLink, Card, Page, PrintArea, PrintButton } from '@/Components/ui';
+import { BackLink, Button, Card, Page, PrintArea, PrintButton } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { DocumentArrowDownIcon } from '@heroicons/react/24/outline';
 import { Head } from '@inertiajs/react';
 import { QRCodeSVG } from 'qrcode.react';
 
 // A printable sheet, one row per student: their own report-card lookup code plus a QR code that goes
 // straight to the same public page (see ReportCardLookupController) -- cut apart and handed out, or
 // posted on a notice board, so a family can check results themselves without an account or a staff visit.
-export default function ClassCodes({ section, school, students }) {
+// The Excel download (codesExportUrl) carries the same codes and links, without the QR images, for staff
+// who'd rather file or re-sort a list than cut up the printable sheet.
+export default function ClassCodes({ section, school, students, codesExportUrl }) {
     return (
         <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">Report Card Codes — {section.name}</h2>}>
             <Head title={`Report Card Codes — ${section.name}`} />
@@ -14,7 +17,12 @@ export default function ClassCodes({ section, school, students }) {
                 title={`Report Card Codes — ${section.name}`}
                 description="One printable code and QR code per student. Anyone with a code can look up that student's published report card at the school website -- no account needed."
                 back={<BackLink href={route('sections.ranking', section.id)}>Back to class ranking</BackLink>}
-                actions={<PrintButton label="Print this sheet" hint={false} />}
+                actions={(
+                    <div className="flex flex-wrap gap-2">
+                        <Button variant="secondary" as="a" href={codesExportUrl} icon={DocumentArrowDownIcon}>Export to Excel</Button>
+                        <PrintButton label="Print this sheet" hint={false} />
+                    </div>
+                )}
             >
                 <PrintArea>
                     <div className="mb-4 hidden text-center print:block">

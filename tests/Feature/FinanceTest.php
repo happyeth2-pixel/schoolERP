@@ -137,9 +137,12 @@ class FinanceTest extends TestCase
         $this->assertEquals($truth['outstanding'], $dash['outstanding_fees']);
         $this->assertEquals($truth['collection_rate'], $dash['fee_collection_rate']);
 
+        // The accountant shares the exact same permission-driven dashboard shape owner/branch_admin/
+        // auditor do now (DashboardController no longer has a separate accountantStats()) -- same field
+        // names as the owner assertions above, not a parallel "outstanding_balance" name of its own.
         $accountant = $this->makeUser('accountant', null);
         $acc = $this->props($this->actingAs($accountant)->get('/dashboard'))['stats'];
-        $this->assertEquals($truth['outstanding'], $acc['outstanding_balance']);
+        $this->assertEquals($truth['outstanding'], $acc['outstanding_fees']);
         $this->assertEquals($truth['collected'], $acc['fees_paid']);
 
         $list = $this->props($this->actingAs($this->owner)->get('/invoices'))['totals'];

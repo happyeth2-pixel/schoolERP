@@ -31,14 +31,16 @@ class DashboardController extends Controller
 
         return Inertia::render('Dashboard', [
             'stats' => match ($role) {
-                // Every org-admin-tier role shares the same "warm glass" executive dashboard (see
-                // Pages/Dashboard.jsx's OwnerExecutiveDashboard) -- only teacher/parent keep their own
-                // separate, giant-button home page (see the two early returns in that same file).
-                'owner', 'branch_admin', 'auditor' => [...$this->orgStats($user), 'executive' => $this->executiveStats($user)],
+                // Teacher/parent keep their own separate, giant-button home page (see the two early
+                // returns in Pages/Dashboard.jsx) -- everyone else (owner, branch_admin, accountant,
+                // auditor, and any future office-tier title) shares one PERMISSION-DRIVEN dashboard: every
+                // section below is computed and gated purely on what permissions this specific account
+                // holds, never on its role name. Two branch_admin accounts with different permission
+                // toggles (see Staff/Wizard.jsx) see two genuinely different dashboards; a role is just
+                // which tier's DEFAULT_PERMISSIONS it started from (see RolesAndPermissionsSeeder).
                 'teacher' => $this->teacherStats($user),
-                'accountant' => $this->accountantStats($user),
                 'parent' => $this->parentStats($user),
-                default => [],
+                default => [...$this->orgStats($user), 'executive' => $this->executiveStats($user)],
             },
         ]);
     }
@@ -69,7 +71,7 @@ class DashboardController extends Controller
     public function notifyAttendance(Request $request): \Illuminate\Http\RedirectResponse
     {
         $user = $request->user();
-        $user->can('mark-attendance') || $user->can('view-attendance-reports') || abort(403);
+        $this->canActOnAttendance($user) || abort(403);
 
         $notified = 0;
         foreach ($this->unmarkedHomerooms($user) as $section) {
@@ -85,53 +87,69 @@ class DashboardController extends Controller
     }
 
     /**
-     * The executive dashboard: net cash flow (last 30 days), enrollment capacity, a 6-month
-     * tuition-revenue-vs-expenses series, one consolidated pending-approvals-and-overdue-fees action
-     * list, and a glance at the latest campus activity. Owner/branch_admin/auditor/accountant all
-     * share this -- unlike the owner (always org-wide), branch_admin can be branch-scoped, so every
-     * sub-query here respects isOrgWide() the same way orgStats() above does.
+     * Everything beyond the base org snapshot (orgStats()) that this specific account's own permissions
+     * unlock: cash flow & the 6-month revenue/expense chart (view-financial-reports or equivalent),
+     * enrollment capacity (people management), a consolidated pending-approvals-and-overdue-fees action
+     * list (each entry independently gated on its own approve permission, as already written below), and
+     * campus activity + a 30-day action-category breakdown (view-audit-log). Every section is null when
+     * this account holds none of the permission(s) it needs -- two accounts sharing the same role title
+     * can and do see different pieces here, which is the whole point: the dashboard reflects this
+     * person's actual authority, not a fixed template for "owner" or "branch_admin". Unlike the owner
+     * (always org-wide), a branch-scoped account only ever sees its own branch, so every sub-query here
+     * respects isOrgWide() the same way orgStats() does.
      */
     private function executiveStats(User $user): array
     {
         $orgWide = $user->isOrgWide();
         $branchIds = $orgWide ? $user->school->branches()->pluck('id') : collect([$user->branch_id]);
+        $canFinance = $this->canSeeMoney($user);
+        $canPeople = $user->can('manage-students') || $user->can('manage-classes') || $user->hasRole('auditor');
+        $canAudit = $user->can('view-audit-log') || $user->hasRole('auditor');
 
-        $cashflow = Finance::cashFlow($user, SchoolCalendar::today()->subDays(30)->utc(), SchoolCalendar::today()->addDay()->utc());
+        $cashflow = $canFinance ? Finance::cashFlow($user, SchoolCalendar::today()->subDays(30)->utc(), SchoolCalendar::today()->addDay()->utc()) : null;
+        $collectedToday = $canFinance ? Finance::cashFlow($user, ...Finance::today()) : null;
+        $collectedMonth = $canFinance ? Finance::cashFlow($user, ...Finance::thisMonth()) : null;
 
         // Capacity: only this year's sections someone actually gave a seat count -- a section nobody
         // set one for can't be called "full" or "empty", so it sits out of both sides of the ratio.
-        $sections = Section::whereIn('id', $this->scopedSectionIds($user))->whereNotNull('capacity')->get(['id', 'capacity']);
-        $capacity = (int) $sections->sum('capacity');
-        $enrolled = \App\Models\Enrollment::active()->whereIn('section_id', $sections->pluck('id'))->count();
+        $capacity = null;
+        if ($canPeople) {
+            $sections = Section::whereIn('id', $this->scopedSectionIds($user))->whereNotNull('capacity')->get(['id', 'capacity']);
+            $totalCapacity = (int) $sections->sum('capacity');
+            $enrolled = \App\Models\Enrollment::active()->whereIn('section_id', $sections->pluck('id'))->count();
+            $capacity = $totalCapacity > 0 ? ['enrolled' => $enrolled, 'capacity' => $totalCapacity, 'pct' => round(min($enrolled, $totalCapacity) / $totalCapacity * 100, 1)] : null;
+        }
 
         // Tuition revenue vs. operating expenses, the last 6 calendar months, oldest first. Revenue is
         // cash actually collected in the month (Finance::cashFlow's own 'received'); expenses are what
         // actually paid out that month -- finalized payroll net pay, plus supplier bill payments net of
         // their own reversals -- never what was merely billed or accrued.
         $series = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $start = SchoolCalendar::today()->startOfMonth()->subMonthsNoOverflow($i)->utc();
-            $end = $start->copy()->addMonth();
+        if ($canFinance) {
+            for ($i = 5; $i >= 0; $i--) {
+                $start = SchoolCalendar::today()->startOfMonth()->subMonthsNoOverflow($i)->utc();
+                $end = $start->copy()->addMonth();
 
-            $revenue = Finance::cashFlow($user, $start, $end)['received'];
+                $revenue = Finance::cashFlow($user, $start, $end)['received'];
 
-            $payroll = (float) \App\Models\Payslip::whereHas('payrollRun', fn ($q) => $q->where('school_id', $user->school_id)
-                ->whereIn('branch_id', $branchIds)
-                ->where('status', 'finalized')->where('year', $start->year)->where('month', $start->month))->sum('net_pay');
+                $payroll = (float) \App\Models\Payslip::whereHas('payrollRun', fn ($q) => $q->where('school_id', $user->school_id)
+                    ->whereIn('branch_id', $branchIds)
+                    ->where('status', 'finalized')->where('year', $start->year)->where('month', $start->month))->sum('net_pay');
 
-            $supplierPaid = (float) \App\Models\SupplierPayment::where('school_id', $user->school_id)
-                ->whereIn('branch_id', $branchIds)
-                ->whereDate('paid_date', '>=', $start->toDateString())->whereDate('paid_date', '<', $end->toDateString())
-                ->sum('amount');
-            $supplierReversed = (float) \App\Models\SupplierPaymentReversal::whereHas('supplierPayment', fn ($q) => $q->where('school_id', $user->school_id)
-                ->whereIn('branch_id', $branchIds)
-                ->whereDate('paid_date', '>=', $start->toDateString())->whereDate('paid_date', '<', $end->toDateString()))->sum('amount');
+                $supplierPaid = (float) \App\Models\SupplierPayment::where('school_id', $user->school_id)
+                    ->whereIn('branch_id', $branchIds)
+                    ->whereDate('paid_date', '>=', $start->toDateString())->whereDate('paid_date', '<', $end->toDateString())
+                    ->sum('amount');
+                $supplierReversed = (float) \App\Models\SupplierPaymentReversal::whereHas('supplierPayment', fn ($q) => $q->where('school_id', $user->school_id)
+                    ->whereIn('branch_id', $branchIds)
+                    ->whereDate('paid_date', '>=', $start->toDateString())->whereDate('paid_date', '<', $end->toDateString()))->sum('amount');
 
-            $series[] = [
-                'month' => $start->translatedFormat('M Y'),
-                'revenue' => round($revenue, 2),
-                'expenses' => round($payroll + max(0, $supplierPaid - $supplierReversed), 2),
-            ];
+                $series[] = [
+                    'month' => $start->translatedFormat('M Y'),
+                    'revenue' => round($revenue, 2),
+                    'expenses' => round($payroll + max(0, $supplierPaid - $supplierReversed), 2),
+                ];
+            }
         }
 
         // One unified action list: every permission this owner personally holds that has something
@@ -167,7 +185,7 @@ class DashboardController extends Controller
 
         // Overdue fees: this year's unwaived invoices past their due date, most overdue first -- the
         // exact same isOverdue()/figures() every invoice screen already uses, never a second definition.
-        $overdueInvoices = Finance::invoicesFor($user)->with('student', 'items', 'payments.refunds')->get()
+        $overdueInvoices = $canFinance ? Finance::invoicesFor($user)->with('student', 'items', 'payments.refunds')->get()
             ->filter(fn (Invoice $i) => $i->isOverdue())
             ->sortBy(fn (Invoice $i) => $i->dueDate())
             ->take(5)
@@ -177,34 +195,58 @@ class DashboardController extends Controller
                 'outstanding' => $i->figures()['outstanding'],
                 'days_overdue' => (int) $i->dueDate()->diffInDays(SchoolCalendar::today()),
                 'href' => route('invoices.show', $i->id),
-            ])->values();
+            ])->values() : null;
 
         // Campus activity: the newest handful of audit entries, org-wide, read-only -- the same trail
         // AuditLogController's own index shows in full, just its latest few for a glance. The actor's
         // role rides along so the feed can show it as a tag (grouping/labelling is a presentation
         // choice the client makes; this sends the same raw facts AuditLogController does, nothing more).
-        $activity = \App\Models\AuditLog::where('school_id', $user->school_id)->with('user.roles')->latest('created_at')->latest('id')->limit(8)->get()
-            ->map(fn (\App\Models\AuditLog $log) => [
-                'id' => $log->id,
-                'actor' => $log->user?->name ?? 'System',
-                'actor_role' => $log->user?->getRoleNames()->first(),
-                'action' => $log->action,
-                'subject_label' => $log->subject_label,
-                'created_at' => SchoolCalendar::dateTime($log->created_at, $user),
-            ]);
+        // A 30-day breakdown by action category (the part of the code before its first dot, e.g.
+        // "student" from "student.promoted") rides alongside it, for the activity pie chart -- the
+        // client already turns these same codes into plain-language sentences via useAuditWords(), so
+        // this sends raw category codes too, never a prose label.
+        $activity = null;
+        $auditCategoryBreakdown = null;
+        if ($canAudit) {
+            $activity = \App\Models\AuditLog::where('school_id', $user->school_id)->with('user.roles')->latest('created_at')->latest('id')->limit(8)->get()
+                ->map(fn (\App\Models\AuditLog $log) => [
+                    'id' => $log->id,
+                    'actor' => $log->user?->name ?? 'System',
+                    'actor_role' => $log->user?->getRoleNames()->first(),
+                    'action' => $log->action,
+                    'subject_label' => $log->subject_label,
+                    'created_at' => SchoolCalendar::dateTime($log->created_at, $user),
+                ]);
+
+            $auditCategoryBreakdown = \App\Models\AuditLog::where('school_id', $user->school_id)
+                ->where('created_at', '>=', SchoolCalendar::today()->subDays(30))
+                ->pluck('action')
+                ->countBy(fn ($action) => strtok($action, '.'))
+                ->map(fn ($count, $category) => ['category' => $category, 'count' => $count])
+                ->values();
+        }
 
         return [
-            'net_cashflow_30d' => $cashflow['net'],
-            'enrollment_capacity' => $capacity > 0 ? ['enrolled' => $enrolled, 'capacity' => $capacity, 'pct' => round(min($enrolled, $capacity) / $capacity * 100, 1)] : null,
-            'revenue_expense_series' => $series,
+            'net_cashflow_30d' => $cashflow['net'] ?? null,
+            'collected_today' => $collectedToday['net'] ?? null,
+            'collected_this_month' => $collectedMonth['net'] ?? null,
+            'enrollment_capacity' => $capacity,
+            'revenue_expense_series' => $canFinance ? $series : null,
             'actions' => $actions,
             'overdue_invoices' => $overdueInvoices,
             'activity' => $activity,
+            'audit_category_breakdown' => $auditCategoryBreakdown,
             // Not just "nothing marked yet" (today_attendance_rate already covers that) -- this also
             // catches the mixed case, some homerooms done and others not, where the overall rate is
-            // already a real number and so no longer null.
-            'attendance_pending_homerooms' => $this->unmarkedHomerooms($user)->count(),
+            // already a real number and so no longer null. null = this account can't act on or see
+            // attendance at all (the same permission notifyAttendance() itself requires).
+            'attendance_pending_homerooms' => $this->canActOnAttendance($user) ? $this->unmarkedHomerooms($user)->count() : null,
         ];
+    }
+
+    private function canActOnAttendance(User $user): bool
+    {
+        return $user->can('mark-attendance') || $user->can('view-attendance-reports');
     }
 
     private function pendingPaymentsCount(User $user): int
@@ -242,21 +284,28 @@ class DashboardController extends Controller
             $teachersQuery->where('branch_id', $user->branch_id);
         }
 
-        $today = SchoolCalendar::today()->toDateString();
-        $todayRecords = AttendanceRecord::whereDate('date', $today)
-            ->whereHas('enrollment', fn ($q) => $q->whereIn('section_id', $sectionIds))
-            ->get();
+        // Attendance figures -- including the breakdown pie -- follow the same permission notifyAttendance()
+        // itself requires. null = "not for you", the same convention every other module here uses.
+        $marked = 0;
+        $present = 0;
+        $attendanceByStatus = collect();
+        if ($this->canActOnAttendance($user)) {
+            $today = SchoolCalendar::today()->toDateString();
+            $todayRecords = AttendanceRecord::whereDate('date', $today)
+                ->whereHas('enrollment', fn ($q) => $q->whereIn('section_id', $sectionIds))
+                ->get();
 
-        $marked = $todayRecords->count();
-        $present = $todayRecords->whereIn('status', ['present', 'late'])->count();
-        // Purely additive: a status-by-status count for the dashboard's attendance chart, alongside the
-        // existing single present/absent rate -- never changes what today_attendance_rate itself means.
-        $attendanceByStatus = $todayRecords->countBy('status');
+            $marked = $todayRecords->count();
+            $present = $todayRecords->whereIn('status', ['present', 'late'])->count();
+            // Purely additive: a status-by-status count for the dashboard's attendance chart, alongside
+            // the existing single present/absent rate -- never changes what today_attendance_rate itself means.
+            $attendanceByStatus = $todayRecords->countBy('status');
+        }
 
         // Money figures follow the same permissions as the finance screens (a front-desk registrar, who holds
         // none of them, used to be sent every fee figure and the pending-payment count regardless), so they are
         // only computed and sent to people who could open those screens anyway. null = "not for you".
-        $seesMoney = $user->can('view-financial-reports') || $user->can('manage-invoices') || $user->can('manage-fee-structures'); // verifying proofs alone shows the queue, not school-wide totals
+        $seesMoney = $this->canSeeMoney($user);
         $money = $seesMoney ? Finance::summarize(Finance::invoicesFor($user)->get()) : null;
 
         return [
@@ -284,14 +333,117 @@ class DashboardController extends Controller
             'assets' => $this->assetStats($user),
             'hr' => $this->hrStats($user),
             'medical' => $this->medicalStats($user),
+            'library' => $this->libraryStats($user),
+            'discipline' => $this->disciplineStats($user),
+            'accounting' => $this->accountingStats($user),
+            'security' => $this->securityStats($user),
             'demographics' => $this->studentDemographics($user),
+        ];
+    }
+
+    /** Same rule everywhere a figure is "money": view-financial-reports, OR either of the two screens
+     *  that imply seeing it anyway. Verifying payment proofs alone shows only the queue, never school-wide
+     *  totals, so it's deliberately excluded here. */
+    private function canSeeMoney(User $user): bool
+    {
+        return $user->can('view-financial-reports') || $user->can('manage-invoices') || $user->can('manage-fee-structures');
+    }
+
+    /** null = this person has no library access at all. Same canView() rule LibraryLoanController uses. */
+    private function libraryStats(User $user): ?array
+    {
+        if (! $user->can('library-view') && ! $user->can('library-manage') && ! $user->hasRole('auditor')) {
+            return null;
+        }
+
+        $branchIds = $user->isOrgWide() ? $user->school->branches()->pluck('id') : collect([$user->branch_id]);
+        $today = SchoolCalendar::today()->toDateString();
+
+        $active = \App\Models\LibraryLoan::where('status', 'active')->whereHas('bookCopy', fn ($q) => $q->whereIn('branch_id', $branchIds))->get(['id', 'due_date']);
+        $overdue = $active->filter(fn ($l) => $l->due_date->toDateString() < $today)->count();
+
+        $unresolvedFines = (float) \App\Models\LibraryLoan::whereIn('status', ['returned', 'lost', 'damaged'])
+            ->whereNotNull('fine_amount')->whereNull('fine_paid_at')->whereNull('fine_waived_at')
+            ->whereHas('bookCopy', fn ($q) => $q->whereIn('branch_id', $branchIds))
+            ->sum('fine_amount');
+
+        return [
+            'active_loans' => $active->count(),
+            'overdue_loans' => $overdue,
+            'on_time_loans' => $active->count() - $overdue,
+            'unresolved_fines' => round($unresolvedFines, 2),
+        ];
+    }
+
+    /** null = this person has no discipline access at all. Same canView() rule DisciplineIncidentController uses. */
+    private function disciplineStats(User $user): ?array
+    {
+        if (! $user->can('discipline-view') && ! $user->can('discipline-manage') && ! $user->hasRole('auditor')) {
+            return null;
+        }
+
+        $branchIds = $user->isOrgWide() ? $user->school->branches()->pluck('id') : collect([$user->branch_id]);
+        $since = SchoolCalendar::today()->subDays(30);
+
+        $recent = \App\Models\DisciplineIncident::whereHas('student', fn ($q) => $q->where('school_id', $user->school_id)->whereIn('branch_id', $branchIds))
+            ->where('incident_date', '>=', $since)
+            ->get(['id', 'status', 'category']);
+
+        return [
+            'open' => $recent->where('status', 'open')->count(),
+            'under_review' => $recent->where('status', 'under_review')->count(),
+            'resolved' => $recent->where('status', 'resolved')->count(),
+            'by_category' => $recent->countBy('category')->map(fn ($count, $category) => ['category' => $category, 'count' => $count])->values(),
+        ];
+    }
+
+    /** null = this person has no accounting access at all. Same canView() rule AccountingOverviewController
+     *  uses. Periods are school-wide (no branch_id of their own); draft entries are branch-scoped like the
+     *  rest of this dashboard. */
+    private function accountingStats(User $user): ?array
+    {
+        if (! $user->can('accounting-view') && ! $user->can('accounting-manage') && ! $user->hasRole('auditor')) {
+            return null;
+        }
+
+        $branchIds = $user->isOrgWide() ? $user->school->branches()->pluck('id') : collect([$user->branch_id]);
+
+        $openPeriod = \App\Models\AccountingPeriod::where('school_id', $user->school_id)->where('status', 'open')->orderByDesc('start_date')->first();
+        $draftEntries = \App\Models\JournalEntry::where('school_id', $user->school_id)->whereIn('branch_id', $branchIds)->where('status', 'draft')->count();
+
+        return [
+            'current_period' => $openPeriod?->name,
+            'draft_entries' => $draftEntries,
+        ];
+    }
+
+    /** null = this person cannot open the security log at all -- its own permission, deliberately
+     *  separate from view-audit-log (see SecurityLogController's own docblock for why). Not branch-scoped:
+     *  neither is the security log itself. */
+    private function securityStats(User $user): ?array
+    {
+        if (! $user->can('view-security-log') && ! $user->hasRole('auditor')) {
+            return null;
+        }
+
+        $since7d = SchoolCalendar::today()->subDays(7);
+        $base = \App\Models\SecurityEvent::where(fn ($q) => $q->where('school_id', $user->school_id)->orWhereNull('school_id'))
+            ->where('created_at', '>=', $since7d);
+
+        $events = $base->get(['event']);
+        $concerning = ['login_failed', 'login_blocked', 'account_locked', 'rate_limited', 'ip_pressure'];
+
+        return [
+            'total_7d' => $events->count(),
+            'concerning_7d' => $events->whereIn('event', $concerning)->count(),
+            'by_event' => $events->countBy('event')->map(fn ($count, $event) => ['event' => $event, 'count' => $count])->values(),
         ];
     }
 
     /** Gender split, grade split (current enrollment), and a male/female headcount per academic year
      * (every year on record, not just the current one) -- all in this person's scope, the same scope
-     * total_students already uses. Not owner-only: both orgStats() (owner, branch_admin, auditor) and
-     * accountantStats() below send this. */
+     * total_students already uses. Sent unconditionally (orgStats() calls this for every account that
+     * reaches it) -- population counts, not a sensitive module, so there's no permission to gate it on. */
     private function studentDemographics(User $user): array
     {
         $branchIds = $user->isOrgWide() ? $user->school->branches()->pluck('id') : collect([$user->branch_id]);
@@ -517,42 +669,6 @@ class DashboardController extends Controller
             'total_items' => $items->count(),
             'low_stock' => $lowStock,
             'out_of_stock' => $outOfStock,
-        ];
-    }
-
-    private function accountantStats(User $user): array
-    {
-        $money = Finance::summarize(Finance::invoicesFor($user)->get());
-        $today = Finance::cashFlow($user, ...Finance::today());
-        $month = Finance::cashFlow($user, ...Finance::thisMonth());
-
-        // Same definition orgStats() uses, so the executive dashboard's attendance KPI means the same
-        // thing for an accountant as it does for an owner/branch_admin/auditor sharing that same view.
-        $todayDate = SchoolCalendar::today()->toDateString();
-        $todayRecords = AttendanceRecord::whereDate('date', $todayDate)
-            ->whereHas('enrollment', fn ($q) => $q->whereIn('section_id', $this->scopedSectionIds($user)))
-            ->get();
-        $marked = $todayRecords->count();
-        $present = $todayRecords->whereIn('status', ['present', 'late'])->count();
-
-        return [
-            // money that moved in the period, net of refunds (any year's invoice)
-            'collected_today' => $today['net'],
-            'collected_this_month' => $month['net'],
-            'refunded_today' => $today['refunded'],
-            'refunded_this_month' => $month['refunded'],
-            // position of the current year's invoices
-            'fees_total' => $money['due'],
-            'fees_paid' => $money['collected'],
-            'fee_collection_rate' => $money['collection_rate'] ?? null,
-            'outstanding_balance' => $money['outstanding'],
-            'fees_waived' => $money['waived'],
-            'today_attendance_rate' => $marked > 0 ? round($present / $marked * 100, 1) : null,
-            'pending_payments_count' => $this->pendingPaymentsCount($user),
-            'inventory' => $this->inventoryStats($user),
-            'requisitions' => $this->requisitionStats($user),
-            'demographics' => $this->studentDemographics($user),
-            'executive' => $this->executiveStats($user),
         ];
     }
 
