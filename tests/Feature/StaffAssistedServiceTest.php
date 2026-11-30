@@ -254,23 +254,32 @@ class StaffAssistedServiceTest extends TestCase
         $this->assertSame((int) substr($numbers[0], -6) + 1, (int) substr($numbers[1], -6));
     }
 
-    public function test_bank_and_mobile_money_need_the_slip_reference_but_cash_does_not(): void
+    /**
+     * Both fields are DELIBERATELY optional, for bank/mobile money exactly as for cash -- see the
+     * frontend's own comment on this in Record.jsx ("some payers ... may not want to give a name at
+     * all") and BulkRecord.jsx's explicit "(optional) ... you can leave this blank" labels on both
+     * fields. A single stray character is still rejected if someone DOES type something, since a
+     * 1-character "name" is never a real one.
+     */
+    public function test_a_slip_reference_is_optional_even_for_bank_and_mobile_money(): void
     {
         $bill = $this->invoice(1000);
 
         foreach (['bank_transfer', 'mobile_money'] as $method) {
-            $this->record($bill, ['method' => $method])->assertSessionHasErrors('reference_number');
+            $this->record($bill, ['method' => $method, 'reference_number' => ''])->assertSessionHasNoErrors();
+            $this->assertNull(Payment::latest('id')->first()->reference_number);
         }
-        $this->assertSame(0, Payment::count());
 
-        $this->record($bill, ['method' => 'bank_transfer', 'reference_number' => 'FT26-778812'])->assertSessionHasNoErrors();
-        $this->assertSame('FT26-778812', Payment::firstOrFail()->reference_number);
+        $this->record($this->invoice(1000), ['method' => 'bank_transfer', 'reference_number' => 'FT26-778812'])->assertSessionHasNoErrors();
+        $this->assertSame('FT26-778812', Payment::latest('id')->first()->reference_number);
     }
 
-    public function test_the_name_of_the_person_who_paid_is_required(): void
+    public function test_the_name_of_the_person_who_paid_is_optional_but_a_single_stray_character_is_not(): void
     {
-        $this->record($this->invoice(), ['paid_by_name' => ''])->assertSessionHasErrors('paid_by_name');
-        $this->assertSame(0, Payment::count());
+        $this->record($this->invoice(), ['paid_by_name' => ''])->assertSessionHasNoErrors();
+        $this->assertNull(Payment::firstOrFail()->paid_by_name);
+
+        $this->record($this->invoice(), ['paid_by_name' => 'A'])->assertSessionHasErrors('paid_by_name');
     }
 
     public function test_nobody_can_pay_more_than_the_balance_or_nothing_or_into_a_waived_bill(): void

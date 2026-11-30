@@ -83,6 +83,10 @@ class TopStudentsController extends Controller
             'overall_average' => ['nullable', 'numeric'],
         ]);
 
+        $section = Section::whereHas('branch', fn ($q) => $q->where('school_id', $user->school_id))
+            ->findOrFail($data['section_id']);
+        $this->assertBranchInScope($user, $section);
+
         $highlight = TopStudentHighlight::create($data + [
             'school_id' => $user->school_id,
             'posted_by' => $user->id,
@@ -100,11 +104,22 @@ class TopStudentsController extends Controller
         $user = $request->user();
         abort_unless($user->can('manage-school-settings'), 403);
         abort_unless($highlight->school_id === $user->school_id, 403);
+        $this->assertBranchInScope($user, $highlight->section);
 
         $highlight->update(['published_at' => null]);
         AuditLog::record($user, 'top_student_highlight.unpublished', $highlight, ['published_at' => 'set'], ['published_at' => null]);
 
         return back()->with('success', 'Removed from the public homepage.');
+    }
+
+    private function assertBranchInScope($user, Section $section): void
+    {
+        $branch = $user->school->branches()->whereKey($section->branch_id)->first();
+        abort_unless($branch, 403);
+
+        if (! $user->isOrgWide()) {
+            abort_unless($user->branch_id === $section->branch_id, 403);
+        }
     }
 
     /** Every eligible (ranked) student across every section in scope, sorted best-average-first. */
