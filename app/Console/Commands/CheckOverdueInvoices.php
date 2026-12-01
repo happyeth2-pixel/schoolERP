@@ -36,21 +36,31 @@ class CheckOverdueInvoices extends Command
             ->with(['student.school', 'items', 'payments.refunds'])
             ->get();
 
+        // Notify first, mark second: a failure leaves `overdue_notified_at` null so this invoice is
+        // retried tomorrow instead of being silently, permanently skipped -- and wrapping each invoice on
+        // its own means one failure never stops every OTHER overdue invoice in this run from being handled.
         $count = 0;
+        $failures = 0;
         foreach ($candidates as $invoice) {
             if (! $invoice->isOverdue()) {
                 continue;
             }
 
-            $invoice->update(['overdue_notified_at' => now()]);
-            $this->notifyManagers($invoice);
-            $count++;
-            $this->line("overdue: {$invoice->invoice_number} ({$invoice->student->fullName()}, due {$invoice->dueDate()->toDateString()})");
+            try {
+                $this->notifyManagers($invoice);
+                $invoice->update(['overdue_notified_at' => now()]);
+                $count++;
+                $this->line("overdue: {$invoice->invoice_number} ({$invoice->student->fullName()}, due {$invoice->dueDate()->toDateString()})");
+            } catch (\Throwable $e) {
+                $failures++;
+                report($e);
+                $this->error("Failed to notify invoice managers for invoice #{$invoice->id}: {$e->getMessage()}");
+            }
         }
 
         $this->info("{$count} overdue invoice(s) notified.");
 
-        return self::SUCCESS;
+        return $failures === 0 ? self::SUCCESS : self::FAILURE;
     }
 
     private function notifyManagers(Invoice $invoice): void

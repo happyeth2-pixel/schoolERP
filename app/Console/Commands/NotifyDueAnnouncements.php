@@ -23,12 +23,22 @@ class NotifyDueAnnouncements extends Command
         $today = SchoolCalendar::today()->toDateString();
         $due = Announcement::whereNull('notified_at')->whereDate('publish_on', '<=', $today)->get();
 
+        // Announcement::notifyAudience() already notifies before marking notified_at, so a failure here
+        // is never silently lost -- it just retries tomorrow. The try/catch is only to stop one bad
+        // announcement from blocking every OTHER due announcement in this same run.
+        $failures = 0;
         foreach ($due as $announcement) {
-            $announcement->notifyAudience();
+            try {
+                $announcement->notifyAudience();
+            } catch (\Throwable $e) {
+                $failures++;
+                report($e);
+                $this->error("Failed to notify the audience of announcement #{$announcement->id}: {$e->getMessage()}");
+            }
         }
 
-        $this->info("Notified the audience of {$due->count()} announcement(s).");
+        $this->info('Notified the audience of '.($due->count() - $failures).' announcement(s).');
 
-        return self::SUCCESS;
+        return $failures === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

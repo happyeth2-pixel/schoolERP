@@ -260,6 +260,41 @@ class AssignmentTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    /**
+     * Production-readiness audit: Assignment::notifyDueSoon() already notifies before marking
+     * due_soon_notified_at (so a failure was never silently lost as "sent"), but the command's own loop
+     * had no per-assignment isolation -- one failure would crash the whole run, meaning every OTHER
+     * assignment due tomorrow in that same run was silently never notified at all (there is no "tomorrow"
+     * retry for a "due tomorrow" reminder). This proves one failing assignment no longer blocks the other.
+     */
+    public function test_a_notification_failure_on_one_assignment_does_not_block_the_other(): void
+    {
+        $teacher = $this->makeUser('teacher', $this->branchA->id, ['manage-assignments']);
+        $this->teach($teacher, $this->sectionA);
+        $this->makeParent($this->studentA);
+        $tomorrow = SchoolCalendar::today()->addDay()->toDateString();
+
+        $this->actingAs($teacher)->post('/assignments', $this->payload([
+            'section_id' => $this->sectionA->id, 'subject_id' => $this->subject->id,
+            'title' => 'First', 'status' => 'published', 'due_date' => $tomorrow,
+        ]));
+        $this->actingAs($teacher)->post('/assignments', $this->payload([
+            'section_id' => $this->sectionA->id, 'subject_id' => $this->subject->id,
+            'title' => 'Second', 'status' => 'published', 'due_date' => $tomorrow,
+        ]));
+        $one = Assignment::where('title', 'First')->firstOrFail();
+        $two = Assignment::where('title', 'Second')->firstOrFail();
+
+        Notification::shouldReceive('send')->once()->andThrow(new \Exception('Simulated notification channel failure'));
+        Notification::shouldReceive('send')->andReturnNull();
+
+        $exitCode = Artisan::call('assignments:notify-due-soon');
+
+        $this->assertSame(1, $exitCode, 'the command reports that something failed, instead of a clean exit code');
+        $notifiedCount = collect([$one->fresh(), $two->fresh()])->filter(fn ($a) => $a->due_soon_notified_at !== null)->count();
+        $this->assertSame(1, $notifiedCount, 'exactly one assignment succeeded; the other genuinely failed, but did not block its sibling');
+    }
+
     public function test_there_is_no_way_to_delete_someone_elses_assignment(): void
     {
         $teacherA = $this->makeUser('teacher', $this->branchA->id, ['manage-assignments']);

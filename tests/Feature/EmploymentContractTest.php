@@ -128,6 +128,46 @@ class EmploymentContractTest extends TestCase
         Notification::assertNothingSent();
     }
 
+    /**
+     * Production-readiness audit: before this fix, `expiry_notified` and `status` were set TOGETHER
+     * before the notify call ran, with no per-contract isolation -- a notify failure on one contract
+     * would (a) leave it incorrectly marked as already-notified forever, silently losing that one
+     * reminder, and (b) crash the whole command, abandoning every OTHER due contract in the same run.
+     * This proves both are now fixed: the status transition still happens, the failed contract is
+     * NOT marked notified (so it retries tomorrow), the OTHER due contract is still processed in the
+     * same run, and the command reports failure via its exit code.
+     */
+    public function test_a_notification_failure_on_one_contract_does_not_lose_it_or_block_the_others(): void
+    {
+        Notification::fake();
+        $manager = $this->hrManager();
+        $employeeA = $this->employee($this->branchA->id);
+        $employeeB = Employee::create(['school_id' => $this->school->id, 'branch_id' => $this->branchA->id, 'employee_number' => 'EMP-2026-000002', 'full_name' => 'Second Employee', 'phone' => '0911000002', 'hire_date' => '2026-01-01', 'employment_status' => 'active', 'employment_type' => 'full_time', 'created_by' => $this->owner->id]);
+        $broken = EmploymentContract::create(['employee_id' => $employeeA->id, 'contract_type' => 'fixed_term', 'start_date' => '2026-01-01', 'end_date' => now()->addDays(5)->toDateString(), 'status' => 'active', 'created_by' => $manager->id]);
+        $healthy = EmploymentContract::create(['employee_id' => $employeeB->id, 'contract_type' => 'fixed_term', 'start_date' => '2026-01-01', 'end_date' => now()->addDays(10)->toDateString(), 'status' => 'active', 'created_by' => $manager->id]);
+
+        // A real, naturally-occurring failure mode: the employee record behind a contract gets archived
+        // (soft-deleted) while the contract itself is untouched -- the belongsTo relation then resolves
+        // to null, and notifyHr() throws reading $employee->school_id off of it.
+        $employeeA->delete();
+
+        $exitCode = Artisan::call('hr:check-contract-expiry');
+
+        $this->assertSame(1, $exitCode, 'the command reports that something failed, instead of a clean exit code');
+        $this->assertSame('expiring', $broken->fresh()->status, 'the status transition is a plain fact and still happens');
+        $this->assertFalse((bool) $broken->fresh()->expiry_notified, 'never marked notified -- a real notification was never actually sent');
+        $this->assertSame('expiring', $healthy->fresh()->status);
+        $this->assertTrue((bool) $healthy->fresh()->expiry_notified, 'the healthy contract is unaffected by the other one failing');
+        Notification::assertSentTo($manager, ContractExpiringSoon::class, fn ($n) => $n->contract->is($healthy));
+
+        // Retried tomorrow: restoring the employee and running again picks up the one that failed, exactly once.
+        $employeeA->restore();
+        Notification::fake();
+        $exitCode = Artisan::call('hr:check-contract-expiry');
+        $this->assertSame(0, $exitCode);
+        $this->assertTrue((bool) $broken->fresh()->expiry_notified);
+    }
+
     public function test_check_contract_expiry_moves_an_overdue_contract_into_expired(): void
     {
         $manager = $this->hrManager();

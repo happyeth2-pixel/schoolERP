@@ -256,6 +256,35 @@ class FamilyAndAnnouncementsTest extends TestCase
         $this->assertCount(1, $parentA->fresh()->notifications, 'running the command again does not double-notify');
     }
 
+    /**
+     * Production-readiness audit: Announcement::notifyAudience() already notifies before marking
+     * notified_at (so a failure was never silently lost as "sent"), but the command's own loop had no
+     * per-announcement isolation -- one failure would crash the whole run, delaying every OTHER due
+     * announcement by a day. This proves one failing announcement no longer blocks the other.
+     */
+    public function test_a_notification_failure_on_one_announcement_does_not_block_the_other(): void
+    {
+        $parentA = $this->makeParent($this->studentA);
+        $this->actingAs($this->owner)->post('/announcements', [
+            'title' => 'First', 'body' => 'x', 'audience' => 'everyone', 'branch_id' => '', 'publish_on' => '2026-10-20',
+        ])->assertSessionHasNoErrors();
+        $this->actingAs($this->owner)->post('/announcements', [
+            'title' => 'Second', 'body' => 'x', 'audience' => 'everyone', 'branch_id' => '', 'publish_on' => '2026-10-20',
+        ])->assertSessionHasNoErrors();
+        $one = Announcement::where('title', 'First')->firstOrFail();
+        $two = Announcement::where('title', 'Second')->firstOrFail();
+
+        Carbon::setTestNow('2026-10-20 09:00:00');
+        \Illuminate\Support\Facades\Notification::shouldReceive('send')->once()->andThrow(new \Exception('Simulated notification channel failure'));
+        \Illuminate\Support\Facades\Notification::shouldReceive('send')->andReturnNull();
+
+        $exitCode = \Illuminate\Support\Facades\Artisan::call('announcements:notify-due');
+
+        $this->assertSame(1, $exitCode, 'the command reports that something failed, instead of a clean exit code');
+        $notifiedCount = collect([$one->fresh(), $two->fresh()])->filter(fn ($a) => $a->notified_at !== null)->count();
+        $this->assertSame(1, $notifiedCount, 'exactly one announcement succeeded; the other genuinely failed and was never marked, so it can be retried tomorrow');
+    }
+
     public function test_announcement_notifications_target_the_right_branch(): void
     {
         $parentA = $this->makeParent($this->studentA);

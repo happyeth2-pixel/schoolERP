@@ -75,6 +75,30 @@ class BillingAndResultNotificationsTest extends TestCase
         Notification::assertNotSentTo($noPermission, InvoiceOverdue::class);
     }
 
+    /**
+     * Production-readiness audit: before this fix, `overdue_notified_at` was set BEFORE the notify call,
+     * with no per-invoice isolation -- a notify failure on one invoice would (a) leave it incorrectly
+     * marked as already-notified forever, silently losing that one reminder, and (b) crash the whole
+     * command, abandoning every OTHER overdue invoice in the same run. This proves both are fixed.
+     */
+    public function test_a_notification_failure_on_one_invoice_does_not_lose_it_or_block_the_others(): void
+    {
+        $this->makeUser('branch_admin', $this->branchA->id, ['manage-invoices']);
+        $invoiceOne = $this->invoice(now()->subDays(20)->toDateString());
+        $invoiceTwo = $this->invoice(now()->subDays(25)->toDateString(), 1000, $this->studentA);
+
+        // Simulate a real channel failure on exactly the first notification attempt, succeeding normally
+        // after that -- standing in for a transient failure, not a data problem.
+        Notification::shouldReceive('send')->once()->andThrow(new \Exception('Simulated notification channel failure'));
+        Notification::shouldReceive('send')->andReturnNull();
+
+        $exitCode = \Illuminate\Support\Facades\Artisan::call('invoices:check-overdue');
+
+        $this->assertSame(1, $exitCode, 'the command reports that something failed, instead of a clean exit code');
+        $notifiedCount = collect([$invoiceOne->fresh(), $invoiceTwo->fresh()])->filter(fn ($i) => $i->overdue_notified_at !== null)->count();
+        $this->assertSame(1, $notifiedCount, 'exactly one invoice succeeded; the other genuinely failed and was never marked, so it can be retried');
+    }
+
     public function test_the_overdue_flag_and_notification_only_ever_fire_once_per_invoice(): void
     {
         $manager = $this->makeUser('branch_admin', $this->branchA->id, ['manage-invoices']);

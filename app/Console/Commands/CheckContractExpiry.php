@@ -36,17 +36,33 @@ class CheckContractExpiry extends Command
         $noticeDate = now()->addDays(self::NOTICE_DAYS)->toDateString();
         $today = now()->toDateString();
 
-        $expiringSoon = EmploymentContract::where('status', 'active')
+        // `status IN (active, expiring)`, not just `active`: a contract that already transitioned to
+        // `expiring` on an earlier run but whose notification failed that time (expiry_notified still
+        // false) must still be picked up here on a later run -- `active` alone would silently strand it
+        // forever the moment it transitions, since it can never match `status = active` again.
+        $expiringSoon = EmploymentContract::whereIn('status', ['active', 'expiring'])
             ->whereNotNull('end_date')
             ->where('end_date', '<=', $noticeDate)
             ->where('expiry_notified', false)
             ->with('employee')
             ->get();
 
+        // The status transition is a plain business fact and always happens; `expiry_notified` is a
+        // separate "don't spam" guard that is only set once the notification genuinely went out, so a
+        // notify failure on one contract retries tomorrow instead of being silently lost forever -- and,
+        // wrapped per-contract, never stops every OTHER due contract in this run from being handled too.
+        $failures = 0;
         foreach ($expiringSoon as $contract) {
-            $contract->update(['status' => 'expiring', 'expiry_notified' => true]);
-            $this->notifyHr($contract);
-            $this->line("expiring: {$contract->employee->full_name} ({$contract->end_date->toDateString()})");
+            $contract->update(['status' => 'expiring']);
+            try {
+                $this->notifyHr($contract);
+                $contract->update(['expiry_notified' => true]);
+                $this->line("expiring: {$contract->employee->full_name} ({$contract->end_date->toDateString()})");
+            } catch (\Throwable $e) {
+                $failures++;
+                report($e);
+                $this->error("Failed to notify HR for contract #{$contract->id}: {$e->getMessage()}");
+            }
         }
 
         $justExpired = EmploymentContract::whereIn('status', ['active', 'expiring'])
@@ -61,7 +77,7 @@ class CheckContractExpiry extends Command
 
         $this->info($expiringSoon->count().' contract(s) moved to expiring, '.$justExpired->count().' to expired.');
 
-        return self::SUCCESS;
+        return $failures === 0 ? self::SUCCESS : self::FAILURE;
     }
 
     private function notifyHr(EmploymentContract $contract): void

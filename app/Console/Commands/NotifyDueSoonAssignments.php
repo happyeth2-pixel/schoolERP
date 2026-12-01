@@ -24,12 +24,24 @@ class NotifyDueSoonAssignments extends Command
 
         $due = Assignment::published()->whereNull('due_soon_notified_at')->whereDate('due_date', $tomorrow)->get();
 
+        // Assignment::notifyDueSoon() already notifies before marking due_soon_notified_at, so a failure
+        // here is never silently lost as "sent." Unlike overdue contracts/loans/invoices, a missed "due
+        // tomorrow" reminder has nothing to retry into (tomorrow it would no longer be due tomorrow) --
+        // the try/catch's real job here is making sure one bad assignment never blocks every OTHER
+        // assignment due tomorrow in this same run.
+        $failures = 0;
         foreach ($due as $assignment) {
-            $assignment->notifyDueSoon();
+            try {
+                $assignment->notifyDueSoon();
+            } catch (\Throwable $e) {
+                $failures++;
+                report($e);
+                $this->error("Failed to notify guardians for assignment #{$assignment->id}: {$e->getMessage()}");
+            }
         }
 
-        $this->info("Notified guardians of {$due->count()} assignment(s) due tomorrow.");
+        $this->info('Notified guardians of '.($due->count() - $failures).' assignment(s) due tomorrow.');
 
-        return self::SUCCESS;
+        return $failures === 0 ? self::SUCCESS : self::FAILURE;
     }
 }

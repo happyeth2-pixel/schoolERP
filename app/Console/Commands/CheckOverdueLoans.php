@@ -37,15 +37,25 @@ class CheckOverdueLoans extends Command
             ->with('bookCopy.book.school')
             ->get();
 
+        // Notify first, mark second: a failure leaves `overdue_notified_at` null so this loan is retried
+        // on tomorrow's run instead of being silently, permanently skipped -- and wrapping each loan on
+        // its own means one failure never stops every OTHER overdue loan in this run from being handled.
+        $failures = 0;
         foreach ($justOverdue as $loan) {
-            $loan->update(['overdue_notified_at' => now()]);
-            $this->notifyLibrarians($loan);
-            $this->line("overdue: {$loan->bookCopy->book->title} ({$loan->borrowerName()}, due {$loan->due_date->toDateString()})");
+            try {
+                $this->notifyLibrarians($loan);
+                $loan->update(['overdue_notified_at' => now()]);
+                $this->line("overdue: {$loan->bookCopy->book->title} ({$loan->borrowerName()}, due {$loan->due_date->toDateString()})");
+            } catch (\Throwable $e) {
+                $failures++;
+                report($e);
+                $this->error("Failed to notify librarians for loan #{$loan->id}: {$e->getMessage()}");
+            }
         }
 
-        $this->info($justOverdue->count().' overdue loan(s) notified.');
+        $this->info(($justOverdue->count() - $failures).' overdue loan(s) notified.');
 
-        return self::SUCCESS;
+        return $failures === 0 ? self::SUCCESS : self::FAILURE;
     }
 
     private function notifyLibrarians(LibraryLoan $loan): void
