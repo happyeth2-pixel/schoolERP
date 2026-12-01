@@ -4356,6 +4356,12 @@
         "not_entered": "Hanga ammaatti hin galmeeffamne"
     },
     "errors": {
+        "bad_request_title": "Gaaffiin kun hin milkoofne",
+        "bad_request_body": "Wanti hidhamicha yookaan fuula kana ilaallatu hin hubatamne. Deebi'aa irra deebi'aa banaa.",
+        "not_allowed_title": "Gocha kun as hin argamu",
+        "not_allowed_body": "Kun hidhamni kun hin deeggarre wanta gochuuf yaale. Deebi'aa fuula idilee irraa irra deebi'aa yaalaa.",
+        "too_large_title": "Faayiliin kun baay'ee guddaa dha",
+        "too_large_body": "Maaloo faayilii xiqqaa filadhaa irra deebi'aa olkaafaa.",
         "forbidden_title": "Fuula kana argachuu hin dandeessan",
         "forbidden_body": "Akkaawuntiin keessan kana banuuf hin eeyyamamu. Dogoggora ta'uu isaa yoo yaaddan, bulchaa mana barumsaa keessanii gaafadhaa.",
         "not_found_title": "Fuulli kun hin argamne",

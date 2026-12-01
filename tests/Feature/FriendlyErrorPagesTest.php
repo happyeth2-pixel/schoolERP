@@ -40,6 +40,56 @@ class FriendlyErrorPagesTest extends TestCase
         $response->assertInertia(fn ($page) => $page->component('Error')->where('status', 403));
     }
 
+    /**
+     * Production-readiness audit: a pasted third-party checklist of "professionally handled" status
+     * codes flagged 400/405/413 among others. Checked each against this app for real rather than
+     * assuming: 422 is deliberately NOT here (Inertia's own form-error flow already handles it, and a
+     * full-page swap would break every validated form in the app); 401 never actually occurs for a real
+     * user (the auth middleware redirects to /login instead, even for an Inertia-flagged request,
+     * confirmed live); 409 is never produced anywhere in this codebase; 408/502/504 are reverse-proxy-
+     * level concerns Laravel never sees. 400/405/413, though, are all real and reachable: a malformed
+     * URL, an existing "no destroy route" pattern, and an oversized upload, respectively -- each
+     * previously fell through to Laravel's bare default view exactly like 403/404/419/429/500/503 did
+     * before the original fix below.
+     */
+    public function test_a_malformed_url_renders_the_friendly_400_page(): void
+    {
+        config(['app.debug' => false]);
+
+        // %ff is not a valid standalone UTF-8 byte once decoded -- the real, documented trigger for
+        // Illuminate\Http\Middleware\ValidatePathEncoding's MalformedUrlException (400).
+        $response = $this->get('/some-page-%ff');
+
+        $response->assertStatus(400);
+        $response->assertInertia(fn ($page) => $page->component('Error')->where('status', 400));
+    }
+
+    public function test_a_route_with_no_matching_http_verb_renders_the_friendly_405_page(): void
+    {
+        config(['app.debug' => false]);
+
+        // There is deliberately no DELETE route for a discipline incident (see DisciplineIncidentTest) --
+        // the real, existing trigger for MethodNotAllowedHttpException (405), same one that pattern
+        // already relies on elsewhere, just now rendered through this app's own page instead of Laravel's.
+        $response = $this->delete('/discipline/1');
+
+        $response->assertStatus(405);
+        $response->assertInertia(fn ($page) => $page->component('Error')->where('status', 405));
+    }
+
+    public function test_an_oversized_upload_renders_the_friendly_413_page(): void
+    {
+        config(['app.debug' => false]);
+
+        // Illuminate\Http\Middleware\ValidatePostSize checks Content-Length against post_max_size
+        // before the body is even read -- the real, already-correct trigger for PostTooLargeException
+        // (413); this only adds the friendly page on top of behavior that already worked.
+        $response = $this->call('POST', '/profile/photo', [], [], [], ['CONTENT_LENGTH' => 999999999999]);
+
+        $response->assertStatus(413);
+        $response->assertInertia(fn ($page) => $page->component('Error')->where('status', 413));
+    }
+
     public function test_the_friendly_page_is_skipped_when_debug_mode_is_on(): void
     {
         config(['app.debug' => true]);

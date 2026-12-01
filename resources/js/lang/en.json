@@ -4378,6 +4378,12 @@
         "not_entered": "Not yet entered"
     },
     "errors": {
+        "bad_request_title": "That request did not go through",
+        "bad_request_body": "Something about the link or page was not understood. Go back and try opening it again.",
+        "not_allowed_title": "That action is not available here",
+        "not_allowed_body": "This tried to do something this link does not support. Go back and try again from the usual screen.",
+        "too_large_title": "That file is too large",
+        "too_large_body": "Please choose a smaller file and try uploading it again.",
         "forbidden_title": "You do not have access to this page",
         "forbidden_body": "Your account is not allowed to open this. If you think this is a mistake, ask your school administrator.",
         "not_found_title": "This page could not be found",

@@ -90,7 +90,15 @@ return Application::configure(basePath: dirname(__DIR__))
             // a 403/404/419/500/503 fell through to Laravel's own bare default error view instead of
             // the app's own plain-language, low-literacy-friendly design. Skipped entirely when
             // APP_DEBUG is on, so local development still sees the real stack trace.
-            if (! config('app.debug') && in_array($response->getStatusCode(), [403, 404, 419, 429, 500, 503], true)) {
+            //
+            // 400/405/413 added in a later audit pass, each confirmed to actually occur in this app
+            // (not theoretical): 400 from Illuminate\Http\Middleware\ValidatePathEncoding on a malformed
+            // URL (a surprisingly common thing for bots/scanners to send against any public site); 405
+            // from an existing, deliberate "no destroy route" pattern (e.g. discipline incidents, audit
+            // logs) returning Laravel's default MethodNotAllowedHttpException; 413 from Laravel's own
+            // ValidatePostSize middleware, which already correctly catches an oversized upload by its
+            // Content-Length header before PHP would otherwise have silently truncated the request body.
+            if (! config('app.debug') && in_array($response->getStatusCode(), [400, 403, 404, 405, 413, 419, 429, 500, 503], true)) {
                 $friendly = Inertia::render('Error', ['status' => $response->getStatusCode()])
                     ->toResponse($request)
                     ->setStatusCode($response->getStatusCode());
