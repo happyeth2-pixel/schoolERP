@@ -63,8 +63,18 @@ class SeedTrialAccounts extends Command
 
         $users = [];
         foreach ($accounts as $a) {
-            $user = User::firstOrNew(['email' => $a['email']]);
+            // login_phone carries its OWN independent unique constraint, separate from email -- found
+            // the hard way via a real production redeploy throwing SQLSTATE[23505] on this exact save().
+            // Looking up by email alone is not enough to guarantee this is ever truly idempotent: any
+            // existing row anywhere (an earlier deploy under a different seed convention, a manual
+            // duplicate) that already holds this phone number would otherwise still collide on a blind
+            // insert. Checking both columns and reusing whichever row already matches -- by email first,
+            // since that's this account's real stable identity -- closes that off completely.
+            $user = User::where('email', $a['email'])->first()
+                ?? User::where('login_phone', \App\Support\PhoneNumber::normalizeMobile($a['phone']))->first()
+                ?? new User();
             $user->fill([
+                'email' => $a['email'],
                 'school_id' => $school->id,
                 'branch_id' => $a['branch_id'],
                 'name' => $a['name'],

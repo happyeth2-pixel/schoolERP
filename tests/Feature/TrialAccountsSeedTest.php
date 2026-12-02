@@ -63,4 +63,37 @@ class TrialAccountsSeedTest extends TestCase
 
         putenv('TRIAL_PASSWORD');
     }
+
+    /**
+     * Production bug, reproduced from a real Render deploy log (2026-11-30): on a redeploy, trial:seed
+     * threw SQLSTATE[23505] "duplicate key value violates unique constraint users_login_phone_unique"
+     * instead of the clean, idempotent re-run its own docblock promises. Root cause: User::firstOrNew()
+     * only keys on email -- login_phone has its OWN independent unique constraint, so any existing row
+     * (from an earlier deploy, a renamed seed convention, or a manual duplicate) that already holds a
+     * trial account's phone number under a DIFFERENT email causes a blind INSERT to collide. The
+     * Dockerfile's `|| true` wrapper kept this from taking down the whole deploy, but it was still a
+     * real, logged, Sentry-worthy exception on every single redeploy from that point on.
+     */
+    public function test_re_running_never_throws_even_if_a_different_row_already_holds_the_phone_number(): void
+    {
+        $this->buildSchool();
+
+        // Simulates the real-world drift: some other row -- not this seed's own email -- already has
+        // the phone number trial:seed is about to assign to the owner account.
+        User::create([
+            'school_id' => $this->school->id, 'email' => 'leftover.row@paradisehills.test',
+            'name' => 'Leftover Row', 'login_phone' => '+251911900001', 'password' => 'x',
+            'status' => 'active', 'email_verified_at' => now(),
+        ]);
+
+        putenv('TRIAL_PASSWORD=SomePass123');
+        $exitCode = $this->artisan('trial:seed')->run();
+
+        $this->assertSame(0, $exitCode, 'must not throw -- the whole point of this command being idempotent');
+        $owner = User::where('email', 'trial.owner@paradisehills.test')->first();
+        $this->assertNotNull($owner, 'the owner account still gets created/reused correctly');
+        $this->assertSame('+251911900001', $owner->fresh()->login_phone);
+
+        putenv('TRIAL_PASSWORD');
+    }
 }
