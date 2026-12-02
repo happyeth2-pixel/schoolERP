@@ -4466,7 +4466,10 @@
         "deactivate_confirm_title": "መለያዎን ማቦዝን ይፈልጋሉ?",
         "deactivate_confirm_desc": "መለያዎን ማቦዝን መፈለግዎን ለማረጋገጥ የይለፍ ቃልዎን ያስገቡ።",
         "password_label": "የይለፍ ቃል",
-        "cancel_button": "ይቅር"
+        "cancel_button": "ይቅር",
+        "sidebar_prefs_title": "የጎን ምናሌ",
+        "sidebar_prefs_desc": "በጎን ምናሌዎ ላይ የትኞቹ ምድቦችና ገጾች እንደሚታዩ ይምረጡ። እዚህ ያጠፉት ነገር ጨርሶ አይታይም -- ከዚህ ገጽ በማንኛውም ጊዜ መልሰው ማብራት ይችላሉ።",
+        "sidebar_prefs_category_hidden": "(ተሰውሯል)"
     },
     "academic_years": {
         "page_title": "የትምህርት ዓመታት",

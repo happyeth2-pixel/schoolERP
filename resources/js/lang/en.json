@@ -4488,7 +4488,10 @@
         "deactivate_confirm_title": "Are you sure you want to deactivate your account?",
         "deactivate_confirm_desc": "Please enter your password to confirm you would like to deactivate your account.",
         "password_label": "Password",
-        "cancel_button": "Cancel"
+        "cancel_button": "Cancel",
+        "sidebar_prefs_title": "Sidebar Menu",
+        "sidebar_prefs_desc": "Choose which categories and pages show up in your sidebar menu. Anything you turn off here will not appear at all -- you can turn it back on from this same page anytime.",
+        "sidebar_prefs_category_hidden": "(hidden)"
     },
     "academic_years": {
         "page_title": "Academic Years",

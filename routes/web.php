@@ -136,6 +136,7 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
     Route::post('/profile/photo', [ProfileController::class, 'updatePhoto'])->middleware('throttle:upload')->name('profile.photo');
     Route::post('/profile/locale', [ProfileController::class, 'updateLocale'])->name('profile.locale');
+    Route::post('/profile/sidebar-preferences', [ProfileController::class, 'updateSidebarPreferences'])->name('profile.sidebar_preferences');
 
     Route::get('/contact-inquiries', [ContactInquiryController::class, 'index'])->name('contact-inquiries.index');
     Route::post('/contact-inquiries/{inquiry}/read', [ContactInquiryController::class, 'markRead'])->name('contact-inquiries.read');

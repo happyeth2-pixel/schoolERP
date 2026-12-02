@@ -87,6 +87,32 @@ class ProfileController extends Controller
     }
 
     /**
+     * Which sidebar items/sections this account has chosen to hide (see resources/js/Layouts/
+     * AuthenticatedLayout.jsx's "Customize the menu" mode). An account-level preference, not a
+     * per-device one, so it is saved here rather than in localStorage like the sidebar's open-
+     * section/collapsed-rail state. Not validated against the real route/section list -- an
+     * unrecognized value is harmless (it just never matches anything to hide), and that list is
+     * built dynamically per role/permissions in navigation.jsx, not something this endpoint can
+     * reasonably duplicate.
+     */
+    public function updateSidebarPreferences(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'hidden_items' => ['present', 'array', 'max:200'],
+            'hidden_items.*' => ['string', 'max:150'],
+            'hidden_sections' => ['present', 'array', 'max:50'],
+            'hidden_sections.*' => ['string', 'max:150'],
+        ]);
+
+        $request->user()->update([
+            'sidebar_hidden_items' => array_values(array_unique($validated['hidden_items'])),
+            'sidebar_hidden_sections' => array_values(array_unique($validated['hidden_sections'])),
+        ]);
+
+        return back();
+    }
+
+    /**
      * Deactivate the user's own account (records are kept).
      */
     public function destroy(Request $request): RedirectResponse

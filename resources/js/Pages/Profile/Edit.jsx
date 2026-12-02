@@ -6,6 +6,7 @@ import DeleteUserForm from './Partials/DeleteUserForm';
 import UpdatePasswordForm from './Partials/UpdatePasswordForm';
 import UpdatePhotoForm from './Partials/UpdatePhotoForm';
 import UpdateProfileInformationForm from './Partials/UpdateProfileInformationForm';
+import UpdateSidebarPreferencesForm from './Partials/UpdateSidebarPreferencesForm';
 
 export default function Edit({ mustVerifyEmail, status }) {
     const { t } = useTranslation();
@@ -36,6 +37,10 @@ export default function Edit({ mustVerifyEmail, status }) {
                             status={status}
                             className="max-w-xl"
                         />
+                    </div>
+
+                    <div className="bg-white p-4 shadow sm:rounded-lg sm:p-8 dark:bg-stone-800">
+                        <UpdateSidebarPreferencesForm className="max-w-3xl" />
                     </div>
 
                     <div className="bg-white p-4 shadow sm:rounded-lg sm:p-8 dark:bg-stone-800">

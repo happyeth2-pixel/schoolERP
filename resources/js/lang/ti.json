@@ -4466,7 +4466,10 @@
         "deactivate_confirm_title": "ሕሳብካ ኽተጥፍእ ርግጸኛ ዲኻ?",
         "deactivate_confirm_desc": "ሕሳብካ ክተጥፍእ ምድላይካ ንምርግጋጽ መሕለፊ ቃልካ ኣእቱ።",
         "password_label": "መሕለፊ ቃል",
-        "cancel_button": "ይቕሬታ"
+        "cancel_button": "ይቕሬታ",
+        "sidebar_prefs_title": "ጎኒ ዝርዝር",
+        "sidebar_prefs_desc": "ኣየኖት ጽፍሕታትን ገጻትን ኣብ ጎኒ ዝርዝርካ ክረኣዩ ከምዘለዎም ምረጽ። ኣብዚ ዘጥፋእካዮ ፈጺሙ ኣይረአን -- ካብዚ ገጽ ብዝኾነ ግዜ ክትመልሶ ትኽእል ኢኻ።",
+        "sidebar_prefs_category_hidden": "(ተሓቢኡ)"
     },
     "academic_years": {
         "page_title": "ዓመታት ትምህርቲ",

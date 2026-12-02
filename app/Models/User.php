@@ -49,6 +49,8 @@ class User extends Authenticatable
         'status',
         'profile_photo_path',
         'locale',
+        'sidebar_hidden_items',
+        'sidebar_hidden_sections',
     ];
 
     protected $appends = ['profile_photo_url'];
@@ -238,6 +240,8 @@ class User extends Authenticatable
             'password_changed_at' => 'datetime',
             'last_login_at' => 'datetime',
             'phone' => \App\Casts\Phone::class,
+            'sidebar_hidden_items' => 'array',
+            'sidebar_hidden_sections' => 'array',
         ];
     }
 

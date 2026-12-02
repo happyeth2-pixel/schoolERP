@@ -4466,7 +4466,10 @@
         "deactivate_confirm_title": "Herrega kee dhaamsuu barbaadda?",
         "deactivate_confirm_desc": "Herrega kee dhaamsuu akka barbaadde mirkaneessuuf jecha iccitii kee galchi.",
         "password_label": "Jecha Iccitii",
-        "cancel_button": "Dhiisi"
+        "cancel_button": "Dhiisi",
+        "sidebar_prefs_title": "Tarree Cinaa",
+        "sidebar_prefs_desc": "Gosoota fi fuulota tarree cinaa keessatti mul'atan filadhu. Wanti asii dhaamsite guutumaan guututti hin mul'atu -- yeroo barbaaddetti fuula kana irraa deebisuu dandeessa.",
+        "sidebar_prefs_category_hidden": "(dhokfameera)"
     },
     "academic_years": {
         "page_title": "Waggoota Barnoota",
