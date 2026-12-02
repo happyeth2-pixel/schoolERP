@@ -123,7 +123,12 @@
         "collapse_menu": "Tarree dhiphisi",
         "expand_menu": "Tarree balbalaa",
         "main_menu": "Tarree guddaa",
-        "back_home": "Gara jalqabaatti deebi'i"
+        "back_home": "Gara jalqabaatti deebi'i",
+        "customize_menu": "Tarree gulaali",
+        "done_customizing": "Xumurameera",
+        "hide_from_menu": "Tarree keessaa dhoksi",
+        "show_in_menu": "Tarree keessatti mul'isi",
+        "hidden_items_note": "Wantoota {{count}} tarree keessaa dhokfamanii jiru. Deebisuuf qabduu gulaalii tuqi."
     },
     "auth": {
         "email": "Imeelii",

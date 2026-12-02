@@ -125,7 +125,12 @@
         "collapse_menu": "Collapse the menu",
         "expand_menu": "Expand the menu",
         "main_menu": "Main menu",
-        "back_home": "Back to home"
+        "back_home": "Back to home",
+        "customize_menu": "Customize the menu",
+        "done_customizing": "Done customizing",
+        "hide_from_menu": "Hide from menu",
+        "show_in_menu": "Show in menu",
+        "hidden_items_note": "{{count}} menu item(s) hidden. Tap the customize button to bring them back."
     },
     "auth": {
         "email": "Email",

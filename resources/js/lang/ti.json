@@ -123,7 +123,12 @@
         "collapse_menu": "ዝርዝር ኣጽብብ",
         "expand_menu": "ዝርዝር ዘርግሕ",
         "main_menu": "ቀንዲ ዝርዝር",
-        "back_home": "ናብ መእተዊ ተመለስ"
+        "back_home": "ናብ መእተዊ ተመለስ",
+        "customize_menu": "ዝርዝር ኣመዓራሪ",
+        "done_customizing": "ተወዲኡ",
+        "hide_from_menu": "ካብ ዝርዝር ሕብእ",
+        "show_in_menu": "ኣብ ዝርዝር ኣርኢ",
+        "hidden_items_note": "{{count}} ነገር(ታት) ካብ ዝርዝር ተሓብኡ። ንምምላሶም ዝርዝር ኣመዓራሪ ዝብል ቁልፊ ጠውቕ።"
     },
     "auth": {
         "email": "ኢመይል",
