@@ -84,6 +84,12 @@ EXPOSE 8080
 # in `|| true` so any failure in it (e.g. db:seed hasn't created a school yet on a brand-new database)
 # can never take down the main app's own startup.
 #
+# seed:bulk-2019ec is the same opt-in-via-env-var pattern, gated on SEED_BULK_2019EC instead --
+# creates 120 sample students/guardians across Grade 1-12's two sections (see
+# Database\Seeders\EthiopianYear2019BulkSeeder). Only run here, not by hand, because this Render
+# instance's free plan has no Shell or one-off Jobs access; also wrapped in `|| true` for the same
+# reason trial:seed is.
+#
 # `php artisan serve` is PHP's own built-in development server -- it has NO request queue, connection
 # limits or worker pool of its own by default, so it serves ONE request at a time, full stop (a slow
 # report for one person makes every other person's click wait behind it). PHP 8's PHP_CLI_SERVER_WORKERS
@@ -94,4 +100,4 @@ EXPOSE 8080
 # RATE_LIMITING_AND_ABUSE_PROTECTION.md ("Server-level recommendations") for the real fix (php-fpm
 # behind nginx, or Octane/FrankenPHP) and why it's the one genuinely production-grade option, not a
 # tuning flag here.
-CMD php artisan storage:link && php artisan pdf:install-fonts && php artisan migrate --force && php artisan permission:cache-reset && php artisan db:seed --force && (php artisan trial:seed || true) && php artisan serve --host=0.0.0.0 --port=${PORT:-8080}
+CMD php artisan storage:link && php artisan pdf:install-fonts && php artisan migrate --force && php artisan permission:cache-reset && php artisan db:seed --force && (php artisan trial:seed || true) && (php artisan seed:bulk-2019ec || true) && php artisan serve --host=0.0.0.0 --port=${PORT:-8080}
