@@ -59,4 +59,27 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $response->assertRedirect('/');
     }
+
+    /** The Android app never shows the public marketing homepage (see AuthenticatedSessionController's
+     *  own docblock) -- logging out from inside it lands on its own "Staff Login / Parent Login" door
+     *  instead, detected purely from the User-Agent string capacitor.config.json appends. */
+    public function test_logging_out_from_the_app_returns_to_the_portal_not_the_homepage(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)
+            ->withHeaders(['User-Agent' => 'Mozilla/5.0 ParadiseHillsApp'])
+            ->post('/logout');
+
+        $this->assertGuest();
+        $response->assertRedirect('/portal');
+    }
+
+    public function test_the_portal_page_offers_both_doors_and_is_guest_only(): void
+    {
+        $this->get('/portal')->assertOk()->assertInertia(fn ($page) => $page->component('Auth/Portal'));
+
+        $user = User::factory()->create();
+        $this->actingAs($user)->get('/portal')->assertRedirect(route('dashboard'));
+    }
 }

@@ -17,6 +17,9 @@ use Illuminate\Support\Facades\Route;
 // /register page would let anyone create a school-less, role-less
 // orphan account that the rest of the app has no context for.
 Route::middleware('guest')->group(function () {
+    Route::get('portal', [AuthenticatedSessionController::class, 'portal'])
+        ->name('portal');
+
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 

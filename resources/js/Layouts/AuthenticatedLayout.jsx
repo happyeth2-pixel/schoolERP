@@ -285,6 +285,10 @@ function Sidebar({ mobileOpen, onClose }) {
     const [collapsed, setCollapsed] = useState(readCollapsedState);
     const [navSearch, setNavSearch] = useState('');
     const navRef = useRef(null);
+    // The Android app never shows the public marketing homepage ("/") -- so the crest here, which on
+    // the website is a plain link back to it, goes to the dashboard instead inside the app. Same
+    // Capacitor-bridge check as the login page's "stay signed in" default; see Auth/Login.jsx.
+    const isApp = typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.();
 
     // Which items/sections this account has chosen to hide, managed entirely from the "Sidebar Menu"
     // section on /profile (UpdateSidebarPreferencesForm) -- an account preference, not a per-device
@@ -379,7 +383,7 @@ function Sidebar({ mobileOpen, onClose }) {
                     side by side in a 96px-wide rail, so the row becomes a column instead: logo on top,
                     the button it would otherwise crowd out stacked right below it, both still reachable. */}
                 <div className={`flex shrink-0 items-center gap-1 border-b border-[var(--glass-divider)] px-4 ${collapsed ? 'h-16 lg:h-auto lg:flex-col lg:justify-center lg:gap-2 lg:py-3' : 'h-16'}`}>
-                    <Link href="/" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--glass-brass)] bg-white p-0.5">
+                    <Link href={isApp ? route('dashboard') : '/'} onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--glass-brass)] bg-white p-0.5">
                         <img src="/images/brand/paradise-logo.jpg" alt="School of Paradise Hills crest" className="h-full w-full rounded-full object-cover" />
                     </Link>
                     {!collapsed && (

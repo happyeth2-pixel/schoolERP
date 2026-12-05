@@ -256,10 +256,16 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
 // follow the app's dark-mode toggle) for the two entry points people actually bookmark and return to.
 export default function Login({ status, audience }) {
     const { t } = useTranslation();
+    // Capacitor injects this bridge into every page it loads, including a remote one like this site --
+    // `isNativePlatform()` is only ever true inside the Android app, never in a normal browser tab, so
+    // this changes nothing about the website. Defaults to staying signed in there specifically, since a
+    // phone app that asks for the password every time it's reopened is the one thing this was built to
+    // avoid; the checkbox still lets anyone on a shared device opt back out.
+    const isApp = typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.();
     const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
         phone: '',
         password: '',
-        remember: false,
+        remember: isApp,
         audience: audience ?? '',
     });
 

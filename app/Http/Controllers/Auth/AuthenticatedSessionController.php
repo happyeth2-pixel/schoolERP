@@ -14,6 +14,28 @@ use Inertia\Response;
 class AuthenticatedSessionController extends Controller
 {
     /**
+     * The Android app's own entry screen -- "Staff Login" / "Parent Login", nothing else. The app's
+     * capacitor.config.json points here, not at the public marketing homepage ("/"): a sales site with
+     * a hero image and testimonials has no place inside a phone app someone is already using to sign in.
+     * Logout (see destroy() below) also returns here, for the exact same reason -- a signed-out app
+     * should land on the door it can walk back through, never the storefront.
+     */
+    public function portal(): Response
+    {
+        return Inertia::render('Auth/Portal');
+    }
+
+    /**
+     * Whether this request is coming from the Android app rather than an ordinary browser tab -- set by
+     * capacitor.config.json's android.appendUserAgent, never present on the real website. Used only to
+     * decide where logout sends someone back to; nothing else behaves differently for the app.
+     */
+    private function isFromApp(Request $request): bool
+    {
+        return str_contains((string) $request->userAgent(), 'ParadiseHillsApp');
+    }
+
+    /**
      * Display the login view.
      */
     public function create(Request $request): Response
@@ -54,6 +76,6 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect($this->isFromApp($request) ? route('portal') : '/');
     }
 }
