@@ -4,6 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Exports\SimpleArrayExport;
 use App\Models\AuditLog;
+use App\Models\Enrollment;
+use App\Models\Exam;
+use App\Models\Mark;
+use App\Models\MarkBatch;
 use App\Models\Section;
 use App\Models\Student;
 use App\Models\Subject;
@@ -54,6 +58,11 @@ class ClassRankingController extends Controller
             'canManageRequiredSubjects' => $section->canManageRequiredSubjectsBy($user),
             'canPublish' => $user->can('publish-results'),
             'canExport' => $user->can('approve-results') || $user->can('publish-results') || $user->hasRole('owner'),
+            // Lets the export pick ONE exam's raw scores instead of the overall ranking -- a principal
+            // downloading "just the midterm" rather than the whole term's combined average.
+            'exams' => Exam::where('school_id', $user->school_id)
+                ->whereHas('term.academicYear', fn ($q) => $q->where('is_current', true))
+                ->orderBy('id')->get(['id', 'name']),
             'classCodesUrl' => route('sections.class-codes', $section),
             // A homeroom teacher reaching their own section from their home page has no Classes list to go
             // "back" to (it needs manage-classes, which a plain teacher never holds) -- send them home
@@ -91,9 +100,18 @@ class ClassRankingController extends Controller
         $this->assertCanView($user, $section);
         abort_unless($user->can('approve-results') || $user->can('publish-results') || $user->hasRole('owner') || $user->hasRole('auditor'), 403);
 
+        $label = "{$section->grade->name} {$section->name}";
+
+        // ?exam_id=... switches from "the whole term's combined ranking" (below, unchanged) to one
+        // specific exam's raw scores across every subject -- "just the midterm", not the overall average.
+        if ($examId = $request->integer('exam_id')) {
+            $exam = Exam::where('school_id', $user->school_id)->findOrFail($examId);
+
+            return $this->exportSingleExam($user, $section, $exam, $label);
+        }
+
         $policy = $user->school->missing_mark_policy ?? 'exclude';
         $roster = (new ReportCardCalculator())->classRoster($section, $policy);
-        $label = "{$section->grade->name} {$section->name}";
 
         $rows = [
             [$user->school->name],
@@ -115,6 +133,53 @@ class ClassRankingController extends Controller
         $filename = str_replace(' ', '-', strtolower("{$label}-ranking")).'.xlsx';
 
         return Excel::download(new SimpleArrayExport($rows, "Ranking — {$label}"), $filename);
+    }
+
+    /** One exam, every subject it was given in, raw scores -- not an average, not a rank, just "what did
+     *  this exam actually say" for every student in the class. Only PUBLISHED batches count, same rule
+     *  as everywhere else results are shown; a subject never published for this exam simply has no
+     *  column, and a student with no mark row for a published subject shows "—", never a blank that could
+     *  be misread as zero. */
+    private function exportSingleExam($user, Section $section, Exam $exam, string $label)
+    {
+        $enrollments = Enrollment::where('section_id', $section->id)
+            ->whereIn('status', ReportCardCalculator::CLASS_STATUSES)
+            ->with('student:id,first_name,father_name,grandfather_name,student_id_number')
+            ->get()->sortBy(fn ($e) => $e->student->first_name)->values();
+
+        $batches = MarkBatch::where('section_id', $section->id)->where('exam_id', $exam->id)
+            ->where('status', 'published')->with('subject')->get();
+        $subjects = $batches->pluck('subject')->unique('id')->sortBy('name')->values();
+        $batchBySubject = $batches->keyBy('subject_id');
+
+        $marksByBatch = Mark::whereIn('mark_batch_id', $batches->pluck('id'))->get()->groupBy('mark_batch_id');
+
+        $header = ['Student', 'Student ID'];
+        foreach ($subjects as $subject) {
+            $header[] = $subject->name;
+        }
+
+        $rows = [
+            [$user->school->name],
+            ["{$exam->name} — {$label} — {$section->academicYear->name}"],
+            $header,
+        ];
+
+        foreach ($enrollments as $enrollment) {
+            $row = [$enrollment->student->fullName(), $enrollment->student->student_id_number];
+
+            foreach ($subjects as $subject) {
+                $batch = $batchBySubject->get($subject->id);
+                $mark = $batch ? $marksByBatch->get($batch->id, collect())->firstWhere('enrollment_id', $enrollment->id) : null;
+                $row[] = $mark && $mark->score !== null ? $mark->percentage().'%' : '—';
+            }
+
+            $rows[] = $row;
+        }
+
+        $filename = str_replace(' ', '-', strtolower("{$label}-{$exam->name}")).'.xlsx';
+
+        return Excel::download(new SimpleArrayExport($rows, substr("{$exam->name} — {$label}", 0, 31)), $filename);
     }
 
     /** A printable sheet of every student's own report-card lookup code + QR, generated (or regenerated,

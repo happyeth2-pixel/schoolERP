@@ -326,6 +326,7 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
     Route::post('/sections/{section}/required-subjects', [\App\Http\Controllers\ClassRankingController::class, 'setRequiredSubjects'])->name('sections.required-subjects');
     Route::put('/sections/{section}/subjects', [\App\Http\Controllers\SectionSubjectController::class, 'update'])->name('sections.subjects.update');
     Route::get('/sections/{section}/ranking.xlsx', [\App\Http\Controllers\ClassRankingController::class, 'exportExcel'])->name('sections.ranking.export');
+    Route::get('/sections/{section}/marks-export.xlsx', [MarkBatchController::class, 'exportExcel'])->name('sections.marks-export');
     Route::get('/sections/{section}/class-codes', [\App\Http\Controllers\ClassRankingController::class, 'classCodes'])->name('sections.class-codes');
     Route::get('/sections/{section}/class-codes.xlsx', [\App\Http\Controllers\ClassRankingController::class, 'exportCodesExcel'])->name('sections.class-codes.export');
     Route::get('/sections/{section}/certificates.pdf', [\App\Http\Controllers\CertificateController::class, 'forSection'])->middleware('throttle:pdf')->name('sections.certificates');

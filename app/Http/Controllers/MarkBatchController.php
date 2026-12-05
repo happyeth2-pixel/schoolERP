@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\DB;
+use App\Exports\SimpleArrayExport;
 use App\Models\AuditLog;
 use App\Models\Enrollment;
 use App\Models\Exam;
@@ -17,11 +18,13 @@ use App\Models\User;
 use App\Notifications\MarkBatchPublished;
 use App\Notifications\MarkBatchSubmitted;
 use App\Policies\MarkBatchPolicy;
+use App\Services\ReportCardCalculator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Inertia\Inertia;
 use Inertia\Response;
+use Maatwebsite\Excel\Facades\Excel;
 
 class MarkBatchController extends Controller
 {
@@ -113,18 +116,7 @@ class MarkBatchController extends Controller
         $this->assertInScope($user, $section);
 
         $isHomeroom = MarkBatchPolicy::mayCoverAsHomeroom($user, $section);
-
-        if ($isHomeroom) {
-            // Every subject this class actually teaches (or, while that is still unconfigured, every
-            // subject the school has) -- the homeroom teacher may cover any of them, whether or not
-            // anyone has been assigned to teach it yet.
-            $section->loadMissing('subjects');
-            $subjects = $section->subjects->isNotEmpty() ? $section->subjects : $user->school->subjects()->get();
-        } else {
-            // only the subjects THIS person is actually assigned to teach here.
-            $subjectIds = TeachingAssignment::where('section_id', $section->id)->where('teacher_id', $user->id)->pluck('subject_id');
-            $subjects = Subject::whereIn('id', $subjectIds)->get();
-        }
+        $subjects = $this->scopedSubjectsFor($user, $section, $isHomeroom);
 
         abort_if($subjects->isEmpty(), 403, 'You are not assigned to teach any subject in this class.');
 
@@ -158,7 +150,104 @@ class MarkBatchController extends Controller
             'section' => ['id' => $section->id, 'label' => "{$section->grade->name} {$section->name}"],
             'isHomeroom' => $isHomeroom,
             'subjects' => $subjects,
+            'exams' => $exams->map(fn ($e) => ['id' => $e->id, 'name' => $e->name])->values(),
+            'exportUrl' => route('sections.marks-export', $section),
         ]);
+    }
+
+    /** Which subjects THIS person may act on in this section: every one of them if they're the homeroom
+     *  (class) teacher -- covering a colleague who can't use the system -- otherwise only what they hold
+     *  a teaching assignment for. Shared by the marks-entry list and the Excel export below, so a teacher
+     *  can never export a subject they couldn't otherwise see here. */
+    private function scopedSubjectsFor(User $user, Section $section, bool $isHomeroom)
+    {
+        if ($isHomeroom) {
+            $section->loadMissing('subjects');
+
+            return $section->subjects->isNotEmpty() ? $section->subjects : $user->school->subjects()->get();
+        }
+
+        $subjectIds = TeachingAssignment::where('section_id', $section->id)->where('teacher_id', $user->id)->pluck('subject_id');
+
+        return Subject::whereIn('id', $subjectIds)->get();
+    }
+
+    /**
+     * A teacher's own export: one exam's raw scores (?exam_id=...) or, by default, each of their
+     * subjects' cumulative weighted average across every published exam so far -- same rule as a report
+     * card (ReportCardCalculator), just limited to the subjects this person actually teaches here, never
+     * a colleague's.
+     */
+    public function exportExcel(Request $request, Section $section)
+    {
+        $user = $request->user();
+        $user->can('enter-marks') || abort(403);
+        $this->assertInScope($user, $section);
+
+        $isHomeroom = MarkBatchPolicy::mayCoverAsHomeroom($user, $section);
+        $subjects = $this->scopedSubjectsFor($user, $section, $isHomeroom)->sortBy('name')->values();
+        abort_if($subjects->isEmpty(), 403, 'You are not assigned to teach any subject in this class.');
+
+        $label = "{$section->grade->name} {$section->name}";
+        $enrollments = Enrollment::where('section_id', $section->id)->whereIn('status', ReportCardCalculator::CLASS_STATUSES)
+            ->with('student:id,first_name,father_name,grandfather_name,student_id_number')
+            ->get()->sortBy(fn ($e) => $e->student->first_name)->values();
+
+        if ($examId = $request->integer('exam_id')) {
+            $exam = Exam::where('school_id', $user->school_id)->findOrFail($examId);
+            $batches = MarkBatch::where('section_id', $section->id)->where('exam_id', $exam->id)
+                ->whereIn('subject_id', $subjects->pluck('id'))->where('status', 'published')->get();
+            $batchBySubject = $batches->keyBy('subject_id');
+            $marksByBatch = Mark::whereIn('mark_batch_id', $batches->pluck('id'))->get()->groupBy('mark_batch_id');
+
+            $header = ['Student', 'Student ID'];
+            foreach ($subjects as $subject) {
+                $header[] = $subject->name;
+            }
+
+            $rows = [[$user->school->name], ["{$exam->name} — {$label} — {$section->academicYear->name}"], $header];
+
+            foreach ($enrollments as $enrollment) {
+                $row = [$enrollment->student->fullName(), $enrollment->student->student_id_number];
+                foreach ($subjects as $subject) {
+                    $batch = $batchBySubject->get($subject->id);
+                    $mark = $batch ? $marksByBatch->get($batch->id, collect())->firstWhere('enrollment_id', $enrollment->id) : null;
+                    $row[] = $mark && $mark->score !== null ? $mark->percentage().'%' : '—';
+                }
+                $rows[] = $row;
+            }
+
+            $filename = str_replace(' ', '-', strtolower("{$label}-{$exam->name}")).'.xlsx';
+
+            return Excel::download(new SimpleArrayExport($rows, substr("{$exam->name} — {$label}", 0, 31)), $filename);
+        }
+
+        $policy = $user->school->missing_mark_policy ?? 'exclude';
+        $calc = new ReportCardCalculator();
+        $scopedSubjectIds = $subjects->pluck('id')->all();
+
+        $header = ['Student', 'Student ID'];
+        foreach ($subjects as $subject) {
+            $header[] = "{$subject->name} (avg %)";
+        }
+
+        $rows = [[$user->school->name], ["Cumulative — {$label} — {$section->academicYear->name}"], $header];
+
+        foreach ($enrollments as $enrollment) {
+            $marks = $calc->publishedMarks([$enrollment->id], $section->id)
+                ->filter(fn ($m) => in_array($m->batch->subject_id, $scopedSubjectIds, true));
+            $averages = collect($calc->subjectAverages($marks, $policy))->keyBy('subject');
+
+            $row = [$enrollment->student->fullName(), $enrollment->student->student_id_number];
+            foreach ($subjects as $subject) {
+                $row[] = $averages->get($subject->name)['average'] ?? '—';
+            }
+            $rows[] = $row;
+        }
+
+        $filename = str_replace(' ', '-', strtolower("{$label}-cumulative")).'.xlsx';
+
+        return Excel::download(new SimpleArrayExport($rows, substr("Cumulative — {$label}", 0, 31)), $filename);
     }
 
     public function show(Request $request, Exam $exam, Section $section, Subject $subject): Response

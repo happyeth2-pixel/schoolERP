@@ -7,8 +7,12 @@ import { useState } from 'react';
 // The homeroom teacher's and the principal's shared screen: pick which subjects count toward this class's
 // ranking, then see exactly who is complete (ranked, with an average) and who isn't yet, and why -- the
 // same ReportCardCalculator rules every individual report card already uses, just all of the class at once.
-export default function ClassRanking({ section, roster, requiredSubjects, allSubjects, canManageRequiredSubjects, canExport, classCodesUrl, backUrl }) {
+export default function ClassRanking({ section, roster, requiredSubjects, allSubjects, canManageRequiredSubjects, canExport, exams, classCodesUrl, backUrl }) {
     const [editingSubjects, setEditingSubjects] = useState(false);
+    // '' means the overall, every-exam-combined ranking (the export's original behaviour); picking one
+    // exam switches the download to that exam's own raw scores across every subject instead.
+    const [examId, setExamId] = useState('');
+    const exportHref = examId ? `${route('sections.ranking.export', section.id)}?exam_id=${examId}` : route('sections.ranking.export', section.id);
     const { data, setData, post, processing } = useForm({
         subject_ids: requiredSubjects.map((s) => s.id),
     });
@@ -35,7 +39,20 @@ export default function ClassRanking({ section, roster, requiredSubjects, allSub
                     <div className="flex flex-wrap gap-2">
                         <Button variant="secondary" as={Link} href={classCodesUrl} icon={IdentificationIcon}>Report card codes</Button>
                         {canExport && (
-                            <Button variant="secondary" as="a" href={route('sections.ranking.export', section.id)} icon={DocumentArrowDownIcon}>Export to Excel</Button>
+                            <>
+                                <select
+                                    value={examId}
+                                    onChange={(e) => setExamId(e.target.value)}
+                                    aria-label="Which exam to export"
+                                    className="h-10 rounded-md border border-stone-300 bg-white px-2 text-sm text-stone-700 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200"
+                                >
+                                    <option value="">All exams (overall ranking)</option>
+                                    {exams.map((exam) => (
+                                        <option key={exam.id} value={exam.id}>{exam.name} only</option>
+                                    ))}
+                                </select>
+                                <Button variant="secondary" as="a" href={exportHref} icon={DocumentArrowDownIcon}>Export to Excel</Button>
+                            </>
                         )}
                     </div>
                 )}

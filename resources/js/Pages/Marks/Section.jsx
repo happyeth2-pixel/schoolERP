@@ -1,7 +1,8 @@
 import { Alert, BackLink, Button, Card, EmptyState, Page, StatusBadge } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { PencilSquareIcon, UserGroupIcon } from '@heroicons/react/24/outline';
+import { DocumentArrowDownIcon, PencilSquareIcon, UserGroupIcon } from '@heroicons/react/24/outline';
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 // One class, opened from its card on Marks/Index: every subject taught here the person may enter marks
@@ -28,8 +29,13 @@ function ExamRow({ row }) {
     );
 }
 
-export default function Section({ section, isHomeroom, subjects }) {
+export default function Section({ section, isHomeroom, subjects, exams, exportUrl }) {
     const { t } = useTranslation();
+    // '' means each subject's own cumulative average across every published exam so far; picking one
+    // exam switches the download to that exam's raw scores instead. Always just this person's own
+    // subjects (or every subject, as homeroom) -- never a colleague's, see MarkBatchController.
+    const [examId, setExamId] = useState('');
+    const exportHref = examId ? `${exportUrl}?exam_id=${examId}` : exportUrl;
 
     return (
         <AuthenticatedLayout header={<h2 className="truncate text-lg font-semibold text-stone-800 dark:text-stone-200">{section.label}</h2>}>
@@ -38,6 +44,22 @@ export default function Section({ section, isHomeroom, subjects }) {
                 description={t('marks.section_desc')}
                 width="default"
                 back={<BackLink href={route('marks.index')}>{t('marks.back_to_marks')}</BackLink>}
+                actions={subjects.length > 0 && (
+                    <>
+                        <select
+                            value={examId}
+                            onChange={(e) => setExamId(e.target.value)}
+                            aria-label={t('marks.export_which_exam')}
+                            className="h-10 rounded-md border border-stone-300 bg-white px-2 text-sm text-stone-700 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200"
+                        >
+                            <option value="">{t('marks.export_cumulative_option')}</option>
+                            {exams.map((exam) => (
+                                <option key={exam.id} value={exam.id}>{exam.name}</option>
+                            ))}
+                        </select>
+                        <Button variant="secondary" as="a" href={exportHref} icon={DocumentArrowDownIcon}>{t('marks.export_button')}</Button>
+                    </>
+                )}
             >
                 {isHomeroom && (
                     <Alert tone="info" title={t('marks.section_homeroom_title')}>
