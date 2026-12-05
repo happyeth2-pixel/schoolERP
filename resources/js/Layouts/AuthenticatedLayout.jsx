@@ -7,7 +7,6 @@ import { buildNavSections } from '@/navigation';
 import { announce } from '@/notifySound';
 import { getStoredTheme, setTheme } from '@/theme';
 import {
-    AdjustmentsHorizontalIcon,
     Bars3Icon,
     BellIcon,
     ChevronDoubleLeftIcon,
@@ -15,8 +14,6 @@ import {
     ChevronDownIcon,
     ChevronLeftIcon,
     ChevronRightIcon,
-    EyeIcon,
-    EyeSlashIcon,
     GlobeAltIcon,
     MagnifyingGlassIcon,
     MoonIcon,
@@ -157,9 +154,8 @@ function sidebarBadgeFor(route_, notifications) {
     return n > 0 ? (n > 9 ? '9+' : n) : null;
 }
 
-function SidebarLink({ item, collapsed, customizing, hidden, onToggleHidden }) {
+function SidebarLink({ item, collapsed }) {
     const { notifications } = usePage().props;
-    const { t } = useTranslation();
     const Icon = item.icon;
     const base = `flex min-h-[48px] items-center gap-3 rounded-xl px-3 py-2 text-base transition-colors md:min-h-[40px] md:gap-2.5 md:text-sm ${collapsed ? 'justify-center' : ''}`;
 
@@ -169,27 +165,6 @@ function SidebarLink({ item, collapsed, customizing, hidden, onToggleHidden }) {
                 {Icon && <Icon className="h-5 w-5 shrink-0" />}
                 {!collapsed && item.label}
             </span>
-        );
-    }
-
-    // Customize mode replaces navigation with a show/hide toggle for this item, so a role with a long
-    // menu (owner, branch admin) can trim it down to what they actually use, and bring anything back
-    // later from the same screen -- it never deletes the item, just remembers not to display it.
-    if (customizing) {
-        return (
-            <div className={`${base} ${hidden ? 'opacity-50' : ''}`}>
-                {Icon && <Icon className="h-5 w-5 shrink-0 text-[var(--glass-brass)]" />}
-                <span className={`flex-1 font-['Inter',sans-serif] ${hidden ? 'text-[var(--glass-ink-faint)] line-through' : 'text-[var(--glass-ink-body)]'}`}>{item.label}</span>
-                <button
-                    type="button"
-                    onClick={() => onToggleHidden(item.route)}
-                    aria-label={hidden ? t('layout.show_in_menu') : t('layout.hide_from_menu')}
-                    title={hidden ? t('layout.show_in_menu') : t('layout.hide_from_menu')}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--glass-ink-soft)] hover:bg-[var(--glass-hover)]"
-                >
-                    {hidden ? <EyeSlashIcon className="h-5 w-5" aria-hidden="true" /> : <EyeIcon className="h-5 w-5" aria-hidden="true" />}
-                </button>
-            </div>
         );
     }
 
@@ -218,9 +193,8 @@ function SidebarLink({ item, collapsed, customizing, hidden, onToggleHidden }) {
 /** The mobile drawer's version of a nav item: a big glass tile instead of a thin row -- same data,
  *  same permissions, same route, just sized and styled for a thumb instead of a mouse. Every tile
  *  shares one warm-glass look (no more per-item rainbow tint) to match the desktop rail. */
-function MobileNavTile({ item, customizing, hidden, onToggleHidden }) {
+function MobileNavTile({ item }) {
     const { notifications } = usePage().props;
-    const { t } = useTranslation();
 
     if (!item.enabled) {
         return (
@@ -228,22 +202,6 @@ function MobileNavTile({ item, customizing, hidden, onToggleHidden }) {
                 {item.icon && <item.icon className="h-6 w-6" aria-hidden="true" />}
                 {item.label}
             </span>
-        );
-    }
-
-    if (customizing) {
-        return (
-            <button
-                type="button"
-                onClick={() => onToggleHidden(item.route)}
-                aria-pressed={hidden}
-                aria-label={`${item.label} -- ${hidden ? t('layout.show_in_menu') : t('layout.hide_from_menu')}`}
-                className={`relative flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center text-sm font-semibold font-['Inter',sans-serif] leading-tight backdrop-blur-md ${hidden ? 'border-dashed border-[var(--glass-border)] opacity-50' : 'border-[var(--glass-border)] bg-[var(--glass-surface)]'}`}
-            >
-                {item.icon && <item.icon className="h-7 w-7 text-[var(--glass-brass)]" aria-hidden="true" />}
-                <span className={hidden ? 'line-through text-[var(--glass-ink-faint)]' : 'text-[var(--glass-ink-body)]'}>{item.label}</span>
-                {hidden ? <EyeSlashIcon className="absolute right-2 top-2 h-4 w-4 text-[var(--glass-ink-faint)]" aria-hidden="true" /> : <EyeIcon className="absolute right-2 top-2 h-4 w-4 text-[var(--glass-ink-faint)]" aria-hidden="true" />}
-            </button>
         );
     }
 
@@ -328,52 +286,18 @@ function Sidebar({ mobileOpen, onClose }) {
     const [navSearch, setNavSearch] = useState('');
     const navRef = useRef(null);
 
-    // Letting a role with a long menu (owner, branch admin -- 40+ items across a dozen sections) hide
-    // what it never uses, and bring any of it back later from the same "Customize menu" screen. Unlike
-    // the open-section/collapsed-rail state right above (a per-device display choice that belongs in
-    // localStorage), this follows the ACCOUNT -- it should look the same on a different device, or
-    // after clearing the browser -- so it's saved on the user row itself (profile.sidebar_preferences,
-    // ProfileController::updateSidebarPreferences). A whole SECTION (its header and every item under
-    // it, e.g. all of "Overview") can be hidden the same way as a single item -- the two lists are
-    // independent, so either one can do the hiding.
-    const [hiddenRoutes, setHiddenRoutes] = useState(() => auth.user?.sidebar_hidden_items ?? []);
-    const [hiddenSections, setHiddenSections] = useState(() => auth.user?.sidebar_hidden_sections ?? []);
-    const [customizing, setCustomizing] = useState(false);
+    // Which items/sections this account has chosen to hide, managed entirely from the "Sidebar Menu"
+    // section on /profile (UpdateSidebarPreferencesForm) -- an account preference, not a per-device
+    // one, so it's read straight from the user row (profile.sidebar_preferences,
+    // ProfileController::updateSidebarPreferences) rather than localStorage. The sidebar itself only
+    // ever reads these two lists; it has no editing UI of its own.
+    const hiddenRoutes = auth.user?.sidebar_hidden_items ?? [];
+    const hiddenSections = auth.user?.sidebar_hidden_sections ?? [];
 
-    // A plain background axios call, not Inertia's router.post -- this whole layout remounts on every
-    // Inertia page visit (see the scroll-restore comment further down), which would reset `customizing`
-    // to false and kick the person out of customize mode after their very first toggle.
-    const persistHidden = (nextItems, nextSections) => {
-        setHiddenRoutes(nextItems);
-        setHiddenSections(nextSections);
-        window.axios.post(route('profile.sidebar_preferences'), { hidden_items: nextItems, hidden_sections: nextSections }).catch(() => {
-            // offline or the request failed: the choice still applies for this session, just won't be remembered next time
-        });
-    };
-
-    const toggleHidden = (routeName) => {
-        const next = hiddenRoutes.includes(routeName) ? hiddenRoutes.filter((r) => r !== routeName) : [...hiddenRoutes, routeName];
-        persistHidden(next, hiddenSections);
-    };
-
-    const toggleHiddenSection = (sectionId) => {
-        const next = hiddenSections.includes(sectionId) ? hiddenSections.filter((s) => s !== sectionId) : [...hiddenSections, sectionId];
-        persistHidden(hiddenRoutes, next);
-    };
-
-    // Customize mode needs every section and item, including already-hidden ones, so they can be
-    // switched back on; the normal view only ever shows what hasn't been hidden, at either level.
-    const baseSections = customizing
-        ? sections
-        : sections
-            .filter((section) => !hiddenSections.includes(section.id))
-            .map((section) => ({ ...section, items: section.items.filter((item) => !hiddenRoutes.includes(item.route)) }))
-            .filter((section) => section.items.length > 0);
-    // A section hidden wholesale counts once, not once per item it contains, so the note below reads
-    // as "how many choices you've made" rather than a number that jumps around with section size.
-    const hiddenCount =
-        hiddenSections.length +
-        sections.reduce((n, section) => (hiddenSections.includes(section.id) ? n : n + section.items.filter((item) => item.enabled && hiddenRoutes.includes(item.route)).length), 0);
+    const baseSections = sections
+        .filter((section) => !hiddenSections.includes(section.id))
+        .map((section) => ({ ...section, items: section.items.filter((item) => !hiddenRoutes.includes(item.route)) }))
+        .filter((section) => section.items.length > 0);
 
     // A long menu (owner, branch admin -- 40+ items across a dozen sections) is a lot to scroll through
     // to find one thing. Filters by label only, case-insensitively; a section with nothing left to show
@@ -397,9 +321,6 @@ function Sidebar({ mobileOpen, onClose }) {
     const toggleCollapsed = () => {
         const next = !collapsed;
         setCollapsed(next);
-        // The icon-only rail has no room for the show/hide toggle -- leaving customize mode on would
-        // strand it active with no way to use it.
-        if (next) setCustomizing(false);
         try {
             localStorage.setItem(NAV_COLLAPSED_KEY, next ? '1' : '0');
         } catch {
@@ -495,40 +416,17 @@ function Sidebar({ mobileOpen, onClose }) {
 
                 {!collapsed && (
                     <div className="shrink-0 px-3 pt-3">
-                        <div className="flex items-center gap-2">
-                            <div className="relative flex-1">
-                                <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--glass-ink-faint)]" aria-hidden="true" />
-                                <input
-                                    type="search"
-                                    value={navSearch}
-                                    onChange={(e) => setNavSearch(e.target.value)}
-                                    placeholder={t('layout.search_menu')}
-                                    aria-label={t('layout.search_menu')}
-                                    className="h-11 w-full rounded-lg border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] pl-9 pr-3 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] placeholder:text-[var(--glass-ink-faint)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
-                                />
-                            </div>
-                            {/* Lets a long menu be trimmed down to what this person actually uses, and brought back
-                                later from this same button -- see the comment by hiddenRoutes/customizing above. */}
-                            <button
-                                type="button"
-                                onClick={() => setCustomizing((c) => !c)}
-                                aria-pressed={customizing}
-                                aria-label={customizing ? t('layout.done_customizing') : t('layout.customize_menu')}
-                                title={customizing ? t('layout.done_customizing') : t('layout.customize_menu')}
-                                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border transition-colors ${
-                                    customizing
-                                        ? 'border-[var(--glass-active-bg)] bg-[var(--glass-active-bg)] text-white'
-                                        : 'border-[var(--glass-border)] bg-[var(--glass-surface-soft)] text-[var(--glass-ink-soft)] hover:bg-[var(--glass-hover)]'
-                                }`}
-                            >
-                                <AdjustmentsHorizontalIcon className="h-5 w-5" aria-hidden="true" />
-                            </button>
+                        <div className="relative">
+                            <MagnifyingGlassIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--glass-ink-faint)]" aria-hidden="true" />
+                            <input
+                                type="search"
+                                value={navSearch}
+                                onChange={(e) => setNavSearch(e.target.value)}
+                                placeholder={t('layout.search_menu')}
+                                aria-label={t('layout.search_menu')}
+                                className="h-11 w-full rounded-lg border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] pl-9 pr-3 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] placeholder:text-[var(--glass-ink-faint)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
+                            />
                         </div>
-                        {hiddenCount > 0 && !customizing && (
-                            <p className="mt-1.5 px-1 font-['Inter',sans-serif] text-xs text-[var(--glass-ink-faint)]">
-                                {t('layout.hidden_items_note', { count: hiddenCount })}
-                            </p>
-                        )}
                     </div>
                 )}
 
@@ -547,39 +445,22 @@ function Sidebar({ mobileOpen, onClose }) {
                             const open = isOpen(section, sIndex);
                             const panelId = `nav-section-mobile-${section.id}`;
 
-                            const sectionHidden = hiddenSections.includes(section.id);
-
                             return (
-                                <div key={section.id ?? section.label} className={sectionHidden ? 'opacity-50' : ''}>
-                                    <div className="flex items-center gap-1">
-                                        <button
-                                            type="button"
-                                            aria-expanded={open}
-                                            aria-controls={panelId}
-                                            onClick={() => save({ ...stored, [section.id]: !open })}
-                                            className={`flex min-h-[44px] flex-1 items-center justify-between rounded-lg px-1 text-left font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--glass-hover)] ${open ? 'text-[var(--glass-ink)]' : 'text-[var(--glass-ink-faint)]'}`}
-                                        >
-                                            {section.label}
-                                            <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-                                        </button>
-                                        {/* Hides the WHOLE section (header and every item under it), not just one item --
-                                            see hiddenSections/toggleHiddenSection above. */}
-                                        {customizing && (
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleHiddenSection(section.id)}
-                                                aria-label={sectionHidden ? t('layout.show_in_menu') : t('layout.hide_from_menu')}
-                                                title={sectionHidden ? t('layout.show_in_menu') : t('layout.hide_from_menu')}
-                                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--glass-ink-soft)] hover:bg-[var(--glass-hover)]"
-                                            >
-                                                {sectionHidden ? <EyeSlashIcon className="h-5 w-5" aria-hidden="true" /> : <EyeIcon className="h-5 w-5" aria-hidden="true" />}
-                                            </button>
-                                        )}
-                                    </div>
+                                <div key={section.id ?? section.label}>
+                                    <button
+                                        type="button"
+                                        aria-expanded={open}
+                                        aria-controls={panelId}
+                                        onClick={() => save({ ...stored, [section.id]: !open })}
+                                        className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-1 text-left font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--glass-hover)] ${open ? 'text-[var(--glass-ink)]' : 'text-[var(--glass-ink-faint)]'}`}
+                                    >
+                                        {section.label}
+                                        <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                                    </button>
                                     {open && (
                                         <div id={panelId} className="mt-2 grid grid-cols-2 gap-3">
                                             {section.items.map((item) => (
-                                                <MobileNavTile key={item.label} item={item} customizing={customizing} hidden={hiddenRoutes.includes(item.route)} onToggleHidden={toggleHidden} />
+                                                <MobileNavTile key={item.label} item={item} />
                                             ))}
                                         </div>
                                     )}
@@ -600,39 +481,23 @@ function Sidebar({ mobileOpen, onClose }) {
                         : filteredSections.map((section, index) => {
                             const open = isOpen(section, index);
                             const panelId = `nav-section-${section.id}`;
-                            const sectionHidden = hiddenSections.includes(section.id);
 
                             return (
-                                <div key={section.id ?? section.label} className={sectionHidden ? 'opacity-50' : ''}>
-                                    <div className="flex items-center gap-1">
-                                        <button
-                                            type="button"
-                                            aria-expanded={open}
-                                            aria-controls={panelId}
-                                            onClick={() => save({ ...stored, [section.id]: !open })}
-                                            className={`flex min-h-[44px] flex-1 items-center justify-between rounded-lg px-3 text-left font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--glass-hover)] ${open ? 'text-[var(--glass-ink)]' : 'text-[var(--glass-ink-faint)]'}`}
-                                        >
-                                            {section.label}
-                                            <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
-                                        </button>
-                                        {/* Hides the WHOLE section (header and every item under it), not just one item --
-                                            see hiddenSections/toggleHiddenSection above. */}
-                                        {customizing && (
-                                            <button
-                                                type="button"
-                                                onClick={() => toggleHiddenSection(section.id)}
-                                                aria-label={sectionHidden ? t('layout.show_in_menu') : t('layout.hide_from_menu')}
-                                                title={sectionHidden ? t('layout.show_in_menu') : t('layout.hide_from_menu')}
-                                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[var(--glass-ink-soft)] hover:bg-[var(--glass-hover)]"
-                                            >
-                                                {sectionHidden ? <EyeSlashIcon className="h-5 w-5" aria-hidden="true" /> : <EyeIcon className="h-5 w-5" aria-hidden="true" />}
-                                            </button>
-                                        )}
-                                    </div>
+                                <div key={section.id ?? section.label}>
+                                    <button
+                                        type="button"
+                                        aria-expanded={open}
+                                        aria-controls={panelId}
+                                        onClick={() => save({ ...stored, [section.id]: !open })}
+                                        className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 text-left font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--glass-hover)] ${open ? 'text-[var(--glass-ink)]' : 'text-[var(--glass-ink-faint)]'}`}
+                                    >
+                                        {section.label}
+                                        <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
+                                    </button>
                                     {open && (
                                         <div id={panelId} className="mt-0.5 space-y-0.5">
                                             {section.items.map((item) => (
-                                                <SidebarLink key={item.label} item={item} customizing={customizing} hidden={hiddenRoutes.includes(item.route)} onToggleHidden={toggleHidden} />
+                                                <SidebarLink key={item.label} item={item} />
                                             ))}
                                         </div>
                                     )}

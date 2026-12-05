@@ -123,12 +123,7 @@
         "collapse_menu": "ምናሌውን አጥብብ",
         "expand_menu": "ምናሌውን ዘርጋ",
         "main_menu": "ዋና ምናሌ",
-        "back_home": "ወደ መነሻ ተመለስ",
-        "customize_menu": "ምናሌውን አስተካክል",
-        "done_customizing": "ተጠናቅቋል",
-        "hide_from_menu": "ከምናሌው ደብቅ",
-        "show_in_menu": "በምናሌው አሳይ",
-        "hidden_items_note": "{{count}} ንጥል(ሎች) ከምናሌው ተደብቀዋል። ለመመለስ የማስተካከል ቁልፉን ይጫኑ።"
+        "back_home": "ወደ መነሻ ተመለስ"
     },
     "auth": {
         "email": "ኢሜይል",
