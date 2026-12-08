@@ -8,8 +8,8 @@ export default function DangerButton({
         <button
             {...props}
             className={
-                `inline-flex items-center rounded-md border border-transparent bg-red-600 px-4 py-2 text-xs font-semibold uppercase tracking-widest text-white transition duration-150 ease-in-out hover:bg-red-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 active:bg-red-700 dark:focus:ring-offset-stone-800 ${
-                    disabled && 'opacity-25'
+                `inline-flex min-h-[48px] items-center justify-center gap-2 rounded-lg border-2 border-transparent bg-red-700 px-5 text-base font-semibold text-white transition hover:bg-red-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 active:bg-red-900 dark:focus-visible:ring-offset-stone-800 ${
+                    disabled && 'cursor-not-allowed opacity-50'
                 } ` + className
             }
             disabled={disabled}

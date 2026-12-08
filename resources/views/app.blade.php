@@ -13,7 +13,7 @@
              body/data face (its own "warm glass" look, kept off every other screen) -- see
              Components/owner/* and Pages/Dashboard.jsx's OwnerExecutiveDashboard. -->
         <link rel="preconnect" href="https://fonts.bunny.net">
-        <link href="https://fonts.bunny.net/css?family=ibm-plex-sans:400,500,600,700|noto-sans-ethiopic:400,500,700|playfair-display:500,600,700,800,900|inter:400,500,600,700,800&display=swap" rel="stylesheet" />
+        <link href="https://fonts.bunny.net/css?family=noto-sans-ethiopic:400,500,700|playfair-display:500,600,700,800,900|inter:400,500,600,700,800&display=swap" rel="stylesheet" />
 
         <link rel="icon" href="/images/brand/paradise-logo.jpg" type="image/jpeg">
 

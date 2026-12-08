@@ -45,11 +45,11 @@ export default function HomeTasks({ stats }) {
         <section aria-labelledby="home-question" data-testid="home-tasks">
             {frontdesk ? (
                 <>
-                    <h1 id="home-question" className="text-2xl font-bold text-stone-900 dark:text-stone-100 sm:text-3xl" data-testid="greeting">{greeting}</h1>
+                    <h1 id="home-question" className="font-display text-2xl font-bold text-brand-700 dark:text-stone-100 sm:text-3xl" data-testid="greeting">{greeting}</h1>
                     <p className="mt-1 text-xl text-stone-700 dark:text-stone-300">{t('home.what_now')}</p>
                 </>
             ) : (
-                <h1 id="home-question" className="text-2xl font-bold text-stone-900 dark:text-stone-100 sm:text-3xl">{t('home.question')}</h1>
+                <h1 id="home-question" className="font-display text-2xl font-bold text-brand-700 dark:text-stone-100 sm:text-3xl">{t('home.question')}</h1>
             )}
 
             {main.length === 0 && more.length === 0 && <p className="mt-4 text-base text-stone-600 dark:text-stone-400">{t('home.none')}</p>}
@@ -64,7 +64,7 @@ export default function HomeTasks({ stats }) {
             )}
 
             {more.length > 0 && (
-                <details id="more-tasks" className="group mt-6 rounded-2xl border-2 border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-800" data-testid="more-tasks">
+                <details id="more-tasks" className="group mt-6 rounded-2xl border border-white/80 bg-white/85 shadow-[0_1px_3px_rgba(20,54,40,0.07)] backdrop-blur-md dark:border-stone-700 dark:bg-stone-800/85" data-testid="more-tasks">
                     <summary className={`flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-3 rounded-2xl px-5 py-3 text-lg font-semibold text-stone-900 dark:text-stone-100 ${FOCUS}`}>
                         <span>{t('home.more')}<span className="ml-2 text-base font-normal text-stone-500">({more.length})</span></span>
                         <ChevronDownIcon className="h-6 w-6 transition group-open:rotate-180" aria-hidden="true" />

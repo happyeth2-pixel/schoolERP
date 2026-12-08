@@ -59,10 +59,10 @@ function QuickJump() {
                 onFocus={() => setOpen(true)}
                 onBlur={() => setTimeout(() => setOpen(false), 120)}
                 placeholder={t('exec.quick_jump_placeholder', 'Jump to Students, Invoices, Payroll…')}
-                className="w-full rounded-full border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] py-2.5 pl-9 pr-12 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] placeholder:text-[var(--glass-ink-faint)] backdrop-blur-md focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
+                className="w-full rounded-full border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] py-2.5 pl-9 pr-12 text-sm text-[var(--glass-ink-body)] placeholder:text-[var(--glass-ink-faint)] backdrop-blur-md focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
             />
             {!query && (
-                <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-[var(--glass-border)] bg-[var(--glass-surface-strong)] px-1.5 py-0.5 font-['Inter',sans-serif] text-[11px] font-semibold text-[var(--glass-brass-text)] sm:block">
+                <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-[var(--glass-border)] bg-[var(--glass-surface-strong)] px-1.5 py-0.5 text-[11px] font-semibold text-[var(--glass-brass-text)] sm:block">
                     ⌘K
                 </kbd>
             )}
@@ -70,7 +70,7 @@ function QuickJump() {
                 <ul className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-strong)] shadow-[0_12px_32px_-12px_rgba(20,54,40,0.3)] backdrop-blur-md">
                     {matches.map((d) => (
                         <li key={d.route}>
-                            <Link href={route(d.route)} className="block px-4 py-2.5 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">
+                            <Link href={route(d.route)} className="block px-4 py-2.5 text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">
                                 {d.label}
                             </Link>
                         </li>
@@ -89,7 +89,7 @@ export default function ExecutiveTopBar() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <QuickJump />
             {today?.academic_year && (
-                <span className="flex items-center gap-2 self-start rounded-full border border-[var(--glass-brass)]/50 bg-[var(--glass-surface)] px-4 py-2 font-['Inter',sans-serif] text-sm font-medium text-[var(--glass-ink)] backdrop-blur-md sm:self-auto">
+                <span className="flex items-center gap-2 self-start rounded-full border border-[var(--glass-brass)]/50 bg-[var(--glass-surface)] px-4 py-2 text-sm font-medium text-[var(--glass-ink)] backdrop-blur-md sm:self-auto">
                     <CalendarDaysIcon className="h-4 w-4 text-[var(--glass-brass)]" />
                     {today.academic_year}
                     <span className="text-[var(--glass-ink-faint)]">· {t('exec.current_term', 'current term')}</span>

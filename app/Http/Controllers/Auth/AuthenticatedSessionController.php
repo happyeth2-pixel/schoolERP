@@ -70,11 +70,19 @@ class AuthenticatedSessionController extends Controller
      */
     public function destroy(Request $request): RedirectResponse
     {
+        // `idle` is sent by the browser's inactivity timer (see config/session.php idle_logout_minutes): the
+        // person did not choose to leave, so they go straight back to the sign-in form with a plain reason.
+        $idle = $request->boolean('idle');
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
 
         $request->session()->regenerateToken();
+
+        if ($idle) {
+            return redirect()->route('login')->with('status', __('auth.idle_signed_out', ['minutes' => config('session.idle_logout_minutes')]));
+        }
 
         return redirect($this->isFromApp($request) ? route('portal') : '/');
     }

@@ -65,7 +65,7 @@ export default function ExecutiveRail() {
                         key={item.key}
                         href={item.href}
                         title={collapsed ? label : undefined}
-                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] transition-colors hover:bg-[var(--glass-hover)] ${collapsed ? 'justify-center' : ''}`}
+                        className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[var(--glass-ink-body)] transition-colors hover:bg-[var(--glass-hover)] ${collapsed ? 'justify-center' : ''}`}
                     >
                         <Icon className="h-5 w-5 shrink-0 text-[var(--glass-ink-soft)]" />
                         {!collapsed && <span>{label}</span>}
@@ -78,7 +78,7 @@ export default function ExecutiveRail() {
             <Link
                 href={route('invoices.index')}
                 title={collapsed ? t('exec.rail_invoices', 'Invoices') : undefined}
-                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] transition-colors hover:bg-[var(--glass-hover)] ${collapsed ? 'justify-center' : ''}`}
+                className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-[var(--glass-ink-body)] transition-colors hover:bg-[var(--glass-hover)] ${collapsed ? 'justify-center' : ''}`}
             >
                 <DocumentTextIcon className="h-5 w-5 shrink-0 text-[var(--glass-ink-soft)]" />
                 {!collapsed && <span>{t('exec.rail_invoices', 'Invoices')}</span>}
@@ -87,7 +87,7 @@ export default function ExecutiveRail() {
             <button
                 type="button"
                 onClick={toggle}
-                className="mt-2 flex items-center justify-center gap-2 rounded-xl px-3 py-2 font-['Inter',sans-serif] text-xs font-medium text-[var(--glass-ink-muted)] transition-colors hover:bg-[var(--glass-hover)]"
+                className="mt-2 flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-medium text-[var(--glass-ink-muted)] transition-colors hover:bg-[var(--glass-hover)]"
             >
                 {collapsed ? <ChevronDoubleRightIcon className="h-4 w-4" /> : <><ChevronDoubleLeftIcon className="h-4 w-4" /> {t('exec.rail_collapse', 'Collapse')}</>}
             </button>

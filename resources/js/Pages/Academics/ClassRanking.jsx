@@ -3,11 +3,13 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { ArchiveBoxIcon, DocumentArrowDownIcon, IdentificationIcon, TrophyIcon } from '@heroicons/react/24/outline';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 // The homeroom teacher's and the principal's shared screen: pick which subjects count toward this class's
 // ranking, then see exactly who is complete (ranked, with an average) and who isn't yet, and why -- the
 // same ReportCardCalculator rules every individual report card already uses, just all of the class at once.
 export default function ClassRanking({ section, roster, requiredSubjects, allSubjects, canManageRequiredSubjects, canExport, exams, classCodesUrl, backUrl }) {
+    const { t } = useTranslation();
     const [editingSubjects, setEditingSubjects] = useState(false);
     // '' means the overall, every-exam-combined ranking (the export's original behaviour); picking one
     // exam switches the download to that exam's own raw scores across every subject instead.
@@ -29,29 +31,29 @@ export default function ClassRanking({ section, roster, requiredSubjects, allSub
     };
 
     return (
-        <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">Class Ranking — {section.name}</h2>}>
-            <Head title={`Class Ranking — ${section.name}`} />
+        <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">{t('rank.title', { name: section.name })}</h2>}>
+            <Head title={t('rank.title', { name: section.name })} />
             <Page
-                title={`Class Ranking — ${section.name}`}
-                description={`${section.academic_year}${section.class_teacher ? ` · Homeroom teacher: ${section.class_teacher}` : ''}`}
-                back={<BackLink href={backUrl}>{backUrl === route('dashboard') ? 'Back to Home' : 'Back to Classes'}</BackLink>}
+                title={t('rank.title', { name: section.name })}
+                description={`${section.academic_year}${section.class_teacher ? ` · ${t('struct.class_teacher', { name: section.class_teacher })}` : ''}`}
+                back={<BackLink href={backUrl}>{backUrl === route('dashboard') ? t('rank.back_home') : t('rank.back_classes')}</BackLink>}
                 actions={(
                     <div className="flex flex-wrap gap-2">
-                        <Button variant="secondary" as={Link} href={classCodesUrl} icon={IdentificationIcon}>Report card codes</Button>
+                        <Button variant="secondary" as={Link} href={classCodesUrl} icon={IdentificationIcon}>{t('rank.codes')}</Button>
                         {canExport && (
                             <>
                                 <select
                                     value={examId}
                                     onChange={(e) => setExamId(e.target.value)}
-                                    aria-label="Which exam to export"
+                                    aria-label={t('rank.which_exam')}
                                     className="h-10 rounded-md border border-stone-300 bg-white px-2 text-sm text-stone-700 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200"
                                 >
-                                    <option value="">All exams (overall ranking)</option>
+                                    <option value="">{t('rank.all_exams')}</option>
                                     {exams.map((exam) => (
                                         <option key={exam.id} value={exam.id}>{exam.name} only</option>
                                     ))}
                                 </select>
-                                <Button variant="secondary" as="a" href={exportHref} icon={DocumentArrowDownIcon}>Export to Excel</Button>
+                                <Button variant="secondary" as="a" href={exportHref} icon={DocumentArrowDownIcon}>{t('rank.export')}</Button>
                             </>
                         )}
                     </div>
@@ -59,10 +61,10 @@ export default function ClassRanking({ section, roster, requiredSubjects, allSub
             >
                 <Card>
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                        <h3 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Required subjects for this class</h3>
+                        <h3 className="text-lg font-semibold text-stone-900 dark:text-stone-100">{t('rank.required_title')}</h3>
                         {canManageRequiredSubjects && !editingSubjects && (
                             <Button size="md" variant="secondary" onClick={() => setEditingSubjects(true)}>
-                                {requiredSubjects.length ? 'Change subjects' : 'Set required subjects'}
+                                {requiredSubjects.length ? t('rank.change_subjects') : t('rank.set_subjects')}
                             </Button>
                         )}
                     </div>
@@ -70,11 +72,11 @@ export default function ClassRanking({ section, roster, requiredSubjects, allSub
                     {!editingSubjects && (
                         requiredSubjects.length > 0 ? (
                             <p className="text-base text-stone-700 dark:text-stone-300">
-                                Every student is ranked against: <strong>{requiredSubjects.map((s) => s.name).join(', ')}</strong>.
+                                {t('rank.ranked_against')} <strong>{requiredSubjects.map((s) => s.name).join(', ')}</strong>.
                             </p>
                         ) : (
                             <p className="text-base text-amber-800 dark:text-amber-300">
-                                No one has picked the required subjects for this class yet. Using whatever has been published so far instead — set the list explicitly so ranking stays fair once every subject is in.
+                                {t('rank.none_picked')}
                             </p>
                         )
                     )}
@@ -82,7 +84,7 @@ export default function ClassRanking({ section, roster, requiredSubjects, allSub
                     {editingSubjects && (
                         <div className="space-y-4">
                             <p className="text-base text-stone-700 dark:text-stone-300">
-                                Pick every subject a student must have a complete, published score in before they can be ranked. A student missing any one of these shows no rank and no average — only what's still missing.
+                                {t('rank.pick_hint')}
                             </p>
                             <div className="grid gap-2 sm:grid-cols-2">
                                 {allSubjects.map((subj) => (
@@ -95,8 +97,8 @@ export default function ClassRanking({ section, roster, requiredSubjects, allSub
                                 ))}
                             </div>
                             <div className="flex gap-3">
-                                <Button busy={processing} onClick={save}>Save required subjects</Button>
-                                <Button variant="secondary" onClick={() => setEditingSubjects(false)}>Cancel</Button>
+                                <Button busy={processing} onClick={save}>{t('rank.save_subjects')}</Button>
+                                <Button variant="secondary" onClick={() => setEditingSubjects(false)}>{t('rank.cancel')}</Button>
                             </div>
                         </div>
                     )}
@@ -105,13 +107,13 @@ export default function ClassRanking({ section, roster, requiredSubjects, allSub
                 <Card className="mt-6">
                     <div className="mb-4 flex flex-wrap items-center gap-3">
                         <TrophyIcon className="h-6 w-6 text-brand-600 dark:text-brand-400" aria-hidden="true" />
-                        <h3 className="text-lg font-semibold text-stone-900 dark:text-stone-100">Class list</h3>
-                        <StatusBadge tone="success" label={`${roster.complete_count} ranked`} />
-                        {roster.incomplete_count > 0 && <StatusBadge tone="warning" label={`${roster.incomplete_count} not ranked yet`} />}
+                        <h3 className="text-lg font-semibold text-stone-900 dark:text-stone-100">{t('rank.class_list')}</h3>
+                        <StatusBadge tone="success" label={t('rank.ranked_count', { count: roster.complete_count })} />
+                        {roster.incomplete_count > 0 && <StatusBadge tone="warning" label={t('rank.unranked_count', { count: roster.incomplete_count })} />}
                     </div>
 
                     {roster.students.length === 0 ? (
-                        <EmptyState icon={ArchiveBoxIcon} title="No students in this class yet" />
+                        <EmptyState icon={ArchiveBoxIcon} title={t('rank.empty')} />
                     ) : (
                         <ul className="divide-y divide-stone-200 dark:divide-stone-700">
                             {roster.students.map((s) => (
@@ -132,10 +134,10 @@ export default function ClassRanking({ section, roster, requiredSubjects, allSub
                                         {s.complete ? (
                                             <>
                                                 <p className="text-xl font-bold text-stone-900 dark:text-stone-100">{s.overall_average}%</p>
-                                                <StatusBadge tone="success" label="Ranked" />
+                                                <StatusBadge tone="success" label={t('rank.ranked')} />
                                             </>
                                         ) : (
-                                            <StatusBadge tone="warning" label="Not ranked — incomplete" />
+                                            <StatusBadge tone="warning" label={t('rank.not_ranked')} />
                                         )}
                                     </div>
                                 </li>

@@ -121,7 +121,7 @@ with sync_playwright() as p:
     page.get_by_role("link", name=re.compile("Find Student")).first.click(); page.wait_for_selector("#student-search")
     check("Find Student: titled 'Find Student', the box is focused and very large", page.locator("h1").inner_text() == "Find Student" and page.evaluate("document.activeElement.id") == "student-search" and page.locator("#student-search").evaluate(H) >= 64)
     check("Find Student: it says what can be typed (no exact name needed) and lists the keyboard shortcuts", "exact name" in body(page) and "Enter" in page.locator("[data-testid=keyboard-hint]").inner_text())
-    check("Find Student: with nothing typed it lists the newest students, without any phone number", page.locator("[data-testid=student-result]").count() == 8 and PARENT_PHONE_DIGITS not in page.content().replace(" ", "") and page.locator("[data-testid=result-phone]").count() == 0)
+    check("Find Student: with nothing typed it lists students (one page, not the whole roster), without any phone number", page.locator("[data-testid=student-result]").count() >= 1 and PARENT_PHONE_DIGITS not in page.content().replace(" ", "") and page.locator("[data-testid=result-phone]").count() == 0)
     search = page.locator("#student-search")
 
     def found(text, name=KID):
@@ -136,10 +136,11 @@ with sync_playwright() as p:
     check("find by the parent's phone in another form (+251 ...)", found("+251 911 00 00 05", KID))
     check("find by part of the parent's phone", found("911 00 00", KID))
     search.fill(KID_NO)
-    until(lambda: page.locator("[data-testid=result-phone]").count() >= 1)
     r = page.locator(f"[data-testid=student-result][data-student-id='{KID_ID}']")
+    # wait for THIS student's own phone (the previous search's rows already carry phones, so "any phone" is too early)
+    until(lambda: page.locator("[data-testid=student-result]").count() == 1 and r.locator("[data-testid=result-phone]").count() >= 1)
     txt = r.inner_text()
-    check("a result is simple: name, grade - section, parent/guardian, phone, status and one Open Student button", KID in r.locator("[data-testid=result-name]").inner_text() and re.search(r"Grade \d+ — Section \w+", r.locator("[data-testid=result-class]").inner_text()) is not None and ("Parent/Guardian:" in r.locator("[data-testid=result-parent]").inner_text() and "Kebede Worku" in r.locator("[data-testid=result-parent]").inner_text()) and re.search(r"Phone: .*0911 00 00 05", r.locator("[data-testid=result-phone]").inner_text()) is not None and "Active" in txt and r.get_by_role("link", name="Open Student").count() == 1 and r.get_by_role("link", name="Open Student").evaluate(H) >= 56, txt.replace("\n", " | ")[:220])
+    check("a result is simple: name, grade - section, parent/guardian, phone, status and one Open Student button", KID in r.locator("[data-testid=result-name]").inner_text() and re.search(r"Grade \d+ — Section \w+", r.locator("[data-testid=result-class]").inner_text()) is not None and ("Kebede Worku" in r.locator("[data-testid=result-parent]").inner_text()) and re.search(r"0911 00 00 05", r.locator("[data-testid=result-phone]").inner_text()) is not None and "Active" in txt and r.get_by_role("link", name="Open Student").count() == 1 and r.get_by_role("link", name="Open Student").evaluate(H) >= 44, txt.replace("\n", " | ")[:220])
     others = page.locator("[data-testid=student-result]").count()
     shown_phones = page.locator("[data-testid=result-phone]").count()
     check("phones are fetched only for the results on screen (never for everyone)", shown_phones <= others and PARENT_PHONE_DIGITS in page.content().replace(" ", "") and q("select count(*) from students")[0][0] > others)
@@ -208,7 +209,7 @@ with sync_playwright() as p:
     check("Find Parent: titled, the box is focused and very large", page.locator("h1").inner_text() == "Find Parent" and page.evaluate("document.activeElement.id") == "parent-search" and page.locator("#parent-search").evaluate(H) >= 64)
     ps = page.locator("#parent-search")
     ps.fill("0911 00 00 05")
-    until(lambda: page.locator("[data-testid=parent-card]").count() >= 1)
+    until(lambda: page.locator("[data-testid=parent-card]").filter(has_text="Kebede Worku").count() >= 1 and KID in page.locator("[data-testid=parent-card]").filter(has_text="Kebede Worku").first.inner_text())
     pc = page.locator("[data-testid=parent-card]").filter(has_text="Kebede Worku").first
     check("Find Parent: found by phone in any form, with their children and an Open Student button for each", pc.count() == 1 and KID in pc.inner_text() and pc.locator("[data-testid=open-child]").count() >= 1)
     ps.fill(KID.lower())

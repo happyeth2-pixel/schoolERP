@@ -1,112 +1,117 @@
-import { BackLink } from '@/Components/ui';
+import { Alert, BackLink, Button, Card, EmptyState, Field, FlashMessages, Input, Page, StatusBadge, useConfirm } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { ClipboardDocumentCheckIcon } from '@heroicons/react/24/outline';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+const STATUS_TONE = { submitted: 'warning', approved: 'info', published: 'success' };
+
+// Reopening published results is the one step here that changes what parents already saw, so it asks for a
+// reason (stored in the audit trail by MarkBatchController) before the button even turns on.
 function ReopenForm({ batch, onDone }) {
+    const { t } = useTranslation();
     const [reason, setReason] = useState('');
+    const [busy, setBusy] = useState(false);
 
     const submit = (e) => {
         e.preventDefault();
-        router.post(route('mark-batches.reopen', batch.id), { reason }, { onSuccess: onDone });
+        setBusy(true);
+        router.post(route('mark-batches.reopen', batch.id), { reason }, { preserveScroll: true, onSuccess: onDone, onFinish: () => setBusy(false) });
     };
 
     return (
-        <form onSubmit={submit} className="mt-2 flex items-center gap-2">
-            <input
-                className="flex-1 rounded-md border-stone-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-                placeholder="Reason for reopening (required, logged in audit trail)"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-            />
-            <button type="submit" disabled={!reason} className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-50">
-                Confirm Reopen
-            </button>
+        <form onSubmit={submit} className="mt-4 space-y-3 border-t border-stone-200 pt-4 dark:border-stone-700">
+            <Field id={`reopen_${batch.id}`} label={t('mappr.reopen_reason')} hint={t('mappr.reopen_hint')}>
+                <Input value={reason} onChange={(e) => setReason(e.target.value)} autoFocus maxLength={500} />
+            </Field>
+            <div className="flex flex-wrap gap-3">
+                <Button type="submit" variant="danger" disabled={!reason.trim()} busy={busy}>{t('mappr.reopen_confirm')}</Button>
+                <Button type="button" variant="secondary" onClick={onDone}>{t('mappr.cancel')}</Button>
+            </div>
         </form>
     );
 }
 
+// Principal's queue of marks teachers have handed in: approve or send back, then publish to parents.
+// Every action is a full-size button (the old text links were too small to hit on a phone), and the two
+// that are hard to take back -- send back and publish -- ask first. Permissions are unchanged: canApprove
+// and canPublish come from the server, which re-checks them on every POST anyway.
 export default function Approvals({ batches, canApprove, canPublish }) {
     const { t } = useTranslation();
-    const { auth, flash, errors } = usePage().props;
+    const { auth, errors } = usePage().props;
     const [reopeningId, setReopeningId] = useState(null);
+    const [ask, confirmDialog] = useConfirm();
 
-    const act = (route_, id) => router.post(route(route_, id));
-    const sendBack = (id) => {
-        if (confirm(t('confirm.marks_return_batch'))) {
+    const act = (name, id) => router.post(route(name, id), {}, { preserveScroll: true });
+
+    const sendBack = async (id) => {
+        if (await ask({ title: t('confirm.marks_return_batch'), confirmLabel: t('mappr.send_back'), tone: 'danger' })) {
             act('mark-batches.send-back', id);
         }
     };
 
+    const publish = async (id) => {
+        if (await ask({ title: t('mappr.publish_title'), body: <p>{t('mappr.publish_body')}</p>, confirmLabel: t('mappr.publish'), tone: 'info' })) {
+            act('mark-batches.publish', id);
+        }
+    };
+
     return (
-        <AuthenticatedLayout
-            header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">Result Approvals</h2>}
-        >
-            <Head title="Result Approvals" />
+        <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">{t('mappr.title')}</h2>}>
+            <Head title={t('mappr.title')} />
+            <Page
+                title={t('mappr.title')}
+                description={t('mappr.desc')}
+                back={<BackLink big={auth.role === 'teacher'} href={route('marks.index')}>{t('common.back')}</BackLink>}
+            >
+                <div className="mb-4"><FlashMessages /></div>
+                {errors?.publish && <Alert tone="danger" className="mb-4">{errors.publish}</Alert>}
 
-            <div className="py-8">
-                <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-                    <div className="mb-4"><BackLink big={auth.role === 'teacher'} href={route('marks.index')}>{t('common.back')}</BackLink></div>
-                    {flash?.success && (
-                        <div className="mb-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-900/30 dark:text-green-300">
-                            {flash.success}
-                        </div>
-                    )}
-
-                    {errors?.publish && (
-                        <div className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">{errors.publish}</div>
-                    )}
-
-                    <div className="space-y-3">
+                {batches.length === 0 ? (
+                    <Card><EmptyState icon={ClipboardDocumentCheckIcon} title={t('mappr.empty_title')} description={t('mappr.empty_desc')} /></Card>
+                ) : (
+                    <ul className="space-y-3">
                         {batches.map((b) => (
-                            <div key={b.id} className="rounded-lg bg-white p-4 shadow-sm dark:bg-stone-800">
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                    <div>
-                                        <p className="text-sm font-medium text-stone-900 dark:text-stone-100">
-                                            {b.section} — {b.subject} — {b.exam}
-                                        </p>
-                                        <p className="text-xs text-stone-400">Teacher: {b.teacher}</p>
+                            <li key={b.id}>
+                                <Card data-testid="approval-batch">
+                                    <div className="flex flex-wrap items-start justify-between gap-3">
+                                        <div className="min-w-0">
+                                            <p className="text-lg font-semibold text-stone-900 dark:text-stone-100">{b.subject} · {b.section}</p>
+                                            <p className="text-base text-stone-600 dark:text-stone-400">{b.exam}</p>
+                                            <p className="text-sm text-stone-500 dark:text-stone-400">{t('mappr.teacher', { name: b.teacher })}</p>
+                                        </div>
+                                        <StatusBadge tone={STATUS_TONE[b.status] ?? 'neutral'} label={t(`marks.state_${b.status}`, b.status)} />
                                     </div>
-                                    <div className="flex items-center gap-3">
-                                        <span className="rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600 dark:bg-stone-700 dark:text-stone-300">
-                                            {b.status}
-                                        </span>
-                                        <Link href={route('mark-batches.view', b.id)} className="text-sm text-brand-600 hover:underline dark:text-brand-400">{t('marks.view_link')}</Link>
+
+                                    {canPublish && b.status === 'approved' && !b.weights_ok && (
+                                        <Alert tone="warning" className="mt-3">{t('mappr.weights_bad', { total: b.weights_total })}</Alert>
+                                    )}
+
+                                    <div className="mt-4 flex flex-wrap gap-3">
+                                        <Button as={Link} href={route('mark-batches.view', b.id)} variant="secondary" size="md">{t('marks.view_link')}</Button>
                                         {canApprove && b.status === 'submitted' && (
-                                            <>
-                                                <button className="text-sm text-green-600 hover:underline dark:text-green-400" onClick={() => act('mark-batches.approve', b.id)}>Approve</button>
-                                                <button className="text-sm text-red-600 hover:underline dark:text-red-400" onClick={() => sendBack(b.id)}>Send Back</button>
-                                            </>
+                                            <Button size="md" onClick={() => act('mark-batches.approve', b.id)}>{t('mappr.approve')}</Button>
                                         )}
-                                        {canApprove && b.status === 'approved' && (
-                                            <button className="text-sm text-red-600 hover:underline dark:text-red-400" onClick={() => sendBack(b.id)}>Send Back</button>
+                                        {canPublish && b.status === 'approved' && b.weights_ok && (
+                                            <Button size="md" onClick={() => publish(b.id)}>{t('mappr.publish')}</Button>
                                         )}
-                                        {canPublish && b.status === 'approved' && (
-                                            b.weights_ok ? (
-                                                <button className="text-sm text-brand-600 hover:underline dark:text-brand-400" onClick={() => act('mark-batches.publish', b.id)}>Publish</button>
-                                            ) : (
-                                                <span className="text-xs text-amber-600 dark:text-amber-400" title="Fix the term's exam weights under Exams">Can't publish: term weights total {b.weights_total}%, not 100%</span>
-                                            )
+                                        {canApprove && (b.status === 'submitted' || b.status === 'approved') && (
+                                            <Button size="md" variant="quiet" onClick={() => sendBack(b.id)}>{t('mappr.send_back')}</Button>
                                         )}
-                                        {canPublish && b.status === 'published' && (
-                                            <button className="text-sm text-red-600 hover:underline dark:text-red-400" onClick={() => setReopeningId(reopeningId === b.id ? null : b.id)}>
-                                                Reopen for Correction
-                                            </button>
+                                        {canPublish && b.status === 'published' && reopeningId !== b.id && (
+                                            <Button size="md" variant="quiet" onClick={() => setReopeningId(b.id)}>{t('mappr.reopen')}</Button>
                                         )}
                                     </div>
-                                </div>
-                                {reopeningId === b.id && (
-                                    <ReopenForm batch={b} onDone={() => setReopeningId(null)} />
-                                )}
-                            </div>
+
+                                    {reopeningId === b.id && <ReopenForm batch={b} onDone={() => setReopeningId(null)} />}
+                                </Card>
+                            </li>
                         ))}
-                        {batches.length === 0 && (
-                            <p className="text-center text-sm text-stone-400">No result batches yet.</p>
-                        )}
-                    </div>
-                </div>
-            </div>
+                    </ul>
+                )}
+            </Page>
+            {confirmDialog}
         </AuthenticatedLayout>
     );
 }

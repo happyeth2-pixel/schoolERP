@@ -29,7 +29,7 @@ export default function GlassPagination({ meta, onPageChange }) {
     const { current_page: current, last_page: last, from, to, total } = meta;
 
     return (
-        <nav className="flex flex-col gap-3 font-['Inter',sans-serif] sm:flex-row sm:items-center sm:justify-between" aria-label={t('common.page_of', { page: current, total: last })}>
+        <nav className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between" aria-label={t('common.page_of', { page: current, total: last })}>
             <p className="text-sm text-[var(--glass-ink-muted)]">
                 {total === 1 ? t('common.showing_range_one') : t('common.showing_range', { from, to, total: total.toLocaleString() })}
             </p>

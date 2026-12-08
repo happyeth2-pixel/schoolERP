@@ -51,30 +51,30 @@ export default function UpdateSidebarPreferencesForm({ className = '' }) {
                     const visibleItems = section.items.filter((item) => item.enabled);
 
                     return (
-                        <div key={section.id ?? section.label} className="rounded-lg border border-stone-200 p-3 dark:border-stone-700">
-                            <label className="flex items-center gap-2 font-semibold text-stone-800 dark:text-stone-200">
+                        <div key={section.id ?? section.label} className="rounded-xl border border-stone-200 bg-white/70 p-3 dark:border-stone-700 dark:bg-stone-800/60">
+                            <label className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-lg px-1 text-base font-semibold text-stone-800 dark:text-stone-200">
                                 <input
                                     type="checkbox"
                                     checked={!sectionHidden}
                                     onChange={() => toggleSection(section.id)}
-                                    className="h-4 w-4 rounded border-stone-300 text-brand-600 focus:ring-brand-500"
+                                    className="h-5 w-5 shrink-0 rounded border-stone-400 text-brand-700 focus:ring-brand-600"
                                 />
                                 {section.label}
                                 {sectionHidden && <span className="text-xs font-normal text-stone-400">{t('profile.sidebar_prefs_category_hidden')}</span>}
                             </label>
                             {visibleItems.length > 0 && (
-                                <div className="ml-6 mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                                <div className="ml-4 mt-1 grid grid-cols-1 gap-1 sm:ml-8 sm:grid-cols-2">
                                     {visibleItems.map((item) => (
                                         <label
                                             key={item.label}
-                                            className={`flex items-center gap-2 text-sm text-stone-700 dark:text-stone-300 ${sectionHidden ? 'opacity-50' : ''}`}
+                                            className={`flex min-h-[44px] items-center gap-3 rounded-lg px-1 text-base text-stone-700 dark:text-stone-300 ${sectionHidden ? 'opacity-50' : 'cursor-pointer'}`}
                                         >
                                             <input
                                                 type="checkbox"
                                                 disabled={sectionHidden}
                                                 checked={!data.hidden_items.includes(item.route)}
                                                 onChange={() => toggleItem(item.route)}
-                                                className="h-4 w-4 rounded border-stone-300 text-brand-600 focus:ring-brand-500"
+                                                className="h-5 w-5 shrink-0 rounded border-stone-400 text-brand-700 focus:ring-brand-600"
                                             />
                                             {item.label}
                                         </label>

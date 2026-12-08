@@ -31,7 +31,7 @@ export default function ParentHome({ stats }) {
     if (children.length === 0) {
         return (
             <div className="space-y-6" data-testid="parent-home">
-                <h1 className="text-2xl font-bold text-stone-900 dark:text-stone-100 sm:text-3xl">{t('parent.hello', { name: auth.user.name })}</h1>
+                <h1 className="font-display text-2xl font-bold text-brand-700 dark:text-stone-100 sm:text-3xl">{t('parent.hello', { name: auth.user.name })}</h1>
                 <Card><EmptyState icon={UserGroupIcon} title={t('parent.no_child_title')}>{t('parent.no_child_body')}</EmptyState></Card>
             </div>
         );
@@ -39,6 +39,7 @@ export default function ParentHome({ stats }) {
 
     return (
         <div className="space-y-6" data-testid="parent-home">
+            <h1 className="font-display text-2xl font-bold text-brand-700 dark:text-stone-100 sm:text-3xl">{t('parent.hello', { name: auth.user.name })}</h1>
             {totalOwed > 0 && (
                 <Link
                     href={route('family.payments')}
@@ -53,7 +54,7 @@ export default function ParentHome({ stats }) {
             <ul className="flex flex-wrap gap-3" data-testid="child-roster">
                 {children.map((c, i) => (
                     <li key={c.id} className="flex items-center gap-2 rounded-xl border-2 border-stone-300 bg-white px-4 py-2.5 dark:border-stone-600 dark:bg-stone-800">
-                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-bold text-white ${['bg-brand-600', 'bg-sky-700', 'bg-emerald-700', 'bg-amber-700', 'bg-rose-700'][i % 5]}`} aria-hidden="true">
+                        <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base font-bold text-white ${['bg-brand-700', 'bg-gold-600', 'bg-brand-500', 'bg-stone-600', 'bg-gold-700'][i % 5]}`} aria-hidden="true">
                             {c.name?.trim()?.[0]?.toUpperCase() ?? '?'}
                         </span>
                         <span>
@@ -69,40 +70,35 @@ export default function ParentHome({ stats }) {
                     icon={DocumentChartBarIcon}
                     title={t('parent.report_title')}
                     href={route('family.report-cards')}
-                    tint="bg-violet-700 text-white"
                 />
                 <ActionTile
                     icon={BanknotesIcon}
                     title={t('parent.fees_title')}
                     href={route('family.payments')}
-                    tint="bg-emerald-700 text-white"
                     badge={totalOwed > 0 ? { text: t('parent.fees_left_label'), tone: 'danger' } : undefined}
                 />
                 <ActionTile
                     icon={ClipboardDocumentCheckIcon}
                     title={t('parent.att_button')}
                     href={route('family.attendance')}
-                    tint="bg-sky-700 text-white"
                 />
                 <ActionTile
                     icon={BookOpenIcon}
                     title={t('nav.homework')}
                     href={route('family.homework')}
-                    tint="bg-teal-700 text-white"
                 />
                 <ActionTile
                     icon={BellIcon}
                     title={t('parent.msg_button')}
                     href={route('messages.index')}
-                    tint="bg-amber-700 text-white"
                     badge={unread > 0 ? { text: String(unread), tone: 'danger' } : undefined}
                 />
-                <ActionTile icon={AcademicCapIcon} title={t('nav.results', 'Results')} href={route('family.results')} tint="bg-fuchsia-700 text-white" />
-                <ActionTile icon={CalendarDaysIcon} title={t('nav.family_timetable', 'Timetable')} href={route('family.timetable')} tint="bg-indigo-700 text-white" />
-                <ActionTile icon={MegaphoneIcon} title={t('nav.announcements', 'Announcements')} href={route('announcements.index')} tint="bg-orange-700 text-white" />
-                <ActionTile icon={CalendarDaysIcon} title={t('nav.calendar', 'Calendar')} href={route('calendar.index')} tint="bg-cyan-700 text-white" />
-                <ActionTile icon={ChatBubbleLeftRightIcon} title={t('nav.complaints', 'Complaints')} href={route('complaints.index')} tint="bg-rose-700 text-white" />
-                <ActionTile icon={QuestionMarkCircleIcon} title={t('nav.help', 'Help')} href={route('help.index')} tint="bg-stone-600 text-white" />
+                <ActionTile icon={AcademicCapIcon} title={t('nav.results', 'Results')} href={route('family.results')} />
+                <ActionTile icon={CalendarDaysIcon} title={t('nav.family_timetable', 'Timetable')} href={route('family.timetable')} />
+                <ActionTile icon={MegaphoneIcon} title={t('nav.announcements', 'Announcements')} href={route('announcements.index')} />
+                <ActionTile icon={CalendarDaysIcon} title={t('nav.calendar', 'Calendar')} href={route('calendar.index')} />
+                <ActionTile icon={ChatBubbleLeftRightIcon} title={t('nav.complaints', 'Complaints')} href={route('complaints.index')} />
+                <ActionTile icon={QuestionMarkCircleIcon} title={t('nav.help', 'Help')} href={route('help.index')} />
             </div>
         </div>
     );

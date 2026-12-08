@@ -1,11 +1,12 @@
 import DateInput from '@/Components/DateInput';
 import GradientStatTile from '@/Components/GradientStatTile';
 import Pagination from '@/Components/Pagination';
-import { BackLink, Button, StatusBadge, useConfirm } from '@/Components/ui';
+import { BackLink, Button, Card, Disclosure, EmptyState, Field, FlashMessages, Page, Select, StatusBadge, useConfirm } from '@/Components/ui';
 import SearchInput from '@/Components/SearchInput';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { ArrowDownTrayIcon, BanknotesIcon, DocumentTextIcon, ExclamationTriangleIcon, PlusIcon, ScaleIcon, TrashIcon } from '@heroicons/react/24/outline';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import useMediaQuery from '@/useMediaQuery';
+import { ArrowDownTrayIcon, BanknotesIcon, ChevronRightIcon, ClockIcon, DocumentTextIcon, ExclamationTriangleIcon, PlusIcon, ScaleIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { Link, router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -14,11 +15,67 @@ import { useTranslation } from 'react-i18next';
 // of which page is open. Search/grade/status all round-trip to the server (so a page can never show results that
 // don't match what the totals say), debounced the same way the other "quick find" screens in this app are.
 
-const FREQUENCY_LABEL = { annual: 'Annual', termly: 'Termly', monthly: 'Monthly', one_time: 'One-time' };
+const FREQUENCIES = ['annual', 'termly', 'monthly', 'one_time'];
+const STATUSES = ['unpaid', 'partially_paid', 'paid', 'waived'];
+const money = (n) => Number(n).toLocaleString();
 
-export default function Index({ invoices, invoicesMeta, totals, grades, branches, academicYears, selectedAcademicYearId, periods, canManage, filters }) {
+function OverdueBadge() {
     const { t } = useTranslation();
-    const { flash } = usePage().props;
+
+    return (
+        <span className="inline-flex items-center gap-1 rounded-full border border-red-300 px-2.5 py-0.5 text-xs font-semibold text-red-700 dark:border-red-800 dark:text-red-400">
+            <ClockIcon className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('invoices.overdue_badge')}
+        </span>
+    );
+}
+
+/** A bill as a tappable card -- the phone version of one table row. */
+function InvoiceCard({ i, canManage, checked, onToggle }) {
+    const { t } = useTranslation();
+
+    return (
+        <Card className="!p-0" data-testid="invoice-row">
+            <div className="flex items-stretch">
+                {canManage && (
+                    <label className="flex w-14 shrink-0 cursor-pointer items-center justify-center border-r border-stone-200 dark:border-stone-700">
+                        <input
+                            type="checkbox"
+                            aria-label={t('invoices.select_one', { number: i.invoice_number })}
+                            checked={checked}
+                            onChange={onToggle}
+                            className="h-6 w-6 rounded-md border-stone-400 text-brand-700 focus:ring-brand-600"
+                        />
+                    </label>
+                )}
+                <Link href={route('invoices.show', i.id)} className="flex min-w-0 flex-1 items-center gap-3 p-4">
+                    <span className="min-w-0 flex-1 space-y-1">
+                        <span className="block truncate text-lg font-semibold text-stone-900 dark:text-stone-100">{i.student}</span>
+                        <span className="block text-sm text-stone-600 dark:text-stone-400">
+                            {[i.grade, i.period, t(`invoices.freq_${i.frequency}`, i.frequency)].filter(Boolean).join(' · ')}
+                        </span>
+                        <span className="block text-base font-bold tabular-nums text-stone-900 dark:text-stone-100">
+                            {Number(i.balance) > 0 ? t('invoices.card_balance', { amount: money(i.balance) }) : t('invoices.card_total', { amount: money(i.total) })}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-1.5">
+                            <StatusBadge status={i.status} />
+                            {i.is_overdue && <OverdueBadge />}
+                        </span>
+                        <span className="block text-xs text-stone-500">
+                            {i.invoice_number} · <span data-testid="invoice-sent-at">{t('invoices.card_sent', { date: i.sent_at })}</span>
+                            {i.paid_at && <> · <span data-testid="invoice-paid-on">{t('invoices.card_paid_on', { date: i.paid_at })}</span></>}
+                        </span>
+                    </span>
+                    <ChevronRightIcon className="h-6 w-6 shrink-0 text-stone-400" aria-hidden="true" />
+                </Link>
+            </div>
+        </Card>
+    );
+}
+
+export default function Index({ invoices, invoicesMeta, totals, grades, academicYears, selectedAcademicYearId, periods, canManage, filters }) {
+    const { t } = useTranslation();
+    const wide = useMediaQuery('(min-width: 1024px)');
     const [search, setSearch] = useState(filters?.q ?? '');
     const [gradeId, setGradeId] = useState(filters?.grade_id ?? '');
     const [status, setStatus] = useState(filters?.status ?? '');
@@ -39,9 +96,9 @@ export default function Index({ invoices, invoicesMeta, totals, grades, branches
 
     const deleteSelected = async () => {
         const ok = await ask({
-            title: `Delete ${selected.length} bill${selected.length === 1 ? '' : 's'}?`,
-            body: <p>Any of these that already have a payment on them will be left alone instead.</p>,
-            confirmLabel: 'Delete',
+            title: t('invoices.delete_title', { count: selected.length }),
+            body: <p>{t('invoices.delete_body')}</p>,
+            confirmLabel: t('invoices.delete_confirm'),
             tone: 'danger',
         });
         if (ok) router.delete(route('invoices.destroy-many'), { data: { ids: selected } });
@@ -96,168 +153,165 @@ export default function Index({ invoices, invoicesMeta, totals, grades, branches
         sent_to: sentTo || undefined,
     });
 
+    const moreFiltersInUse = Boolean(frequency || period || sentFrom || sentTo);
+    const th = 'px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-stone-500';
+
     return (
-        <AuthenticatedLayout
-            header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">Invoices</h2>}
-        >
-            <Head title="Invoices" />
+        <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">{t('invoices.page_title')}</h2>}>
+            <Page
+                title={t('invoices.page_title')}
+                description={t('invoices.page_desc')}
+                width="full"
+                back={<BackLink href={route('dashboard')}>{t('common.back')}</BackLink>}
+                actions={
+                    <Button as="a" href={exportUrl} variant="secondary" icon={ArrowDownTrayIcon}>{t('invoices.export')}</Button>
+                }
+            >
+                <FlashMessages />
 
-            <div className="py-8">
-                <div className="mx-auto max-w-4xl space-y-4 px-4 sm:px-6 lg:px-8">
-                    <BackLink href={route('dashboard')}>{t('common.back')}</BackLink>
-                    {flash?.success && (
-                        <div className="rounded-md bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-900/30 dark:text-green-300">
-                            {flash.success}
-                        </div>
-                    )}
-                    {flash?.warning && (
-                        <div className="rounded-md bg-amber-50 px-4 py-3 text-sm text-amber-700 dark:bg-amber-900/30 dark:text-amber-300">
-                            {flash.warning}
-                        </div>
-                    )}
-
-                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <GradientStatTile icon={DocumentTextIcon} label="Billed (after discounts)" value={`${Number(totals.net).toLocaleString()} ETB`} color="blue" />
-                        <GradientStatTile icon={BanknotesIcon} label="Collected (net of refunds)" value={`${Number(totals.collected).toLocaleString()} ETB`} color="green" />
-                        <GradientStatTile icon={ScaleIcon} label="Outstanding" value={`${Number(totals.outstanding).toLocaleString()} ETB`} color="amber" />
-                        <GradientStatTile icon={ExclamationTriangleIcon} label="Waived" value={`${Number(totals.waived).toLocaleString()} ETB`} color="red" />
+                <div>
+                    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                        <GradientStatTile icon={DocumentTextIcon} label={t('invoices.stat_billed')} value={`${money(totals.net)} ETB`} color="blue" />
+                        <GradientStatTile icon={BanknotesIcon} label={t('invoices.stat_collected')} value={`${money(totals.collected)} ETB`} color="green" />
+                        <GradientStatTile icon={ScaleIcon} label={t('invoices.stat_outstanding')} value={`${money(totals.outstanding)} ETB`} color="amber" />
+                        <GradientStatTile icon={ExclamationTriangleIcon} label={t('invoices.stat_waived')} value={`${money(totals.waived)} ETB`} color="red" />
                     </div>
-
-                    <p className="text-xs text-stone-400">
-                        Figures cover all {totals.invoice_count} matching invoice{totals.invoice_count === 1 ? '' : 's'}
-                        {academicYears.length > 0 && (academicYears.find((y) => String(y.id) === String(academicYearId))?.name ? ` (${academicYears.find((y) => String(y.id) === String(academicYearId))?.name})` : '')}, not just the page below. Billed is after discounts
-                        ({Number(totals.discount).toLocaleString()} ETB given); collected is verified payments minus refunds ({Number(totals.refunded).toLocaleString()} ETB refunded);
-                        outstanding excludes waived invoices.
+                    <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">
+                        {t('invoices.totals_note', { count: totals.invoice_count, discount: money(totals.discount), refunded: money(totals.refunded) })}
                     </p>
+                </div>
 
-                    {canManage && (
-                        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-brand-200 bg-brand-50 p-4 dark:border-brand-800 dark:bg-brand-900/20">
-                            <div>
-                                <p className="text-lg font-semibold text-stone-900 dark:text-stone-100">{t('gen.index_title')}</p>
-                                <p className="text-base text-stone-700 dark:text-stone-300">{t('gen.index_desc')}</p>
-                            </div>
-                            <div className="flex flex-wrap gap-2">
-                                <Button as={Link} href={route('invoices.wizard')} icon={PlusIcon}>{t('gen.index_button')}</Button>
-                                <Button as={Link} href={route('invoices.batches.index')} variant="secondary">Billing Batches</Button>
-                            </div>
+                {canManage && (
+                    <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-brand-200 bg-brand-50 p-4 dark:border-brand-800 dark:bg-brand-900/20">
+                        <div>
+                            <p className="text-lg font-semibold text-stone-900 dark:text-stone-100">{t('gen.index_title')}</p>
+                            <p className="text-base text-stone-700 dark:text-stone-300">{t('gen.index_desc')}</p>
                         </div>
-                    )}
+                        <div className="flex flex-wrap gap-2">
+                            <Button as={Link} href={route('invoices.wizard')} icon={PlusIcon}>{t('gen.index_button')}</Button>
+                            <Button as={Link} href={route('invoices.batches.index')} variant="secondary">{t('invoices.batches_button')}</Button>
+                        </div>
+                    </div>
+                )}
 
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                        <div className="flex flex-wrap items-center gap-2">
-                            <div className="w-full max-w-xs">
-                                <SearchInput value={search} onChange={setSearch} placeholder="Search student, invoice #…" />
-                            </div>
-                            {academicYears.length > 1 && (
-                                <select
-                                    className="rounded-md border-stone-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-                                    value={academicYearId}
-                                    onChange={(e) => chooseAcademicYear(e.target.value)}
-                                    data-testid="filter-academic-year"
-                                >
-                                    {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}{y.is_current ? ' (current)' : ''}</option>)}
-                                </select>
-                            )}
-                            <select
-                                className="rounded-md border-stone-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-                                value={gradeId}
-                                onChange={(e) => { setGradeId(e.target.value); go({ gradeId: e.target.value }, { page: 1 }); }}
-                            >
-                                <option value="">All Grades</option>
+                <Card className="space-y-4">
+                    <SearchInput value={search} onChange={setSearch} placeholder={t('invoices.search_placeholder')} />
+                    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                        {academicYears.length > 1 && (
+                            <Field label={t('invoices.filter_year')}>
+                                <Select value={academicYearId} onChange={(e) => chooseAcademicYear(e.target.value)} data-testid="filter-academic-year">
+                                    {academicYears.map((y) => <option key={y.id} value={y.id}>{y.name}{y.is_current ? ` ${t('invoices.current_year')}` : ''}</option>)}
+                                </Select>
+                            </Field>
+                        )}
+                        <Field label={t('invoices.filter_grade')}>
+                            <Select value={gradeId} onChange={(e) => { setGradeId(e.target.value); go({ gradeId: e.target.value }, { page: 1 }); }}>
+                                <option value="">{t('invoices.all_grades')}</option>
                                 {grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-                            </select>
-                            <select
-                                className="rounded-md border-stone-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-                                value={frequency}
-                                onChange={(e) => chooseFrequency(e.target.value)}
-                                data-testid="filter-frequency"
-                            >
-                                <option value="">All Types</option>
-                                {Object.entries(FREQUENCY_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-                            </select>
-                            <select
-                                className="rounded-md border-stone-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-                                value={period}
-                                onChange={(e) => { setPeriod(e.target.value); go({ period: e.target.value }, { page: 1 }); }}
-                                data-testid="filter-period"
-                            >
-                                <option value="">All Periods</option>
-                                {periodOptions.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-                            </select>
-                            <select
-                                className="rounded-md border-stone-300 text-sm shadow-sm focus:border-brand-500 focus:ring-brand-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
-                                value={status}
-                                onChange={(e) => { setStatus(e.target.value); go({ status: e.target.value }, { page: 1 }); }}
-                            >
-                                <option value="">All Statuses</option>
-                                <option value="unpaid">Unpaid</option>
-                                <option value="partially_paid">Partially Paid</option>
-                                <option value="paid">Paid</option>
-                                <option value="waived">Waived</option>
-                            </select>
-                        </div>
-                        <a
-                            href={exportUrl}
-                            className="inline-flex items-center gap-1.5 rounded-md border border-stone-300 bg-white px-3 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50 dark:border-stone-600 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-                        >
-                            <ArrowDownTrayIcon className="h-4 w-4" /> Export to Excel
-                        </a>
+                            </Select>
+                        </Field>
+                        <Field label={t('invoices.filter_status')}>
+                            <Select value={status} onChange={(e) => { setStatus(e.target.value); go({ status: e.target.value }, { page: 1 }); }}>
+                                <option value="">{t('invoices.all_statuses')}</option>
+                                {STATUSES.map((s) => <option key={s} value={s}>{t(`status.${s}`)}</option>)}
+                            </Select>
+                        </Field>
                     </div>
 
-                    <div className="flex flex-wrap items-end gap-2">
-                        <div>
-                            <label htmlFor="sent-from" className="mb-1 block text-xs font-medium uppercase text-stone-500">Sent from</label>
-                            <DateInput id="sent-from" value={sentFrom} max={sentTo || undefined} onChange={(v) => { setSentFrom(v); go({ sentFrom: v }, { page: 1 }); }} />
-                        </div>
-                        <div>
-                            <label htmlFor="sent-to" className="mb-1 block text-xs font-medium uppercase text-stone-500">Sent to</label>
-                            <DateInput id="sent-to" value={sentTo} min={sentFrom || undefined} onChange={(v) => { setSentTo(v); go({ sentTo: v }, { page: 1 }); }} />
+                    <Disclosure title={t('invoices.more_filters')} description={t('invoices.more_filters_desc')} defaultOpen={moreFiltersInUse}>
+                        <div className="grid gap-4 sm:grid-cols-2">
+                            <Field label={t('invoices.filter_type')}>
+                                <Select value={frequency} onChange={(e) => chooseFrequency(e.target.value)} data-testid="filter-frequency">
+                                    <option value="">{t('invoices.all_types')}</option>
+                                    {FREQUENCIES.map((f) => <option key={f} value={f}>{t(`invoices.freq_${f}`)}</option>)}
+                                </Select>
+                            </Field>
+                            <Field label={t('invoices.filter_period')}>
+                                <Select value={period} onChange={(e) => { setPeriod(e.target.value); go({ period: e.target.value }, { page: 1 }); }} data-testid="filter-period">
+                                    <option value="">{t('invoices.all_periods')}</option>
+                                    {periodOptions.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                                </Select>
+                            </Field>
+                            <div>
+                                <label htmlFor="sent-from" className="mb-2 block text-base font-medium text-stone-900 dark:text-stone-100">{t('invoices.sent_from')}</label>
+                                <DateInput id="sent-from" value={sentFrom} max={sentTo || undefined} onChange={(v) => { setSentFrom(v); go({ sentFrom: v }, { page: 1 }); }} />
+                            </div>
+                            <div>
+                                <label htmlFor="sent-to" className="mb-2 block text-base font-medium text-stone-900 dark:text-stone-100">{t('invoices.sent_to')}</label>
+                                <DateInput id="sent-to" value={sentTo} min={sentFrom || undefined} onChange={(v) => { setSentTo(v); go({ sentTo: v }, { page: 1 }); }} />
+                            </div>
                         </div>
                         {(sentFrom || sentTo) && (
                             <Button
                                 variant="quiet"
                                 size="md"
+                                className="mt-3"
                                 onClick={() => { setSentFrom(''); setSentTo(''); go({ sentFrom: '', sentTo: '' }, { page: 1 }); }}
                             >
-                                Clear
+                                {t('invoices.clear_dates')}
                             </Button>
                         )}
+                    </Disclosure>
+                </Card>
+
+                {canManage && selected.length > 0 && (
+                    <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-red-200 bg-red-50 px-4 py-3 shadow-lg dark:border-red-800 dark:bg-red-900/40" data-testid="bulk-delete-bar">
+                        <p className="text-base font-semibold text-red-900 dark:text-red-200">{t('invoices.selected_count', { count: selected.length })}</p>
+                        <Button variant="danger" size="md" icon={TrashIcon} onClick={deleteSelected} data-testid="delete-selected">
+                            {t('invoices.delete_selected')}
+                        </Button>
                     </div>
+                )}
 
-                    {canManage && selected.length > 0 && (
-                        <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border-2 border-red-200 bg-red-50 px-4 py-3 dark:border-red-800 dark:bg-red-900/20" data-testid="bulk-delete-bar">
-                            <p className="text-sm font-medium text-red-900 dark:text-red-200">{selected.length} selected</p>
-                            <Button variant="danger" size="md" icon={TrashIcon} onClick={deleteSelected} data-testid="delete-selected">
-                                Delete selected
-                            </Button>
-                        </div>
-                    )}
-
-                    <div className="overflow-x-auto rounded-lg bg-white shadow-sm dark:bg-stone-800">
+                {invoices.length === 0 ? (
+                    <Card>
+                        <EmptyState icon={DocumentTextIcon} title={totals.invoice_count === 0 ? t('invoices.list_empty_year') : t('invoices.list_empty_search')} />
+                    </Card>
+                ) : !wide ? (
+                    <div className="space-y-3">
+                        {canManage && (
+                            <label className="flex min-h-[48px] cursor-pointer items-center gap-3 px-1 text-base font-medium text-stone-700 dark:text-stone-300">
+                                <input
+                                    type="checkbox"
+                                    checked={selected.length === invoices.length}
+                                    onChange={toggleAll}
+                                    className="h-6 w-6 rounded-md border-stone-400 text-brand-700 focus:ring-brand-600"
+                                />
+                                {t('invoices.select_all')}
+                            </label>
+                        )}
+                        {invoices.map((i) => (
+                            <InvoiceCard key={i.id} i={i} canManage={canManage} checked={selected.includes(i.id)} onToggle={() => toggleOne(i.id)} />
+                        ))}
+                    </div>
+                ) : (
+                    <Card className="!p-0 overflow-x-auto">
                         <table className="min-w-full divide-y divide-stone-200 dark:divide-stone-700">
-                            <thead className="bg-stone-50 dark:bg-stone-900/40">
+                            <thead>
                                 <tr>
                                     {canManage && (
-                                        <th className="px-4 py-3">
-                                            <input
-                                                type="checkbox"
-                                                aria-label="Select all"
-                                                checked={invoices.length > 0 && selected.length === invoices.length}
-                                                onChange={toggleAll}
-                                                className="h-4 w-4 rounded border-stone-300 text-brand-600 focus:ring-brand-500"
-                                            />
+                                        <th className="w-12 px-2 py-3">
+                                            <label className="flex h-10 w-10 cursor-pointer items-center justify-center">
+                                                <input
+                                                    type="checkbox"
+                                                    aria-label={t('invoices.select_all')}
+                                                    checked={selected.length === invoices.length}
+                                                    onChange={toggleAll}
+                                                    className="h-5 w-5 rounded border-stone-400 text-brand-700 focus:ring-brand-600"
+                                                />
+                                            </label>
                                         </th>
                                     )}
-                                    <th className="px-4 py-3 text-left text-xs font-medium uppercase text-stone-500">Invoice #</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium uppercase text-stone-500">Student</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium uppercase text-stone-500">Grade</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium uppercase text-stone-500">Period</th>
-                                    <th className="px-4 py-3 text-right text-xs font-medium uppercase text-stone-500">Total</th>
-                                    <th className="px-4 py-3 text-right text-xs font-medium uppercase text-stone-500">Paid</th>
-                                    <th className="px-4 py-3 text-right text-xs font-medium uppercase text-stone-500">Balance</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium uppercase text-stone-500">Status</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium uppercase text-stone-500">Sent</th>
-                                    <th className="px-4 py-3 text-left text-xs font-medium uppercase text-stone-500">Paid On</th>
+                                    <th className={th}>{t('invoices.col_number')}</th>
+                                    <th className={th}>{t('invoices.col_student')}</th>
+                                    <th className={th}>{t('invoices.col_grade')}</th>
+                                    <th className={th}>{t('invoices.col_period')}</th>
+                                    <th className={`${th} text-right`}>{t('invoices.col_total')}</th>
+                                    <th className={`${th} text-right`}>{t('invoices.col_paid')}</th>
+                                    <th className={`${th} text-right`}>{t('invoices.col_balance')}</th>
+                                    <th className={th}>{t('invoices.col_status')}</th>
+                                    <th className={th}>{t('invoices.col_sent')}</th>
+                                    <th className={th}>{t('invoices.col_paid_on')}</th>
                                     <th className="px-4 py-3" />
                                 </tr>
                             </thead>
@@ -267,58 +321,57 @@ export default function Index({ invoices, invoicesMeta, totals, grades, branches
                                         key={i.id}
                                         data-testid="invoice-row"
                                         onClick={() => router.visit(route('invoices.show', i.id))}
-                                        className="cursor-pointer hover:bg-stone-50 dark:hover:bg-stone-700/40"
+                                        className="cursor-pointer hover:bg-brand-50/60 dark:hover:bg-stone-700/40"
                                     >
                                         {canManage && (
-                                            <td className="px-4 py-3" onClick={(e) => e.stopPropagation()}>
-                                                <input
-                                                    type="checkbox"
-                                                    aria-label={`Select invoice ${i.invoice_number}`}
-                                                    checked={selected.includes(i.id)}
-                                                    onChange={() => toggleOne(i.id)}
-                                                    className="h-4 w-4 rounded border-stone-300 text-brand-600 focus:ring-brand-500"
-                                                />
+                                            <td className="px-2 py-2" onClick={(e) => e.stopPropagation()}>
+                                                <label className="flex h-10 w-10 cursor-pointer items-center justify-center">
+                                                    <input
+                                                        type="checkbox"
+                                                        aria-label={t('invoices.select_one', { number: i.invoice_number })}
+                                                        checked={selected.includes(i.id)}
+                                                        onChange={() => toggleOne(i.id)}
+                                                        className="h-5 w-5 rounded border-stone-400 text-brand-700 focus:ring-brand-600"
+                                                    />
+                                                </label>
                                             </td>
                                         )}
                                         <td className="px-4 py-3 text-sm text-stone-500">{i.invoice_number}</td>
-                                        <td className="px-4 py-3 text-sm text-stone-900 dark:text-stone-100">{i.student}</td>
-                                        <td className="px-4 py-3 text-sm text-stone-500">{i.grade ?? '—'}</td>
-                                        <td className="px-4 py-3 text-sm text-stone-500">
+                                        <td className="px-4 py-3 text-sm font-medium text-stone-900 dark:text-stone-100">{i.student}</td>
+                                        <td className="px-4 py-3 text-sm text-stone-600">{i.grade ?? '—'}</td>
+                                        <td className="px-4 py-3 text-sm text-stone-600">
                                             {i.period}
-                                            <span className="block text-xs text-stone-400">{FREQUENCY_LABEL[i.frequency] ?? i.frequency}</span>
+                                            <span className="block text-xs text-stone-500">{t(`invoices.freq_${i.frequency}`, i.frequency)}</span>
                                         </td>
-                                        <td className="tabular px-4 py-3 text-right text-sm text-stone-700 dark:text-stone-300">{Number(i.total).toLocaleString()}</td>
-                                        <td className="tabular px-4 py-3 text-right text-sm text-stone-700 dark:text-stone-300">{Number(i.paid).toLocaleString()}</td>
-                                        <td className="tabular px-4 py-3 text-right text-sm font-semibold text-stone-900 dark:text-stone-100">{Number(i.balance).toLocaleString()}</td>
+                                        <td className="tabular px-4 py-3 text-right text-sm text-stone-700 dark:text-stone-300">{money(i.total)}</td>
+                                        <td className="tabular px-4 py-3 text-right text-sm text-stone-700 dark:text-stone-300">{money(i.paid)}</td>
+                                        <td className="tabular px-4 py-3 text-right text-sm font-semibold text-stone-900 dark:text-stone-100">{money(i.balance)}</td>
                                         <td className="px-4 py-3 text-sm">
                                             <div className="flex flex-wrap items-center gap-1.5">
                                                 <StatusBadge status={i.status} />
-                                                {i.is_overdue && (
-                                                    <span className="inline-flex items-center gap-1 rounded-full border border-red-300 px-2.5 py-0.5 text-xs font-medium text-red-700 dark:border-red-800 dark:text-red-400">
-                                                        {t('invoices.overdue_badge')}
-                                                    </span>
-                                                )}
+                                                {i.is_overdue && <OverdueBadge />}
                                             </div>
                                         </td>
-                                        <td className="whitespace-nowrap px-4 py-3 text-sm text-stone-500" data-testid="invoice-sent-at">{i.sent_at}</td>
-                                        <td className="px-4 py-3 text-sm text-stone-500" data-testid="invoice-paid-on">{i.paid_at ?? '—'}</td>
+                                        <td className="whitespace-nowrap px-4 py-3 text-sm text-stone-600" data-testid="invoice-sent-at">{i.sent_at}</td>
+                                        <td className="px-4 py-3 text-sm text-stone-600" data-testid="invoice-paid-on">{i.paid_at ?? '—'}</td>
                                         <td className="px-4 py-3 text-right text-sm">
-                                            <Link href={route('invoices.show', i.id)} onClick={(e) => e.stopPropagation()} className="text-brand-600 hover:underline dark:text-brand-400">View</Link>
+                                            <Link
+                                                href={route('invoices.show', i.id)}
+                                                onClick={(e) => e.stopPropagation()}
+                                                className="inline-flex min-h-[40px] items-center rounded-lg px-3 font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300"
+                                            >
+                                                {t('invoices.open_bill')}
+                                            </Link>
                                         </td>
                                     </tr>
                                 ))}
-                                {invoices.length === 0 && (
-                                    <tr><td colSpan={canManage ? 12 : 11} className="px-4 py-6 text-center text-sm text-stone-400">
-                                        {totals.invoice_count === 0 ? t('invoices.list_empty_year') : t('invoices.list_empty_search')}
-                                    </td></tr>
-                                )}
                             </tbody>
                         </table>
-                    </div>
+                    </Card>
+                )}
 
-                    <Pagination meta={invoicesMeta} onPageChange={(page) => go({}, { page })} />
-                </div>
-            </div>
+                <Pagination meta={invoicesMeta} onPageChange={(page) => go({}, { page })} />
+            </Page>
             {confirmDialog}
         </AuthenticatedLayout>
     );

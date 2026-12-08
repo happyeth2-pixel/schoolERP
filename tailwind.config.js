@@ -19,36 +19,38 @@ export default {
     theme: {
         extend: {
             fontFamily: {
-                // Latin script (English, Afaan Oromoo): a professional humanist sans, not the Laravel-starter
-                // default. Ethiopic script (Amharic, Tigrinya) needs its own typeface -- Latin fonts have no
-                // Ge'ez glyphs at all, so without this the browser silently substitutes whatever Ethiopic font
-                // happens to be installed, at a mismatched weight/size to the rest of the UI. Applied via the
-                // `font-ethiopic` class the two root layouts set reactively from the live i18next language
-                // (see AuthenticatedLayout.jsx / GuestLayout.jsx) -- not the `<html lang>` attribute, which
-                // Inertia's SPA navigation does not keep in sync with an in-page language switch.
-                sans: ['"IBM Plex Sans"', ...defaultTheme.fontFamily.sans],
-                ethiopic: ['"Noto Sans Ethiopic"', '"IBM Plex Sans"', ...defaultTheme.fontFamily.sans],
-                // Editorial display serif -- the public marketing pages (Home/About/Contact) only, for
-                // headlines in the "premium school website" visual identity. Nothing in the ERP itself uses it.
-                display: ['"Playfair Display"', 'serif'],
+                // One Latin face for the whole app (Inter, the sign-in screens' and sidebar's font). Inter has
+                // no Ge'ez letters, so Noto Sans Ethiopic follows it in EVERY stack: Amharic/Tigrinya text
+                // then always renders in it, even on a screen that never sets `font-ethiopic` (the layouts
+                // set that class from the live i18next language to make Ethiopic the first choice).
+                sans:['Inter', '"Noto Sans Ethiopic"', ...defaultTheme.fontFamily.sans],
+                ethiopic: ['"Noto Sans Ethiopic"', 'Inter', ...defaultTheme.fontFamily.sans],
+                // Page titles (ui/Layout PageHeader) and the public marketing pages.
+                display: ['"Playfair Display"', '"Noto Sans Ethiopic"', 'serif'],
             },
             colors: {
-                // The brand/action colour -- the School of Paradise Hills' own muted gold, replacing the
-                // former clay terracotta so the whole app (not just the public marketing site) shares one
-                // identity. Deliberately NOT forest green: the app's "success"/"Paid"/"Present" badges are
-                // `emerald` (see ui/tokens.js TONE), and a green primary button sitting next to a green
-                // success badge would blur exactly the distinction that scheme depends on. Gold carries no
-                // such collision. 600/700/800 stay >=4.5:1 against white text (gold cannot go as dark as the
-                // old terracotta without reading as brown/khaki instead of gold -- 700/800/900 comfortably
-                // clear 7:1+, same bar the old terracotta met).
+                // The brand/action colour is the school's deep forest green -- the colour of the sign-in
+                // button, the sidebar's selected item and the crest's ring -- so a primary button looks the
+                // same on every screen. It is far darker than the `emerald` used for "Paid"/"Present"
+                // badges, and those badges always carry an icon and a word, so the two never get confused.
+                // 600-900 are all >= 7:1 against white text.
                 brand: {
-                    50: '#FBF6EA', 100: '#F6EAD2', 200: '#EBD3A0', 300: '#D9B966', 400: '#C9A24B',
-                    500: '#A5801F', 600: '#7D621D', 700: '#705420', 800: '#523D19', 900: '#3A2B13',
+                    50: '#EEF5F1', 100: '#D7E8DF', 200: '#B0D0C0', 300: '#7FB29A', 400: '#4F8F74',
+                    500: '#2E6E55', 600: '#1F563F', 700: '#143628', 800: '#0E2A20', 900: '#0A1F17',
                 },
-                // Unchanged alias, same values as `brand` 100-600 -- kept so any `gold-*` class already
-                // written (e.g. the login page's password-reminder banner) still matches the brand gold.
+                // The app's neutrals, re-tinted from Tailwind's brown-grey `stone` to the same sage-grey
+                // the sidebar and sign-in screens use (#2A3330 body text, #6B7570 muted, sand #F4F1EA),
+                // so the ~250 files written with `stone-*` match the rest without being touched. Each step
+                // is as dark as or darker than the stone step it replaces, so no text loses contrast.
+                stone: {
+                    50: '#F6F4EE', 100: '#EEECE5', 200: '#E1E2DB', 300: '#CBCFC8', 400: '#959E98',
+                    500: '#67716C', 600: '#4E5853', 700: '#39433F', 800: '#26302C', 900: '#1A221F', 950: '#0F1613',
+                },
+                // The crest's brass -- the accent next to the forest green (icons, highlights, the ring
+                // around the crest). Never a button colour or a status.
                 gold: {
-                    100: '#F6EAD2', 300: '#D9B966', 400: '#C9A24B', 500: '#A5801F', 600: '#7D621D',
+                    50: '#FAF6EE', 100: '#F3EBDD', 200: '#E8D8BC', 300: '#D9B978', 400: '#C4A36E',
+                    500: '#B08D57', 600: '#8A6A3E', 700: '#6E5431',
                 },
                 // The School of Paradise Hills' deep forest green -- the dark structural accent (the
                 // sidebar rail, matching the public site's dark nav/footer) alongside the gold brand colour.

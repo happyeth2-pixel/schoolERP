@@ -37,9 +37,9 @@ def new_page(browser, mobile=True, dark=False):
     return page
 
 
-def login(page):
+def login(page, who="parent@demo.test"):
     page.goto(f"{BASE}/login")
-    page.fill("#phone", "parent@demo.test")
+    page.fill("#phone", who)
     page.fill("#password", "password")
     page.get_by_role("button", name=re.compile("log in|ግባ|seeni|እቶ", re.I)).click()
     page.wait_for_url(lambda u: "/login" not in u, timeout=20000)
@@ -195,13 +195,16 @@ with sync_playwright() as p:
     check("success panel appears after the one deliberate click", w.get_by_role("button", name="Add another item").count() == 1)
 
     # ------------------------------------------------------------------ navigation (phone)
-    hdr = page.locator("header button[aria-label]")
+    hdr = page.locator("header button[aria-label]:visible")  # "Go forward" is deliberately hidden on a small phone
     names = hdr.evaluate_all("els => els.map(e => e.getAttribute('aria-label'))")
     hs = hdr.evaluate_all("els => els.map(e => e.offsetHeight)")
     check("every header icon is labelled and >= 44px", len(names) >= 3 and all(n for n in names) and min(hs) >= 44, f"{names} {hs}")
-    page.get_by_role("button", name="Open the menu").click()
-    page.wait_for_timeout(400)
-    links = page.locator("aside nav a")
+    # a parent (this page's account) has no menu at all -- their home page is the menu -- so the phone menu
+    # is checked as an office account instead
+    sp = new_page(browser, mobile=True); login(sp, "owner@demo.test")
+    sp.get_by_role("button", name="Open the menu").click()
+    sp.wait_for_timeout(400)
+    links = sp.locator("aside nav a:visible")
     lh = [links.nth(i).evaluate(H) for i in range(links.count())]
     check("sidebar links are >= 48px on a phone", len(lh) > 3 and min(lh) >= 48, f"min {min(lh)}px of {len(lh)}")
     check("no horizontal overflow on a phone", page.evaluate("document.documentElement.scrollWidth - window.innerWidth") <= 0)

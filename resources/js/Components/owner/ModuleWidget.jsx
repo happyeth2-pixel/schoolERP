@@ -15,10 +15,10 @@ export default function ModuleWidget({ title, icon: Icon, href, hrefLabel, child
                             <Icon className="h-4.5 w-4.5" />
                         </span>
                     )}
-                    <h3 className="font-['Playfair_Display',serif] text-[15px] font-semibold text-[var(--glass-ink)]">{title}</h3>
+                    <h3 className="font-display text-[15px] font-semibold text-[var(--glass-ink)]">{title}</h3>
                 </div>
                 {href && (
-                    <Link href={href} className="shrink-0 font-['Inter',sans-serif] text-xs font-semibold text-[var(--glass-brass-text)] hover:underline">
+                    <Link href={href} className="-my-2 -mr-2 inline-flex min-h-[44px] shrink-0 items-center rounded-lg px-2 text-sm font-semibold text-[var(--glass-brass-text)] hover:bg-[var(--glass-hover)] hover:underline">
                         {hrefLabel} →
                     </Link>
                 )}

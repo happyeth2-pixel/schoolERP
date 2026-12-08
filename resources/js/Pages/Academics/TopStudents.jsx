@@ -2,6 +2,7 @@ import { BackLink, Button, Card, EmptyState, Page, StatusBadge, useConfirm } fro
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { DocumentArrowDownIcon, GlobeAltIcon, TrophyIcon } from '@heroicons/react/24/outline';
 import { Head, router } from '@inertiajs/react';
+import { useTranslation } from 'react-i18next';
 
 const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
@@ -9,13 +10,14 @@ const MEDAL = { 1: '🥇', 2: '🥈', 3: '🥉' };
 // first, so "who actually got the top results in the whole school" has one answer instead of a dozen
 // per-class screens. From here, the top 3 of any section can be posted to the public homepage.
 export default function TopStudents({ academicYear, students, bySection, canPost, highlights }) {
+    const { t } = useTranslation();
     const [ask, confirmDialog] = useConfirm();
 
     const post = async (student, sectionId, year) => {
         const ok = await ask({
-            title: `Post ${student.name} to the public homepage?`,
-            body: <p>Their name, photo (if any) and rank will be visible to anyone visiting the school website.</p>,
-            confirmLabel: 'Post to homepage',
+            title: t('topst.post_title', { name: student.name }),
+            body: <p>{t('topst.post_body')}</p>,
+            confirmLabel: t('topst.post'),
             tone: 'info',
         });
         if (!ok) return;
@@ -31,33 +33,33 @@ export default function TopStudents({ academicYear, students, bySection, canPost
 
     const unpublish = async (highlight) => {
         const ok = await ask({
-            title: `Remove ${highlight.student_name} from the homepage?`,
-            body: <p>This only takes it off the public site — their rank and record stay exactly as they are.</p>,
-            confirmLabel: 'Remove from homepage',
+            title: t('topst.remove_title', { name: highlight.student_name }),
+            body: <p>{t('topst.remove_body')}</p>,
+            confirmLabel: t('topst.remove'),
             tone: 'danger',
         });
         if (ok) router.post(route('top-student-highlights.unpublish', highlight.id), {}, { preserveScroll: true });
     };
 
     return (
-        <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">Top Students — Whole School</h2>}>
-            <Head title="Top Students" />
+        <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">{t('topst.title')}</h2>}>
+            <Head title={t('topst.title')} />
             <Page
-                title="Top Students — Whole School"
-                description={academicYear ? `Every ranked student, best average first — ${academicYear}.` : 'No current academic year is set.'}
-                back={<BackLink href={route('dashboard')}>Back to Home</BackLink>}
-                actions={<Button variant="secondary" as="a" href={route('top-students.export')} icon={DocumentArrowDownIcon}>Export to Excel</Button>}
+                title={t('topst.title')}
+                description={academicYear ? t('topst.desc', { year: academicYear }) : t('topst.no_year')}
+                back={<BackLink href={route('dashboard')}>{t('topst.back')}</BackLink>}
+                actions={<Button variant="secondary" as="a" href={route('top-students.export')} icon={DocumentArrowDownIcon}>{t('topst.export')}</Button>}
             >
                 {canPost && highlights.length > 0 && (
                     <Card className="mb-6">
                         <h3 className="mb-3 flex items-center gap-2 text-lg font-semibold text-stone-900 dark:text-stone-100">
-                            <GlobeAltIcon className="h-5 w-5 text-brand-600 dark:text-brand-400" /> Currently on the public homepage
+                            <GlobeAltIcon className="h-5 w-5 text-brand-600 dark:text-brand-400" /> {t('topst.on_homepage')}
                         </h3>
                         <ul className="space-y-2">
                             {highlights.map((h) => (
                                 <li key={h.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-stone-50 p-3 dark:bg-stone-900/40">
                                     <span className="text-base">{MEDAL[h.rank] ?? h.rank} <strong>{h.student_name}</strong> — {h.section}</span>
-                                    <Button size="md" variant="quiet" onClick={() => unpublish(h)}>Remove from homepage</Button>
+                                    <Button size="md" variant="quiet" onClick={() => unpublish(h)}>{t('topst.remove')}</Button>
                                 </li>
                             ))}
                         </ul>
@@ -66,11 +68,11 @@ export default function TopStudents({ academicYear, students, bySection, canPost
 
                 <Card>
                     <h3 className="mb-4 flex items-center gap-2 text-lg font-semibold text-stone-900 dark:text-stone-100">
-                        <TrophyIcon className="h-6 w-6 text-brand-600 dark:text-brand-400" /> School-wide ranking
+                        <TrophyIcon className="h-6 w-6 text-brand-600 dark:text-brand-400" /> {t('topst.ranking')}
                     </h3>
 
                     {students.length === 0 ? (
-                        <EmptyState icon={TrophyIcon} title="Nobody is ranked yet" description="Results need to be published, and complete, before anyone shows up here." />
+                        <EmptyState icon={TrophyIcon} title={t('topst.empty_title')} description={t('topst.empty_desc')} />
                     ) : (
                         <ul className="divide-y divide-stone-200 dark:divide-stone-700">
                             {students.map((s, i) => (
@@ -85,7 +87,7 @@ export default function TopStudents({ academicYear, students, bySection, canPost
                                     <div className="flex items-center gap-3">
                                         <StatusBadge tone="success" label={`${s.overall_average}%`} />
                                         {canPost && s.rank <= 3 && (
-                                            <Button size="md" variant="secondary" onClick={() => post(s, s.section_id, s.academic_year_id)}>Post to homepage</Button>
+                                            <Button size="md" variant="secondary" onClick={() => post(s, s.section_id, s.academic_year_id)}>{t('topst.post')}</Button>
                                         )}
                                     </div>
                                 </li>

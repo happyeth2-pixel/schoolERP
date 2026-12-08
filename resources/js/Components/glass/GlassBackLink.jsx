@@ -8,7 +8,7 @@ export function GlassBackLink({ href, children, big = false }) {
         return (
             <Link
                 href={href}
-                className="mb-4 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface)] px-4 font-['Inter',sans-serif] text-lg font-bold text-[var(--glass-ink)] backdrop-blur-md hover:border-[var(--glass-brass)]"
+                className="mb-4 flex min-h-[56px] w-full items-center justify-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface)] px-4 text-lg font-bold text-[var(--glass-ink)] backdrop-blur-md hover:border-[var(--glass-brass)]"
             >
                 <ArrowLeftIcon className="h-6 w-6" aria-hidden="true" />
                 {children}
@@ -17,7 +17,7 @@ export function GlassBackLink({ href, children, big = false }) {
     }
 
     return (
-        <Link href={href} className="-ml-2 inline-flex min-h-[48px] items-center gap-2 rounded-lg px-2 font-['Inter',sans-serif] text-base font-medium text-[var(--glass-brass-text)] hover:underline">
+        <Link href={href} className="-ml-2 inline-flex min-h-[48px] items-center gap-2 rounded-lg px-2 text-base font-medium text-[var(--glass-brass-text)] hover:underline">
             <ArrowLeftIcon className="h-5 w-5" aria-hidden="true" />
             {children}
         </Link>

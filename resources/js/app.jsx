@@ -4,18 +4,39 @@ import './bootstrap';
 import { createInertiaApp, router } from '@inertiajs/react';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { createRoot } from 'react-dom/client';
+import { resetIdleClock } from './Components/IdleLogout';
 import i18n from './i18n';
+import { initNavHistory } from './navHistory';
 import { initMonitoring, syncMonitoringUser, Sentry } from './monitoring';
 import { initTheme } from './theme';
 
 initMonitoring();
 initTheme();
+initNavHistory();
 
 // Inertia navigations after login never re-render app.blade.php's inline script (that only
 // reflects who was signed in at the last FULL page load), so the pseudonymous actor Sentry
 // reports errors under is instead kept current from Inertia's own shared props on every visit.
 router.on('navigate', (event) => {
     syncMonitoringUser(event.detail.page.props.monitoringUserPseudonym);
+});
+
+// Back/forward never asks the server: Inertia re-shows its saved copy of the page. So going Back from Home
+// onto the sign-in page used to SHOW the sign-in form to someone who was still signed in -- it looked like
+// being logged out. When a sign-in page appears through Back/forward, ask the server for it again: its
+// `guest` middleware sends a signed-in person straight to Home (replacing that history entry), and a
+// genuinely signed-out person just gets a fresh form. Any time a sign-in page is shown, the next session
+// also starts with a fresh inactivity clock (Components/IdleLogout.jsx).
+const SIGN_IN_PAGES = ['Auth/Login', 'Auth/Portal'];
+let historyMoveAt = 0;
+window.addEventListener('popstate', () => { historyMoveAt = Date.now(); });
+router.on('navigate', (event) => {
+    if (!SIGN_IN_PAGES.includes(event.detail.page.component)) return;
+    resetIdleClock();
+    if (Date.now() - historyMoveAt < 3000) {
+        historyMoveAt = 0;
+        setTimeout(() => router.reload({ replace: true }), 0);
+    }
 });
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';

@@ -3,8 +3,8 @@
 @tailwind utilities;
 
 /* Base presentation only -- no selectors here change markup, behaviour or data. A warm paper tone
-   instead of stark white/cold grey (the rest of the palette is in tailwind.config.js `brand`/`gold`
-   plus Tailwind's own warm `stone` neutrals), and tabular figures wherever a number sits in a table
+   instead of stark white/cold grey (the rest of the palette is in tailwind.config.js: forest `brand`,
+   brass `gold`, and `stone` re-tinted to the sidebar's sage-grey), and tabular figures wherever a number sits in a table
    or money/stat context, so columns of digits line up instead of drifting with each glyph's width. */
 @layer base {
     html {
@@ -16,13 +16,13 @@
     }
 
     ::selection {
-        background-color: #E3B59E;
-        color: #452014;
+        background-color: #E8D8BC;
+        color: #143628;
     }
 
     .dark ::selection {
-        background-color: #5E2717;
-        color: #FBEFE9;
+        background-color: #1F563F;
+        color: #F3EBDD;
     }
 
     .tabular {

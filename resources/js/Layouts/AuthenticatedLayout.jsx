@@ -1,9 +1,11 @@
 import Avatar from '@/Components/Avatar';
+import IdleLogout from '@/Components/IdleLogout';
 import InvitationNotice from '@/Components/InvitationNotice';
 import Dropdown from '@/Components/Dropdown';
 import { ActionTile, IconButton } from '@/Components/ui';
 import i18n from '@/i18n';
 import { buildNavSections } from '@/navigation';
+import { canGoBack, onHistoryChange } from '@/navHistory';
 import { announce } from '@/notifySound';
 import { getStoredTheme, setTheme } from '@/theme';
 import {
@@ -175,7 +177,7 @@ function SidebarLink({ item, collapsed }) {
         <Link
             href={route(item.route, item.params)}
             title={collapsed ? item.label : undefined}
-            className={`${base} relative font-['Inter',sans-serif] ${
+            className={`${base} relative ${
                 active ? 'bg-[var(--glass-active-bg)] font-semibold text-white' : 'text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]'
             }`}
         >
@@ -211,7 +213,7 @@ function MobileNavTile({ item }) {
     return (
         <Link
             href={route(item.route, item.params)}
-            className={`relative flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center text-sm font-semibold font-['Inter',sans-serif] leading-tight backdrop-blur-md ${
+            className={`relative flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center text-sm font-semibold leading-tight backdrop-blur-md ${
                 active ? 'border-[var(--glass-active-bg)] bg-[var(--glass-active-bg)] text-white' : 'border-[var(--glass-border)] bg-[var(--glass-surface)] text-[var(--glass-ink-body)]'
             }`}
         >
@@ -254,10 +256,10 @@ function MyChildren() {
 
     return (
         <div className="shrink-0 border-b border-[var(--glass-divider)] px-4 py-3">
-            <p className="mb-1.5 font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wider text-[var(--glass-ink-faint)]">{t('parent.sidebar_my_children')}</p>
+            <p className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--glass-ink-faint)]">{t('parent.sidebar_my_children')}</p>
             <ul className="space-y-1">
                 {parentChildren.map((c) => (
-                    <li key={c.id} className="flex items-baseline gap-2 font-['Inter',sans-serif] text-sm">
+                    <li key={c.id} className="flex items-baseline gap-2 text-sm">
                         <span className="font-bold text-[var(--glass-ink)]">{c.name}</span>
                         {c.class && <span className="truncate font-bold text-[var(--glass-brass)]">{c.class}</span>}
                     </li>
@@ -387,7 +389,7 @@ function Sidebar({ mobileOpen, onClose }) {
                         <img src="/images/brand/paradise-logo.jpg" alt="School of Paradise Hills crest" className="h-full w-full rounded-full object-cover" />
                     </Link>
                     {!collapsed && (
-                        <span className="min-w-0 flex-1 truncate pl-1.5 font-['Playfair_Display',serif] text-sm font-semibold text-[var(--glass-ink)]">
+                        <span className="min-w-0 flex-1 truncate pl-1.5 font-display text-sm font-semibold text-[var(--glass-ink)]">
                             {auth.school?.name ?? 'School ERP'}
                         </span>
                     )}
@@ -428,7 +430,7 @@ function Sidebar({ mobileOpen, onClose }) {
                                 onChange={(e) => setNavSearch(e.target.value)}
                                 placeholder={t('layout.search_menu')}
                                 aria-label={t('layout.search_menu')}
-                                className="h-11 w-full rounded-lg border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] pl-9 pr-3 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] placeholder:text-[var(--glass-ink-faint)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
+                                className="h-11 w-full rounded-lg border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] pl-9 pr-3 text-sm text-[var(--glass-ink-body)] placeholder:text-[var(--glass-ink-faint)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
                             />
                         </div>
                     </div>
@@ -436,7 +438,7 @@ function Sidebar({ mobileOpen, onClose }) {
 
                 <nav ref={navRef} onScroll={saveScroll} className="flex-1 space-y-4 overflow-y-auto px-3 py-4" aria-label={t('layout.main_menu')}>
                     {query && filteredSections.length === 0 && (
-                        <p className="px-1 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-faint)]">{t('layout.search_no_results')}</p>
+                        <p className="px-1 text-sm text-[var(--glass-ink-faint)]">{t('layout.search_no_results')}</p>
                     )}
                     {/* Mobile: a dense text list asks a first-time phone user to read and parse rows of small
                         type -- the same reason Home is giant buttons for a parent or teacher. Every item here
@@ -456,7 +458,7 @@ function Sidebar({ mobileOpen, onClose }) {
                                         aria-expanded={open}
                                         aria-controls={panelId}
                                         onClick={() => save({ ...stored, [section.id]: !open })}
-                                        className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-1 text-left font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--glass-hover)] ${open ? 'text-[var(--glass-ink)]' : 'text-[var(--glass-ink-faint)]'}`}
+                                        className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-1 text-left text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--glass-hover)] ${open ? 'text-[var(--glass-ink)]' : 'text-[var(--glass-ink-faint)]'}`}
                                     >
                                         {section.label}
                                         <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -493,7 +495,7 @@ function Sidebar({ mobileOpen, onClose }) {
                                         aria-expanded={open}
                                         aria-controls={panelId}
                                         onClick={() => save({ ...stored, [section.id]: !open })}
-                                        className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 text-left font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--glass-hover)] ${open ? 'text-[var(--glass-ink)]' : 'text-[var(--glass-ink-faint)]'}`}
+                                        className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 text-left text-xs font-semibold uppercase tracking-wider transition-colors hover:bg-[var(--glass-hover)] ${open ? 'text-[var(--glass-ink)]' : 'text-[var(--glass-ink-faint)]'}`}
                                     >
                                         {section.label}
                                         <ChevronDownIcon className={`h-4 w-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -521,7 +523,7 @@ function Sidebar({ mobileOpen, onClose }) {
                     >
                         <Avatar src={user.profile_photo_url} name={user.name} size={36} fallback="initials" />
                         {!collapsed && (
-                            <span className="min-w-0 flex-1 font-['Inter',sans-serif] leading-tight">
+                            <span className="min-w-0 flex-1 leading-tight">
                                 <span className="block truncate text-sm font-semibold text-[var(--glass-ink)]">{user.name}</span>
                                 <span className="block truncate text-xs text-[var(--glass-ink-faint)]">{user.title || auth.role}</span>
                             </span>
@@ -535,6 +537,15 @@ function Sidebar({ mobileOpen, onClose }) {
 
 export default function AuthenticatedLayout({ header, children }) {
     const { auth, locale } = usePage().props;
+    const [canBack, setCanBack] = useState(canGoBack);
+    // The page draws before Inertia's "navigate" event updates the list, so re-read it right after mounting
+    // too; the click itself always decides from the list as it is at that moment.
+    useEffect(() => {
+        const t0 = setTimeout(() => setCanBack(canGoBack()), 0);
+        const off = onHistoryChange(() => setCanBack(canGoBack()));
+        return () => { clearTimeout(t0); off(); };
+    }, []);
+    const onHome = route().current('dashboard');
     const { t } = useTranslation();
     const user = auth.user;
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -562,13 +573,9 @@ export default function AuthenticatedLayout({ header, children }) {
     }, [locale]);
 
     return (
-        // The warm sand/sage backdrop is every page's own background for every role that gets the
-        // redesigned sidebar (not just the owner's bespoke dashboard content, which painted its own
-        // copy of this same gradient before this existed app-wide -- see OwnerExecutiveDashboard in
-        // Pages/Dashboard.jsx). Parents and teachers keep the plain stone background unchanged, same
-        // scope as noSidebar itself -- their simplified, low-literacy-first screens were never part of
-        // this redesign.
-        <div className={`min-h-screen lg:flex ${noSidebar ? 'bg-stone-100 dark:bg-stone-900' : 'bg-gradient-to-br from-[var(--glass-sand-from)] to-[var(--glass-sand-to)]'}`}>
+        // One warm sand backdrop and one frosted header for every role, so a parent's or teacher's screens
+        // look like the same app as everyone else's (they still get no sidebar -- see noSidebar above).
+        <div className="min-h-screen bg-gradient-to-br from-[var(--glass-sand-from)] to-[var(--glass-sand-to)] lg:flex">
             {!noSidebar && (
                 <Sidebar
                     mobileOpen={mobileOpen}
@@ -584,11 +591,18 @@ export default function AuthenticatedLayout({ header, children }) {
             )}
 
             <div className="flex min-h-screen flex-1 flex-col">
-                <header className={`sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-2 px-3 sm:px-4 ${noSidebar ? 'border-b border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-800' : 'border-b border-[var(--glass-border)] bg-[var(--glass-surface)] backdrop-blur-md'}`}>
+                <header className="sticky top-0 z-10 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[var(--glass-border)] bg-[var(--glass-surface-strong)] px-3 backdrop-blur-md sm:px-4">
                     <div className="flex min-w-0 flex-1 items-center gap-0.5 sm:gap-2">
                         {/* A plain browser back/forward, right in the app's own header -- so moving between
                             pages never depends on knowing the phone browser's own back gesture or button. */}
-                        <IconButton icon={ChevronLeftIcon} label={t('layout.go_back')} className="shrink-0" onClick={() => window.history.back()} />
+                        {/* Never leaves the system: the previous APP page if there is one, otherwise Home (see navHistory.js). */}
+                        <IconButton
+                            icon={ChevronLeftIcon}
+                            label={t('layout.go_back')}
+                            className={`shrink-0 ${!canBack && onHome ? 'opacity-40' : ''}`}
+                            disabled={!canBack && onHome}
+                            onClick={() => (canGoBack() ? window.history.back() : router.visit(route('dashboard')))}
+                        />
                         {/* Forward only from a bit more width up: back + forward + the menu button + the
                             icon row on the right genuinely do not all fit a small phone at once -- back is
                             the one people actually reach for, so it alone stays on every width. */}
@@ -601,7 +615,9 @@ export default function AuthenticatedLayout({ header, children }) {
                                 onClick={() => setMobileOpen(true)}
                             />
                         )}
-                        <div className="min-w-0 flex-1 overflow-hidden [&>*]:truncate">{header}</div>
+                        {/* Up to two lines on a phone rather than "Compla…": for many pages this bar holds the
+                            page's only title, so cutting it off leaves the person not knowing where they are. */}
+                        <div className="min-w-0 flex-1 overflow-hidden [&>*]:line-clamp-2 [&>*]:!whitespace-normal [&>*]:!text-[15px] [&>*]:!leading-tight sm:[&>*]:!text-lg">{header}</div>
                     </div>
 
                     <div className="flex shrink-0 items-center gap-1 sm:gap-2">
@@ -657,6 +673,7 @@ export default function AuthenticatedLayout({ header, children }) {
                 </header>
 
                 <InvitationNotice />
+                <IdleLogout />
                 <main className="flex-1">{children}</main>
             </div>
         </div>

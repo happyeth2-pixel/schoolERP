@@ -40,7 +40,7 @@ export default function MiniDonut({ segments, size = 72 }) {
             </svg>
             <ul className="flex flex-col gap-1">
                 {segments.map((s, i) => (
-                    <li key={i} className="flex items-center gap-2 font-['Inter',sans-serif] text-[13px] text-[var(--glass-ink-body)]">
+                    <li key={i} className="flex items-center gap-2 text-[13px] text-[var(--glass-ink-body)]">
                         <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: s.color }} aria-hidden="true" />
                         <span className="font-semibold tabular-nums text-[var(--glass-ink)]">{s.value}</span>
                         <span className="text-[var(--glass-ink-muted)]">{s.label}</span>

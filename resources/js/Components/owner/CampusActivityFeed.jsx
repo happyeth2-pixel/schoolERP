@@ -41,23 +41,23 @@ export default function CampusActivityFeed({ activity }) {
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2F6F52] opacity-60" />
                         <span className="relative inline-flex h-2 w-2 rounded-full bg-[#2F6F52]" />
                     </span>
-                    <h3 className="font-['Playfair_Display',serif] text-lg font-semibold text-[var(--glass-ink)]">{t('exec.activity_title', 'Live Campus Activity')}</h3>
+                    <h3 className="font-display text-lg font-semibold text-[var(--glass-ink)]">{t('exec.activity_title', 'Live Campus Activity')}</h3>
                 </div>
-                <span className="rounded-full bg-[var(--glass-ink-tint)] px-3 py-1 font-['Inter',sans-serif] text-xs font-medium text-[var(--glass-ink-muted)]">
+                <span className="rounded-full bg-[var(--glass-ink-tint)] px-3 py-1 text-xs font-medium text-[var(--glass-ink-muted)]">
                     {t('exec.activity_filter_all', 'All Events')}
                 </span>
             </div>
 
             {rows.length === 0 ? (
-                <p className="mt-4 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-muted)]">{t('exec.activity_empty', 'Nothing recorded yet today.')}</p>
+                <p className="mt-4 text-sm text-[var(--glass-ink-muted)]">{t('exec.activity_empty', 'Nothing recorded yet today.')}</p>
             ) : (
                 <ol className="mt-3 space-y-3">
                     {rows.map((entry) => (
                         <li key={entry.id} className="flex gap-3 text-sm">
-                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--glass-ink-tint)] font-['Inter',sans-serif] text-[11px] font-bold text-[var(--glass-ink)]">
+                            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--glass-ink-tint)] text-[11px] font-bold text-[var(--glass-ink)]">
                                 {monogram(entry.actor)}
                             </span>
-                            <span className="min-w-0 flex-1 font-['Inter',sans-serif] text-[var(--glass-ink-body)]">
+                            <span className="min-w-0 flex-1 text-[var(--glass-ink-body)]">
                                 <span className="font-semibold">{entry.actor}</span>
                                 {entry.actor_role && (
                                     <span className="ml-1.5 rounded-full bg-[var(--glass-brass-tint)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--glass-brass-text)]">

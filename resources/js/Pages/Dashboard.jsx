@@ -1,6 +1,8 @@
 import TeacherHome from '@/Components/TeacherHome';
 import ParentHome from '@/Components/ParentHome';
 import TodayHeader from '@/Components/TodayHeader';
+import HomeTasks from '@/Components/HomeTasks';
+import { personaFor } from '@/homeTasks';
 import ApprovalsOverdueList from '@/Components/owner/ApprovalsOverdueList';
 import CampusActivityFeed from '@/Components/owner/CampusActivityFeed';
 import ExecutiveRail from '@/Components/owner/ExecutiveRail';
@@ -76,61 +78,50 @@ function OwnerExecutiveDashboard({ stats }) {
     };
 
     return (
-        <div className="relative min-h-screen w-full overflow-x-hidden bg-gradient-to-br from-[var(--glass-sand-from)] to-[var(--glass-sand-to)] p-4 sm:p-6 lg:p-8">
-            {/* A soft warm-sand/sage/brass mesh -- blurred, low-opacity blobs, the same technique the rest
-                of this dashboard already uses for its own ambient backdrop (see .dash-ambient in app.css),
-                just this page's own warmer palette instead of brand gold/emerald/sky. */}
-            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-                <span className="absolute -left-20 -top-24 h-96 w-96 rounded-full bg-[var(--glass-brass-tint)] blur-3xl" />
-                <span className="absolute right-0 top-1/3 h-[28rem] w-[28rem] rounded-full bg-[var(--glass-ink-tint)] blur-3xl" />
-                <span className="absolute bottom-0 left-1/3 h-80 w-80 rounded-full bg-[var(--glass-sage-tint)] blur-3xl" />
-            </div>
-
-            <div className="relative mx-auto max-w-7xl">
-                <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <section aria-labelledby="exec-title" className="relative" data-testid="exec-overview">
+            <div className="relative">
+                <div className="mb-6 flex flex-col gap-4 border-t border-[var(--glass-border)] pt-8 sm:flex-row sm:items-start sm:justify-between">
                     <div>
-                        <h1 className="font-['Playfair_Display',serif] text-3xl font-bold text-[var(--glass-ink)] sm:text-4xl">
-                            {t('dashboard.welcome', 'Welcome, {{name}}', { name: auth.user.name.split(' ')[0] })}
-                        </h1>
-                        <p className="mt-1 font-['Inter',sans-serif] text-sm font-medium text-[var(--glass-brass-text)]">
-                            {today ? t('exec.header_subtitle', 'Executive Overview · {{date}}', { date: today.formatted }) : t('exec.overview_eyebrow', 'Executive overview')}
-                        </p>
+                        <h2 id="exec-title" className="font-display text-2xl font-bold text-[var(--glass-ink)] sm:text-3xl">
+                            {t('exec.how_school_is_doing', 'How the school is doing')}
+                        </h2>
+                        {today && (
+                            <p className="mt-1 text-sm font-medium text-[var(--glass-brass-text)]">{today.formatted}</p>
+                        )}
                     </div>
 
                     {canQuickAct && (
                         <Dropdown>
                             <Dropdown.Trigger>
-                                <button type="button" className="flex items-center gap-2 rounded-xl bg-[var(--glass-active-bg)] px-4 py-2.5 font-['Inter',sans-serif] text-sm font-semibold text-white hover:bg-[var(--glass-active-hover)]">
-                                    <PlusIcon className="h-4 w-4" /> {t('exec.quick_action', 'Quick Action')} <ChevronDownIcon className="h-4 w-4" />
+                                <button type="button" className="flex min-h-[48px] items-center gap-2 rounded-xl bg-[var(--glass-active-bg)] px-4 py-2.5 text-base font-semibold text-white hover:bg-[var(--glass-active-hover)]">
+                                    <PlusIcon className="h-5 w-5" /> {t('exec.quick_action', 'Quick Action')} <ChevronDownIcon className="h-4 w-4" />
                                 </button>
                             </Dropdown.Trigger>
                             <Dropdown.Content align="right" width="56" contentClasses="py-1 bg-[var(--glass-surface-strong)] backdrop-blur-md border border-[var(--glass-border)]">
                                 {has('manage-students') && (
-                                    <Link href={route('students.create')} className="flex items-center gap-2.5 px-4 py-2.5 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">
-                                        <UserPlusIcon className="h-4 w-4 text-[var(--glass-brass)]" /> {t('exec.quick_action_student', 'Register Student')}
+                                    <Link href={route('students.create')} className="flex min-h-[48px] items-center gap-2.5 px-4 py-2.5 text-base text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">
+                                        <UserPlusIcon className="h-5 w-5 text-[var(--glass-brass)]" /> {t('exec.quick_action_student', 'Register Student')}
                                     </Link>
                                 )}
                                 {has('manage-staff') && (
-                                    <Link href={route('staff.create')} className="flex items-center gap-2.5 px-4 py-2.5 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">
-                                        <UserGroupIcon className="h-4 w-4 text-[var(--glass-brass)]" /> {t('exec.quick_action_staff', 'Add Staff Member')}
+                                    <Link href={route('staff.create')} className="flex min-h-[48px] items-center gap-2.5 px-4 py-2.5 text-base text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">
+                                        <UserGroupIcon className="h-5 w-5 text-[var(--glass-brass)]" /> {t('exec.quick_action_staff', 'Add Staff Member')}
                                     </Link>
                                 )}
                                 {has('manage-invoices') && (
-                                    <Link href={route('invoices.wizard')} className="flex items-center gap-2.5 px-4 py-2.5 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">
-                                        <DocumentPlusIcon className="h-4 w-4 text-[var(--glass-brass)]" /> {t('exec.quick_action_invoice', 'New Invoice')}
+                                    <Link href={route('invoices.wizard')} className="flex min-h-[48px] items-center gap-2.5 px-4 py-2.5 text-base text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">
+                                        <DocumentPlusIcon className="h-5 w-5 text-[var(--glass-brass)]" /> {t('exec.quick_action_invoice', 'New Invoice')}
                                     </Link>
                                 )}
                                 {has('payroll-manage') && (
-                                    <Link href={route('payroll-runs.index')} className="flex items-center gap-2.5 px-4 py-2.5 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">
-                                        <BanknotesIcon className="h-4 w-4 text-[var(--glass-brass)]" /> {t('exec.quick_action_payroll', 'Run Payroll')}
+                                    <Link href={route('payroll-runs.index')} className="flex min-h-[48px] items-center gap-2.5 px-4 py-2.5 text-base text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">
+                                        <BanknotesIcon className="h-5 w-5 text-[var(--glass-brass)]" /> {t('exec.quick_action_payroll', 'Run Payroll')}
                                     </Link>
                                 )}
                             </Dropdown.Content>
                         </Dropdown>
                     )}
                 </div>
-
-                <div className="mb-6"><FlashMessages /></div>
 
                 <div className="mb-6"><ExecutiveTopBar /></div>
 
@@ -161,7 +152,7 @@ function OwnerExecutiveDashboard({ stats }) {
                                         tone="brass"
                                     >
                                         <Sparkline values={cashflowTrend} />
-                                        <div className="mt-3 space-y-1 font-['Inter',sans-serif] text-[12px] text-[var(--glass-ink-muted)]">
+                                        <div className="mt-3 space-y-1 text-[12px] text-[var(--glass-ink-muted)]">
                                             <p>{t('dashboard.fees_collected_today')}: <span className="font-semibold text-[var(--glass-ink)]">{Number(exec.collected_today ?? 0).toLocaleString()}</span></p>
                                             <p>{t('dashboard.fees_collected_month')}: <span className="font-semibold text-[var(--glass-ink)]">{Number(exec.collected_this_month ?? 0).toLocaleString()}</span></p>
                                         </div>
@@ -183,7 +174,7 @@ function OwnerExecutiveDashboard({ stats }) {
                                                 type="button"
                                                 onClick={notifyTeachers}
                                                 disabled={notifying}
-                                                className="mt-3 inline-flex items-center gap-1 font-['Inter',sans-serif] text-[13px] font-semibold text-[var(--glass-brass-text)] hover:underline disabled:opacity-60"
+                                                className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-[var(--glass-brass-text)] hover:underline disabled:opacity-60"
                                             >
                                                 <MegaphoneIcon className="h-4 w-4" /> {t('exec.notify_teachers', 'Notify Teachers')} →
                                             </button>
@@ -212,8 +203,8 @@ function OwnerExecutiveDashboard({ stats }) {
 
                         {canFinance && (
                             <section id="exec-finance" className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)] p-5 shadow-[0_1px_2px_rgba(20,54,40,0.06)] backdrop-blur-md">
-                                <h2 className="font-['Playfair_Display',serif] text-lg font-semibold text-[var(--glass-ink)]">{t('exec.chart_title', 'Tuition revenue vs. operating expenses')}</h2>
-                                <p className="mb-4 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-muted)]">{t('exec.chart_subtitle', 'Last 6 months, cash actually collected and paid out')}</p>
+                                <h2 className="font-display text-lg font-semibold text-[var(--glass-ink)]">{t('exec.chart_title', 'Tuition revenue vs. operating expenses')}</h2>
+                                <p className="mb-4 text-sm text-[var(--glass-ink-muted)]">{t('exec.chart_subtitle', 'Last 6 months, cash actually collected and paid out')}</p>
                                 <RevenueExpenseChart series={exec.revenue_expense_series ?? []} />
                             </section>
                         )}
@@ -260,7 +251,7 @@ function OwnerExecutiveDashboard({ stats }) {
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
     );
 }
 
@@ -300,14 +291,22 @@ export default function Dashboard({ stats }) {
         );
     }
 
-    // Every org-admin-tier role (owner, branch_admin, auditor, accountant) shares this same bespoke
-    // "warm frosted glass" page -- only teacher/parent (the two early returns above) keep their own
-    // separate, giant-button home page. See DashboardController::index()'s own match arm for the
-    // identical split on the data side.
+    // Every office account (owner, branch admin, accountant, auditor, front desk) first gets the same
+    // plain "What do you want to do today?" tiles -- the few jobs this person does most, one tap each,
+    // picked from their own permissions (homeTasks.js). Below them, for anyone who runs or checks the
+    // school, the executive overview: figures, the money chart, approvals, activity. The front desk only
+    // registers, finds and prints, so it gets the tiles alone -- a wall of charts would only get in the way.
+    const persona = personaFor(auth.role, (p) => (auth.permissions ?? []).includes(p));
     return (
         <AuthenticatedLayout header={<h2 className="text-lg font-semibold leading-tight text-stone-800 dark:text-stone-200">{t('menu.home')}</h2>}>
             <Head title={t('menu.home')} />
-            <OwnerExecutiveDashboard stats={stats} />
+            <div className="relative w-full overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
+                <div className="mx-auto max-w-7xl space-y-8">
+                    <FlashMessages />
+                    <HomeTasks stats={stats} />
+                    {persona !== 'frontdesk' && <OwnerExecutiveDashboard stats={stats} />}
+                </div>
+            </div>
         </AuthenticatedLayout>
     );
 }

@@ -22,19 +22,19 @@ export default function Portal() {
                         <img src="/images/brand/paradise-logo.jpg" alt="School of Paradise Hills crest" className="h-full w-full rounded-full object-cover" />
                     </span>
 
-                    <h1 className="mt-5 font-['Playfair_Display',serif] text-2xl font-bold text-[#143628]">{t('signin.title')}</h1>
+                    <h1 className="mt-5 font-display text-2xl font-bold text-[#143628]">{t('signin.title')}</h1>
 
                     <div className="mt-8 space-y-4">
                         <Link
                             href={`${route('login')}?as=staff`}
-                            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl bg-[#143628] px-6 font-['Inter',sans-serif] text-base font-semibold text-white transition-colors hover:bg-[#1c4a37]"
+                            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl bg-[#143628] px-6 text-base font-semibold text-white transition-colors hover:bg-[#1c4a37]"
                         >
                             <AcademicCapIcon className="h-6 w-6 shrink-0" aria-hidden="true" />
                             {t('signin.staff_door')}
                         </Link>
                         <Link
                             href={`${route('login')}?as=parent`}
-                            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl border-2 border-[#143628] px-6 font-['Inter',sans-serif] text-base font-semibold text-[#143628] transition-colors hover:bg-[#143628]/5"
+                            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl border-2 border-[#143628] px-6 text-base font-semibold text-[#143628] transition-colors hover:bg-[#143628]/5"
                         >
                             <HomeModernIcon className="h-6 w-6 shrink-0" aria-hidden="true" />
                             {t('signin.parent_door')}

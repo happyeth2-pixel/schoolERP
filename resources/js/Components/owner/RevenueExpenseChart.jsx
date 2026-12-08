@@ -62,7 +62,7 @@ export default function RevenueExpenseChart({ series, currency = 'ETB' }) {
     return (
         <div>
             {/* Legend -- always present for 2+ series, the dependable identity channel (dataviz skill). */}
-            <div className="mb-3 flex items-center gap-5 font-['Inter',sans-serif] text-[13px] text-[var(--glass-ink-muted)]">
+            <div className="mb-3 flex items-center gap-5 text-[13px] text-[var(--glass-ink-muted)]">
                 <span className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-[var(--glass-chart-revenue)]" aria-hidden="true" />
                     {t('exec.chart_legend_revenue', 'Tuition revenue')}
@@ -88,7 +88,7 @@ export default function RevenueExpenseChart({ series, currency = 'ETB' }) {
                     <line key={t.value} x1={padLeft} x2={width - padRight} y1={t.y} y2={t.y} className="stroke-[var(--glass-divider)]" strokeWidth={1} />
                 ))}
                 {ticks.map((t) => (
-                    <text key={`label-${t.value}`} x={padLeft - 8} y={t.y} textAnchor="end" dominantBaseline="middle" className="fill-[var(--glass-ink-faint)] font-['Inter',sans-serif] tabular-nums" style={{ fontSize: 10 }}>
+                    <text key={`label-${t.value}`} x={padLeft - 8} y={t.y} textAnchor="end" dominantBaseline="middle" className="fill-[var(--glass-ink-faint)] tabular-nums" style={{ fontSize: 10 }}>
                         {compactMoney(t.value)}
                     </text>
                 ))}
@@ -111,7 +111,7 @@ export default function RevenueExpenseChart({ series, currency = 'ETB' }) {
 
                 {/* Month axis */}
                 {points.map((p, i) => (
-                    <text key={p.month} x={p.x} y={height - 8} textAnchor="middle" className="fill-[var(--glass-ink-faint)] font-['Inter',sans-serif] tabular-nums" style={{ fontSize: 10 }}>
+                    <text key={p.month} x={p.x} y={height - 8} textAnchor="middle" className="fill-[var(--glass-ink-faint)] tabular-nums" style={{ fontSize: 10 }}>
                         {p.month.split(' ')[0]}
                     </text>
                 ))}
@@ -139,9 +139,9 @@ export default function RevenueExpenseChart({ series, currency = 'ETB' }) {
                     className="pointer-events-none absolute top-2 z-10 -translate-x-1/2 rounded-lg border border-[var(--glass-border)] bg-[var(--glass-surface-strong)] px-3 py-2 text-[12px] shadow-[0_8px_20px_-8px_rgba(20,54,40,0.25)] backdrop-blur-md"
                     style={{ left: `${(active.x / width) * 100}%` }}
                 >
-                    <p className="font-['Inter',sans-serif] font-semibold text-[var(--glass-ink)]">{active.month}</p>
-                    <p className="font-['Inter',sans-serif] tabular-nums text-[var(--glass-chart-revenue)]">{t('exec.chart_tooltip_revenue', 'Revenue')} {compactMoney(active.revenue)} {currency}</p>
-                    <p className="font-['Inter',sans-serif] tabular-nums text-[var(--glass-chart-expense)]">{t('exec.chart_tooltip_expenses', 'Expenses')} {compactMoney(active.expenses)} {currency}</p>
+                    <p className="font-semibold text-[var(--glass-ink)]">{active.month}</p>
+                    <p className="tabular-nums text-[var(--glass-chart-revenue)]">{t('exec.chart_tooltip_revenue', 'Revenue')} {compactMoney(active.revenue)} {currency}</p>
+                    <p className="tabular-nums text-[var(--glass-chart-expense)]">{t('exec.chart_tooltip_expenses', 'Expenses')} {compactMoney(active.expenses)} {currency}</p>
                 </div>
             )}
             </div>

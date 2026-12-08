@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import useMediaQuery from '@/useMediaQuery';
 import Avatar from '@/Components/Avatar';
 import { CredentialsModal } from '@/Components/CredentialsPanel';
 import Pagination from '@/Components/Pagination';
@@ -46,7 +47,7 @@ function ResultCard({ s, contact, task, canManage }) {
                     {canManage && guardians && s.guardians.length > 0 && phones.length === 0 && (
                         <p className="text-base text-stone-600 dark:text-stone-400" data-testid="result-phone">{t('find.no_phone')}</p>
                     )}
-                    <p><StatusBadge status={s.status} label={s.status.charAt(0).toUpperCase() + s.status.slice(1)} /></p>
+                    <p><StatusBadge status={s.status} /></p>
                 </div>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row md:flex-col lg:flex-row">
@@ -75,38 +76,38 @@ function GlassResultRow({ s, contact, task, canManage }) {
                     {s.photo_url ? (
                         <Avatar src={s.photo_url} name={s.name} size={40} shape="rounded" fallback="icon" />
                     ) : (
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--glass-ink-tint)] font-['Inter',sans-serif] text-sm font-bold text-[var(--glass-ink)]">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--glass-ink-tint)] text-sm font-bold text-[var(--glass-ink)]">
                             {monogram(s.name)}
                         </span>
                     )}
                     <div className="min-w-0">
-                        <p className="truncate font-['Inter',sans-serif] font-bold capitalize text-[var(--glass-ink)]" data-testid="result-name">{s.name}</p>
-                        <p className="font-['Inter',sans-serif] text-xs tabular-nums text-[var(--glass-ink-faint)]">{s.student_id_number}</p>
+                        <p className="truncate font-bold capitalize text-[var(--glass-ink)]" data-testid="result-name">{s.name}</p>
+                        <p className="text-xs tabular-nums text-[var(--glass-ink-faint)]">{s.student_id_number}</p>
                     </div>
                 </div>
             </td>
             <td className="px-3 py-3">
                 {s.grade ? (
-                    <span className="inline-flex rounded-full bg-[var(--glass-hover)] px-2.5 py-1 font-['Inter',sans-serif] text-xs font-medium text-[var(--glass-ink)]" data-testid="result-class">
+                    <span className="inline-flex rounded-full bg-[var(--glass-hover)] px-2.5 py-1 text-xs font-medium text-[var(--glass-ink)]" data-testid="result-class">
                         {t('find.class_line', { grade: s.grade, section: s.section_name })}
                     </span>
                 ) : (
-                    <span className="font-['Inter',sans-serif] text-xs italic text-[var(--glass-brass)]" data-testid="result-class">{t('find.no_class')}</span>
+                    <span className="text-xs italic text-[var(--glass-brass)]" data-testid="result-class">{t('find.no_class')}</span>
                 )}
             </td>
             <td className="px-3 py-3">
-                <p className={`font-['Inter',sans-serif] text-sm ${s.guardians.length ? 'text-[var(--glass-ink-body)]' : 'italic text-[var(--glass-brass)]'}`} data-testid="result-parent">
+                <p className={`text-sm ${s.guardians.length ? 'text-[var(--glass-ink-body)]' : 'italic text-[var(--glass-brass)]'}`} data-testid="result-parent">
                     {s.guardians.length ? s.guardians.join(', ') : t('find.no_parent')}
                 </p>
                 {canManage && phones.length > 0 && (
-                    <p className="font-['Inter',sans-serif] text-xs tabular-nums text-[var(--glass-ink-muted)]" data-testid="result-phone">{phones.map((g) => g.phone).join(' · ')}</p>
+                    <p className="text-xs tabular-nums text-[var(--glass-ink-muted)]" data-testid="result-phone">{phones.map((g) => g.phone).join(' · ')}</p>
                 )}
                 {canManage && guardians && s.guardians.length > 0 && phones.length === 0 && (
-                    <p className="font-['Inter',sans-serif] text-xs text-[var(--glass-ink-faint)]" data-testid="result-phone">{t('find.no_phone')}</p>
+                    <p className="text-xs text-[var(--glass-ink-faint)]" data-testid="result-phone">{t('find.no_phone')}</p>
                 )}
             </td>
             <td className="px-3 py-3">
-                <StatusBadge status={s.status} label={s.status.charAt(0).toUpperCase() + s.status.slice(1)} />
+                <StatusBadge status={s.status} />
             </td>
             <td className="py-3 pl-3 pr-4 text-right sm:pr-6">
                 <div className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end">
@@ -114,17 +115,17 @@ function GlassResultRow({ s, contact, task, canManage }) {
                         href={route('students.desk', s.id)}
                         data-testid="open-student"
                         data-result-link
-                        className="inline-flex items-center gap-1 rounded-lg px-3 py-1.5 font-['Inter',sans-serif] text-sm font-semibold text-[var(--glass-ink)] opacity-80 transition-opacity hover:bg-[var(--glass-hover)] hover:opacity-100 group-hover:opacity-100"
+                        className="inline-flex min-h-[44px] items-center gap-1 whitespace-nowrap rounded-lg bg-[var(--glass-active-bg)] px-4 text-sm font-semibold text-white transition-colors hover:bg-[var(--glass-active-hover)]"
                     >
                         {t('find.open_student')} →
                     </Link>
                     {task === 'payment' && (
-                        <Link href={`${route('students.desk', s.id)}#desk-fees`} data-testid="task-payment" data-result-link className="inline-flex items-center gap-1 rounded-lg border border-[var(--glass-brass-soft)] px-3 py-1.5 font-['Inter',sans-serif] text-sm font-medium text-[var(--glass-brass-text)] hover:bg-[var(--glass-brass-hover)]">
+                        <Link href={`${route('students.desk', s.id)}#desk-fees`} data-testid="task-payment" data-result-link className="inline-flex items-center gap-1 rounded-lg border border-[var(--glass-brass-soft)] px-3 py-1.5 text-sm font-medium text-[var(--glass-brass-text)] hover:bg-[var(--glass-brass-hover)]">
                             <BanknotesIcon className="h-4 w-4" />{t('find.task_payment_button')}
                         </Link>
                     )}
                     {task === 'card' && (
-                        <Link href={route('id-card.show', s.id)} data-testid="task-card" data-result-link className="inline-flex items-center gap-1 rounded-lg border border-[var(--glass-brass-soft)] px-3 py-1.5 font-['Inter',sans-serif] text-sm font-medium text-[var(--glass-brass-text)] hover:bg-[var(--glass-brass-hover)]">
+                        <Link href={route('id-card.show', s.id)} data-testid="task-card" data-result-link className="inline-flex items-center gap-1 rounded-lg border border-[var(--glass-brass-soft)] px-3 py-1.5 text-sm font-medium text-[var(--glass-brass-text)] hover:bg-[var(--glass-brass-hover)]">
                             <IdentificationIcon className="h-4 w-4" />{t('find.print_id_card')}
                         </Link>
                     )}
@@ -138,6 +139,7 @@ export default function Index({ students, studentsMeta, q: initialQ, status: ini
     const { t } = useTranslation();
     const { auth, flash } = usePage().props;
     const plain = auth.role === 'parent' || auth.role === 'teacher';
+    const wide = useMediaQuery('(min-width: 768px)');
     const credentials = flash?.credentials;
     const [hiddenPassword, setHiddenPassword] = useState(null);
     const [q, setQ] = useState(initialQ ?? '');
@@ -156,22 +158,29 @@ export default function Index({ students, studentsMeta, q: initialQ, status: ini
     // typing is debounced so each keystroke doesn't fire its own request; the server (StudentController@index)
     // does the actual matching -- by name, id number, class, mother's name, guardian name or phone -- and returns
     // one real page of results, never the whole roster
+    const searchParams = () => ({ q: typed || undefined, status: status !== 'all' ? status : undefined, grade_id: gradeId ?? undefined, task: activeTask ?? undefined, page: 1 });
+    const searchTimer = useRef(null);
     useEffect(() => {
-        const handle = setTimeout(() => {
+        searchTimer.current = setTimeout(() => {
             if (typed !== (initialQ ?? '')) {
-                router.get(route('students.index'), { q: typed || undefined, status: status !== 'all' ? status : undefined, grade_id: gradeId ?? undefined, task: activeTask ?? undefined, page: 1 }, {
-                    preserveState: true, preserveScroll: true, replace: true,
-                });
+                router.get(route('students.index'), searchParams(), { preserveState: true, preserveScroll: true, replace: true });
             }
         }, 300);
-        return () => clearTimeout(handle);
+        return () => clearTimeout(searchTimer.current);
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [typed]);
 
+    // Leaving this page (opening a student, a menu link...) cancels a search still waiting to run: otherwise it
+    // fires a moment later and Inertia cancels the person's own click in favour of it.
+    useEffect(() => router.on('before', (event) => {
+        if (event.detail.visit.url.pathname !== new URL(route('students.index'), window.location.origin).pathname) clearTimeout(searchTimer.current);
+    }), []);
+
     const clear = () => { setQ(''); inputRef.current?.focus(); };
 
-    // the phone numbers of the results currently on screen, and nobody else's
-    const wanted = canManage ? students.filter((s) => !(s.id in contacts)).map((s) => s.id) : [];
+    // the phone numbers of the results currently on screen, and nobody else's -- and only once the person has
+    // actually searched: the default "newest students" list never pulls parents' phone numbers
+    const wanted = canManage && typed ? students.filter((s) => !(s.id in contacts)).map((s) => s.id) : [];
     const wantedKey = wanted.join(',');
     useEffect(() => {
         if (!wantedKey) return undefined;
@@ -203,7 +212,19 @@ export default function Index({ students, studentsMeta, q: initialQ, status: ini
     const onInputKey = (e) => {
         if (e.key === 'Escape' && q) { e.preventDefault(); clear(); }
         if (e.key === 'ArrowDown') { const first = links()[0]; if (first) { e.preventDefault(); first.focus(); } }
-        if (e.key === 'Enter' && students.length > 0) { e.preventDefault(); router.visit(route('students.desk', students[0].id)); }
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const openFirst = (list) => { if (list?.length > 0) router.visit(route('students.desk', list[0].id)); };
+            // Typed and pressed Enter before the 300ms search ran: the list on screen is for the OLD words.
+            // Cancel the pending search (it would otherwise fire after this and cancel the visit), run it now,
+            // and open the first result of the NEW list -- never a stale one.
+            clearTimeout(searchTimer.current);
+            if (typed !== (initialQ ?? '')) {
+                router.get(route('students.index'), searchParams(), { preserveState: true, preserveScroll: true, replace: true, onSuccess: (page) => openFirst(page.props.students) });
+            } else {
+                openFirst(students);
+            }
+        }
     };
     const onListKey = (e) => {
         if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
@@ -356,8 +377,8 @@ export default function Index({ students, studentsMeta, q: initialQ, status: ini
                         <div>
                             <GlassBackLink href={route('dashboard')}>{t('common.back')}</GlassBackLink>
                             <div className="mt-1 flex flex-wrap items-center gap-3">
-                                <h1 className="font-['Playfair_Display',serif] text-2xl font-bold text-[var(--glass-ink)] sm:text-3xl">{t('find.title')}</h1>
-                                <span className="inline-flex items-center rounded-full border border-[var(--glass-border)] bg-[var(--glass-surface)] px-3 py-1 font-['Inter',sans-serif] text-xs font-semibold tabular-nums text-[var(--glass-ink)] backdrop-blur-md">
+                                <h1 className="font-display text-2xl font-bold text-[var(--glass-ink)] sm:text-3xl">{t('find.title')}</h1>
+                                <span className="inline-flex items-center rounded-full border border-[var(--glass-border)] bg-[var(--glass-surface)] px-3 py-1 text-xs font-semibold tabular-nums text-[var(--glass-ink)] backdrop-blur-md">
                                     {t('find.enrolled_count', '{{count}} Enrolled', { count: statusCounts.all })}
                                 </span>
                             </div>
@@ -388,14 +409,14 @@ export default function Index({ students, studentsMeta, q: initialQ, status: ini
                                 value={q}
                                 onChange={(e) => setQ(e.target.value)}
                                 onKeyDown={onInputKey}
-                                className="min-h-[60px] w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] pl-14 pr-24 font-['Inter',sans-serif] text-lg text-[var(--glass-ink)] placeholder:text-[var(--glass-ink-faint)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
+                                className="min-h-[64px] w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] pl-14 pr-24 text-lg text-[var(--glass-ink)] placeholder:text-[var(--glass-ink-faint)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
                             />
                             {q ? (
                                 <button type="button" onClick={clear} aria-label={t('find.clear')} title={t('find.clear')} className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-[var(--glass-ink-faint)] hover:bg-[var(--glass-hover)] hover:text-[var(--glass-ink)]">
                                     <XMarkIcon className="h-6 w-6" aria-hidden="true" />
                                 </button>
                             ) : (
-                                <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] px-2 py-1 font-['Inter',sans-serif] text-xs font-semibold text-[var(--glass-brass-text)] sm:block">/</kbd>
+                                <kbd className="absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] px-2 py-1 text-xs font-semibold text-[var(--glass-brass-text)] sm:block">/</kbd>
                             )}
                         </div>
 
@@ -405,7 +426,7 @@ export default function Index({ students, studentsMeta, q: initialQ, status: ini
                                     key={p.key}
                                     type="button"
                                     onClick={() => setFilter({ status: p.key === 'all' ? undefined : p.key })}
-                                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-['Inter',sans-serif] text-sm font-medium transition-colors ${
+                                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
                                         status === p.key ? 'bg-[var(--glass-active-bg)] text-white' : 'bg-[var(--glass-surface-soft)] text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]'
                                     }`}
                                 >
@@ -416,7 +437,7 @@ export default function Index({ students, studentsMeta, q: initialQ, status: ini
                                 <select
                                     value={gradeId ?? ''}
                                     onChange={(e) => setFilter({ gradeId: e.target.value ? Number(e.target.value) : null })}
-                                    className="rounded-full border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] py-1.5 pl-3 pr-8 font-['Inter',sans-serif] text-sm font-medium text-[var(--glass-ink-body)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
+                                    className="rounded-full border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] py-1.5 pl-3 pr-8 text-sm font-medium text-[var(--glass-ink-body)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
                                 >
                                     <option value="">{t('find.filter_grade', 'Grade')}</option>
                                     {grades.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
@@ -424,8 +445,8 @@ export default function Index({ students, studentsMeta, q: initialQ, status: ini
                             )}
                         </div>
 
-                        <p className="mt-3 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-muted)]">{t('find.hint')}</p>
-                        <p className="mt-1 hidden font-['Inter',sans-serif] text-xs text-[var(--glass-ink-faint)] sm:block" data-testid="keyboard-hint">{t('find.keyboard_hint')}</p>
+                        <p className="mt-3 text-sm text-[var(--glass-ink-muted)]">{t('find.hint')}</p>
+                        <p className="mt-1 hidden text-xs text-[var(--glass-ink-faint)] sm:block" data-testid="keyboard-hint">{t('find.keyboard_hint')}</p>
                     </div>
 
                     {studentsMeta.total === 0 && !typed ? (
@@ -452,10 +473,17 @@ export default function Index({ students, studentsMeta, q: initialQ, status: ini
                         </div>
                     ) : (
                         <>
+                            {!wide ? (
+                                // A phone gets the big stacked cards instead of a five-column table that has to be
+                                // swiped sideways to reach the "Open" button.
+                                <div className="space-y-2" ref={listRef} onKeyDown={onListKey} aria-live="polite">
+                                    {students.map((s) => <ResultCard key={s.id} s={s} contact={contacts[s.id]} task={activeTask} canManage={canManage} />)}
+                                </div>
+                            ) : (
                             <div className="overflow-hidden overflow-x-auto rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)] backdrop-blur-md" aria-live="polite">
                                 <table className="w-full min-w-[720px] text-left">
                                     <thead>
-                                        <tr className="font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wide text-[var(--glass-ink-faint)]">
+                                        <tr className="text-xs font-semibold uppercase tracking-wide text-[var(--glass-ink-faint)]">
                                             <th className="py-3 pl-4 pr-3 sm:pl-6">{t('find.col_student', 'Student')}</th>
                                             <th className="px-3 py-3">{t('find.col_placement', 'Placement')}</th>
                                             <th className="px-3 py-3">{t('find.col_guardian', 'Guardian & Contact')}</th>
@@ -468,6 +496,7 @@ export default function Index({ students, studentsMeta, q: initialQ, status: ini
                                     </tbody>
                                 </table>
                             </div>
+                            )}
                             <GlassPagination meta={studentsMeta} onPageChange={goToPage} />
                         </>
                     )}

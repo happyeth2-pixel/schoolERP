@@ -44,9 +44,9 @@ function Section({ icon: Icon, title, blurb, children, plain }) {
         <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)] p-6 backdrop-blur-md">
             <div className="mb-1 flex items-center gap-2">
                 <Icon className="h-5 w-5 text-[var(--glass-brass)]" />
-                <h3 className="font-['Playfair_Display',serif] text-base font-semibold text-[var(--glass-ink)]">{title}</h3>
+                <h3 className="font-display text-base font-semibold text-[var(--glass-ink)]">{title}</h3>
             </div>
-            <p className="font-['Inter',sans-serif] text-sm text-[var(--glass-ink-muted)]">{blurb}</p>
+            <p className="text-sm text-[var(--glass-ink-muted)]">{blurb}</p>
             {children}
         </div>
     );
@@ -115,7 +115,7 @@ export default function Index() {
             <div className="py-8">
                 <div className="mx-auto max-w-3xl space-y-4 px-4 sm:px-6 lg:px-8">
                     <BackLinkC href={route('dashboard')}>{t('common.back')}</BackLinkC>
-                    <p className={plain ? 'text-sm text-stone-500' : "font-['Inter',sans-serif] text-sm text-[var(--glass-ink-muted)]"}>{t('help.intro')}</p>
+                    <p className={plain ? 'text-sm text-stone-500' : "text-sm text-[var(--glass-ink-muted)]"}>{t('help.intro')}</p>
 
                     <SectionC icon={HomeIcon} title={t('help.getting_started.title')} blurb={t('help.getting_started.blurb')}>
                         <Diagram viewBox="0 0 640 70">

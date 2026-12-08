@@ -22,10 +22,10 @@ function Row({ href, left, right, tone = 'neutral' }) {
         >
             <span className="flex items-center gap-3">
                 <span className={`h-2 w-2 shrink-0 rounded-full ${dot}`} aria-hidden="true" />
-                <span className="font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)]">{left}</span>
+                <span className="text-sm text-[var(--glass-ink-body)]">{left}</span>
             </span>
-            <span className="flex items-center gap-2">
-                <span className="font-['Inter',sans-serif] text-sm font-semibold tabular-nums text-[var(--glass-ink)]">{right}</span>
+            <span className="flex shrink-0 items-center gap-2">
+                <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-[var(--glass-ink)]">{right}</span>
                 <ChevronRightIcon className="h-4 w-4 text-[var(--glass-ink-faint)] transition-transform group-hover:translate-x-0.5" />
             </span>
         </Link>
@@ -49,10 +49,10 @@ export default function ApprovalsOverdueList({ actions, overdueInvoices }) {
 
     return (
         <div className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)] p-5 shadow-[0_1px_2px_rgba(20,54,40,0.06)] backdrop-blur-md">
-            <h3 className="font-['Playfair_Display',serif] text-lg font-semibold text-[var(--glass-ink)]">{t('exec.approvals_title', 'Needs Your Attention')}</h3>
+            <h3 className="font-display text-lg font-semibold text-[var(--glass-ink)]">{t('exec.approvals_title', 'Needs Your Attention')}</h3>
 
             {!hasAnything && (
-                <p className="mt-4 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-muted)]">{t('exec.approvals_empty', 'Nothing is waiting on you right now.')}</p>
+                <p className="mt-4 text-sm text-[var(--glass-ink-muted)]">{t('exec.approvals_empty', 'Nothing is waiting on you right now.')}</p>
             )}
 
             {paymentProofs && (
@@ -60,10 +60,10 @@ export default function ApprovalsOverdueList({ actions, overdueInvoices }) {
                     href={paymentProofs.href}
                     className="mt-3 flex items-center justify-between gap-3 rounded-xl border border-[var(--glass-brass)]/40 bg-[var(--glass-brass-tint)] px-4 py-3 transition-colors hover:bg-[var(--glass-brass-tint)]/80"
                 >
-                    <span className="font-['Inter',sans-serif] text-sm font-semibold text-[var(--glass-brass-text)]">
+                    <span className="text-sm font-semibold text-[var(--glass-brass-text)]">
                         {t('exec.payment_proof_banner', '{{count}} Payment Proof Awaiting Verification', { count: paymentProofs.count })}
                     </span>
-                    <span className="shrink-0 font-['Inter',sans-serif] text-sm font-bold text-[var(--glass-active-bg)]">
+                    <span className="shrink-0 text-sm font-bold text-[var(--glass-active-bg)]">
                         {t('exec.review_proof_action', 'Review Proof')} →
                     </span>
                 </Link>
@@ -79,7 +79,7 @@ export default function ApprovalsOverdueList({ actions, overdueInvoices }) {
 
             {overdueInvoices.length > 0 && (
                 <div className="mt-4 border-t border-[var(--glass-divider)] pt-3">
-                    <p className="mb-1 flex items-center gap-1.5 font-['Inter',sans-serif] text-xs font-medium uppercase tracking-wide text-[var(--glass-ink-faint)]">
+                    <p className="mb-1 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wide text-[var(--glass-ink-faint)]">
                         <ClockIcon className="h-3.5 w-3.5" /> {t('exec.overdue_heading', 'Most Overdue Tuition')}
                     </p>
                     <div className="space-y-1">

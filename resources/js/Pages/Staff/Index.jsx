@@ -1,6 +1,6 @@
 import Avatar from '@/Components/Avatar';
+import useMediaQuery from '@/useMediaQuery';
 import { CredentialsModal } from '@/Components/CredentialsPanel';
-import Dropdown from '@/Components/Dropdown';
 import { CannotManageNote, PermissionPicker, PermissionSummary, ROLE_ORDER, TitleVersusAccess } from '@/Components/StaffParts';
 import Modal from '@/Components/Modal';
 import Pagination from '@/Components/Pagination';
@@ -8,7 +8,7 @@ import SearchInput from '@/Components/SearchInput';
 import { GlassBackLink, GlassPagination } from '@/Components/glass';
 import { Alert, BackLink, Button, EmptyState, Field, FlashMessages, Input, Page, Select, StatusBadge, useConfirm } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { ArrowDownTrayIcon, EllipsisHorizontalIcon, PlusIcon } from '@heroicons/react/24/outline';
+import { ArrowDownTrayIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -179,31 +179,71 @@ function EditStaffForm({ staff, availablePermissions, permissionGroups, tierDefa
 
 /** The ••• action menu: every action the plain list's button row already offered, just tucked behind one
  *  frosted dropdown instead of a wall of buttons -- same handlers, same permission gates. */
-function ActionsMenu({ s, me, canManage, canView, onView, onEdit, onResetPassword, onUnlock, onDisable, onReactivate, onReactivateWithReset }) {
+// Every action is a visible, labelled button -- never tucked behind a "..." menu, which someone who has
+// never used a computer system will not think to open. Same permission gates as before; the server
+// re-checks each one anyway. Disable stays hidden for Owner accounts and for your own account.
+function RowActions({ s, me, canManage, canView, onView, onEdit, onResetPassword, onUnlock, onDisable, onReactivate, onReactivateWithReset }) {
+    const { t } = useTranslation();
+    const base = 'inline-flex min-h-[40px] items-center rounded-lg border px-3 text-sm font-semibold transition-colors';
+    const plain = `${base} border-[var(--glass-border)] bg-[var(--glass-surface-soft)] text-[var(--glass-ink)] hover:bg-[var(--glass-hover)]`;
+
+    return (
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
+            {canView && <button type="button" onClick={onView} className={plain}>{t('staff.view_button')}</button>}
+            {canManage && <button type="button" onClick={onEdit} className={plain}>{t('staff.change')}</button>}
+            {canManage && <button type="button" onClick={onResetPassword} className={plain}>{t('staff.reset_button')}</button>}
+            {canManage && s.sign_in_lock?.waiting && <button type="button" onClick={onUnlock} className={plain}>{t('staff.unlock_button')}</button>}
+            {canManage && s.status === 'inactive' && <button type="button" onClick={onReactivate} className={plain}>{t('staff.enable_button')}</button>}
+            {canManage && s.status === 'inactive' && <button type="button" onClick={onReactivateWithReset} className={plain}>{t('staff.enable_reset_button')}</button>}
+            {canManage && s.role !== 'owner' && s.status === 'active' && s.id !== me && (
+                <button type="button" onClick={onDisable} className={`${base} border-red-200 bg-white/70 text-red-700 hover:bg-red-50 dark:border-red-800 dark:bg-transparent dark:text-red-300`}>{t('staff.disable_button')}</button>
+            )}
+        </div>
+    );
+}
+
+/** One staff member as a large card: the list for parent/teacher accounts, and every role's list on a phone. */
+function StaffCard({ s, me, canManage, canView, onView, onEdit, onResetPassword, onUnlock, onDisable, onReactivate, onReactivateWithReset }) {
     const { t } = useTranslation();
 
     return (
-        <Dropdown>
-            <Dropdown.Trigger>
-                <button type="button" aria-label={t('staff.menu_actions')} className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--glass-ink-muted)] hover:bg-[var(--glass-hover)] hover:text-[var(--glass-ink)]">
-                    <EllipsisHorizontalIcon className="h-5 w-5" />
-                </button>
-            </Dropdown.Trigger>
-            <Dropdown.Content align="right" width="56" contentClasses="py-1 bg-[var(--glass-surface-strong)] backdrop-blur-md border border-[var(--glass-border)]">
-                {canManage && <button type="button" onClick={onEdit} className="block w-full px-4 py-2.5 text-start font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">{t('staff.change')}</button>}
-                {canManage && <button type="button" onClick={onResetPassword} className="block w-full px-4 py-2.5 text-start font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">{t('staff.reset_button')}</button>}
-                {canManage && s.sign_in_lock?.waiting && <button type="button" onClick={onUnlock} className="block w-full px-4 py-2.5 text-start font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">{t('staff.unlock_button')}</button>}
-                {canManage && s.status === 'inactive' && <button type="button" onClick={onReactivate} className="block w-full px-4 py-2.5 text-start font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">{t('staff.enable_button')}</button>}
-                {canManage && s.status === 'inactive' && <button type="button" onClick={onReactivateWithReset} className="block w-full px-4 py-2.5 text-start font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">{t('staff.enable_reset_button')}</button>}
-                {/* Disable is hidden for Owner accounts (never just one's own) -- an explicit safeguard against
-                    accidentally locking the school out of its own top tier, beyond the self-protection the
-                    server already enforces for s.id === me. */}
-                {canManage && s.role !== 'owner' && s.status === 'active' && s.id !== me && (
-                    <button type="button" onClick={onDisable} className="block w-full border-t border-[var(--glass-divider)] px-4 py-2.5 text-start font-['Inter',sans-serif] text-sm text-red-700 hover:bg-red-50">{t('staff.disable_button')}</button>
-                )}
-                {!canManage && canView && <button type="button" onClick={onView} className="block w-full px-4 py-2.5 text-start font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]">{t('staff.view_button')}</button>}
-            </Dropdown.Content>
-        </Dropdown>
+        <li data-testid="staff-row" data-status={s.status} className={`rounded-2xl border-2 p-5 ${s.status === 'inactive' ? 'border-stone-300 bg-stone-100 dark:border-stone-600 dark:bg-stone-900/60' : 'border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-800'}`}>
+            <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="flex min-w-0 items-start gap-3">
+                    <Avatar src={s.photo_url} name={s.name} size={48} fallback="initials" />
+                    <div className="min-w-0">
+                        <p className="text-lg font-bold text-stone-900 dark:text-stone-100">{s.name}</p>
+                        <p className="break-all text-sm text-stone-600 dark:text-stone-400" data-testid="staff-contact">{[s.phone, s.email].filter(Boolean).join(' · ') || '—'}</p>
+                    </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                    <StatusBadge status={s.status} label={s.status === 'inactive' ? t('staff.disabled_badge') : undefined} />
+                    {s.must_change_password && <StatusBadge tone="warning" label={t('staff.must_change')} />}
+                    {!s.can_sign_in_with_phone && <StatusBadge tone="neutral" label={t('staff.no_phone')} />}
+                    {s.sign_in_lock?.locked && <StatusBadge tone="danger" label={t('staff.sign_in_locked')} />}
+                    {s.sign_in_lock?.waiting && !s.sign_in_lock?.locked && <StatusBadge tone="danger" label={t('staff.sign_in_paused')} />}
+                </div>
+            </div>
+            <dl className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 text-base">
+                <dt className="text-stone-600 dark:text-stone-400">{t('staff.col_role')}</dt>
+                <dd className="font-semibold text-stone-900 dark:text-stone-100">{t(`staff.role_${s.role}`)}</dd>
+                <dt className="text-stone-600 dark:text-stone-400">{t('staff.col_title')}</dt>
+                <dd className="text-stone-900 dark:text-stone-100">{s.title ?? '—'}</dd>
+                <dt className="text-stone-600 dark:text-stone-400">{t('staff.col_branch')}</dt>
+                <dd className="text-stone-900 dark:text-stone-100">{s.branch ?? t('staff.all_branches')}</dd>
+                <dt className="text-stone-600 dark:text-stone-400">{t('staff.col_last_login')}</dt>
+                <dd className="text-stone-900 dark:text-stone-100">{s.last_login_at ?? t('staff.never_signed_in')}</dd>
+            </dl>
+            <div className="mt-4 flex flex-wrap gap-3">
+                {canView && <Button size="md" variant="quiet" onClick={onView}>{t('staff.view_button')}</Button>}
+                {canManage && <Button size="md" variant="secondary" onClick={onEdit}>{t('staff.change')}</Button>}
+                {canManage && <Button size="md" variant="quiet" onClick={onResetPassword}>{t('staff.reset_button')}</Button>}
+                {canManage && s.sign_in_lock?.waiting && <Button size="md" variant="quiet" onClick={onUnlock}>{t('staff.unlock_button')}</Button>}
+                {canManage && s.role !== 'owner' && s.status === 'active' && s.id !== me && <Button size="md" variant="quiet" className="!text-red-700 hover:!bg-red-50 dark:!text-red-300" onClick={onDisable}>{t('staff.disable_button')}</Button>}
+                {canManage && s.status === 'inactive' && <Button size="md" variant="secondary" onClick={onReactivate}>{t('staff.enable_button')}</Button>}
+                {canManage && s.status === 'inactive' && <Button size="md" variant="quiet" onClick={onReactivateWithReset}>{t('staff.enable_reset_button')}</Button>}
+            </div>
+        </li>
     );
 }
 
@@ -219,48 +259,41 @@ function GlassStaffRow({ s, me, canManage, canView, onView, onEdit, onResetPassw
                     {s.photo_url ? (
                         <Avatar src={s.photo_url} name={s.name} size={40} fallback="initials" />
                     ) : (
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--glass-ink-tint)] font-['Inter',sans-serif] text-sm font-bold text-[var(--glass-ink)]">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--glass-ink-tint)] text-sm font-bold text-[var(--glass-ink)]">
                             {monogram(s.name)}
                         </span>
                     )}
                     <div className="min-w-0">
-                        <p className="truncate font-['Inter',sans-serif] font-bold capitalize text-[var(--glass-ink)]">{s.name}</p>
-                        <p className="truncate font-['Inter',sans-serif] text-xs text-[var(--glass-ink-faint)]">{s.email || '—'}</p>
+                        <p className="truncate font-bold capitalize text-[var(--glass-ink)]">{s.name}</p>
+                        <p className="truncate text-xs text-[var(--glass-ink-faint)]">{s.email || '—'}</p>
                         {s.phone ? (
-                            <p className="font-['Inter',sans-serif] text-xs tabular-nums text-[var(--glass-ink-muted)]">{s.phone}</p>
+                            <p className="text-xs tabular-nums text-[var(--glass-ink-muted)]">{s.phone}</p>
                         ) : (
-                            <span className="inline-flex rounded bg-[var(--glass-hover)] px-1.5 py-0.5 font-['Inter',sans-serif] text-[11px] font-medium text-[var(--glass-brass-text)]">{t('staff.email_login_only')}</span>
+                            <span className="inline-flex rounded bg-[var(--glass-hover)] px-1.5 py-0.5 text-[11px] font-medium text-[var(--glass-brass-text)]">{t('staff.email_login_only')}</span>
                         )}
                     </div>
                 </div>
             </td>
             <td className="px-3 py-3">
-                <span className={`inline-flex rounded-full px-2.5 py-1 font-['Inter',sans-serif] text-xs font-semibold ${badge}`} title={t('staff.r_can_do')}>
+                <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${badge}`} title={t('staff.r_can_do')}>
                     {t(`staff.role_${s.role}`)}
                 </span>
             </td>
             <td className="px-3 py-3">
-                <p className="font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)]">{s.title ?? '—'}</p>
-                <span className="mt-0.5 inline-flex rounded-full bg-[var(--glass-surface-soft)] px-2 py-0.5 font-['Inter',sans-serif] text-xs text-[var(--glass-ink-muted)]">{s.branch ?? t('staff.all_branches')}</span>
+                <p className="text-sm text-[var(--glass-ink-body)]">{s.title ?? '—'}</p>
+                <span className="mt-0.5 inline-flex rounded-full bg-[var(--glass-surface-soft)] px-2 py-0.5 text-xs text-[var(--glass-ink-muted)]">{s.branch ?? t('staff.all_branches')}</span>
             </td>
             <td className="px-3 py-3">
-                <span className="flex items-center gap-1.5 font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)]">
+                <span className="flex items-center gap-1.5 text-sm text-[var(--glass-ink-body)]">
                     <span className={`h-2 w-2 rounded-full ${activityTone}`} aria-hidden="true" />
                     {s.status === 'inactive' ? t('staff.disabled_badge') : t('status.active')}
                 </span>
-                <p className={`mt-0.5 font-['Inter',sans-serif] text-xs text-[var(--glass-ink-faint)] ${!s.last_login_at ? 'italic' : ''}`}>{s.last_login_at ?? t('staff.never_signed_in')}</p>
+                <p className={`mt-0.5 text-xs text-[var(--glass-ink-faint)] ${!s.last_login_at ? 'italic' : ''}`}>{s.last_login_at ?? t('staff.never_signed_in')}</p>
                 {s.must_change_password && <StatusBadge tone="warning" label={t('staff.must_change')} className="mt-1" />}
                 {s.sign_in_lock?.locked && <StatusBadge tone="danger" label={t('staff.sign_in_locked')} className="mt-1" />}
             </td>
             <td className="py-3 pl-3 pr-4 text-right sm:pr-6">
-                <div className="flex items-center justify-end gap-1">
-                    {canView && (
-                        <button type="button" onClick={onView} className="rounded-lg px-3 py-1.5 font-['Inter',sans-serif] text-sm font-semibold text-[var(--glass-ink)] opacity-80 hover:bg-[var(--glass-hover)] hover:opacity-100">
-                            {t('staff.view_button')}
-                        </button>
-                    )}
-                    <ActionsMenu s={s} me={me} canManage={canManage} canView={canView} onView={onView} onEdit={onEdit} onResetPassword={onResetPassword} onUnlock={onUnlock} onDisable={onDisable} onReactivate={onReactivate} onReactivateWithReset={onReactivateWithReset} />
-                </div>
+                <RowActions s={s} me={me} canManage={canManage} canView={canView} onView={onView} onEdit={onEdit} onResetPassword={onResetPassword} onUnlock={onUnlock} onDisable={onDisable} onReactivate={onReactivate} onReactivateWithReset={onReactivateWithReset} />
             </td>
         </tr>
     );
@@ -274,6 +307,7 @@ export default function Index({ staff, staffMeta, search: initialSearch, roleGro
     const [ask, confirmDialog] = useConfirm();
     const { flash, auth } = usePage().props;
     const plain = auth.role === 'parent' || auth.role === 'teacher';
+    const wide = useMediaQuery('(min-width: 768px)');
     const me = auth?.user?.id;
     const credentials = flash?.credentials;
     const [hidden, setHidden] = useState(null);
@@ -408,43 +442,20 @@ export default function Index({ staff, staffMeta, search: initialSearch, roleGro
                     ) : (
                         <ul className="grid gap-4 lg:grid-cols-2" data-testid="staff-list">
                             {staff.map((s) => (
-                                <li key={s.id} data-testid="staff-row" data-status={s.status} className={`rounded-2xl border-2 p-5 ${s.status === 'inactive' ? 'border-stone-300 bg-stone-100 dark:border-stone-600 dark:bg-stone-900/60' : 'border-stone-200 bg-white dark:border-stone-700 dark:bg-stone-800'}`}>
-                                    <div className="flex flex-wrap items-start justify-between gap-2">
-                                        <div className="flex min-w-0 items-start gap-3">
-                                            <Avatar src={s.photo_url} name={s.name} size={48} fallback="initials" />
-                                            <div className="min-w-0">
-                                                <p className="text-lg font-bold text-stone-900 dark:text-stone-100">{s.name}</p>
-                                                <p className="break-all text-sm text-stone-600 dark:text-stone-400" data-testid="staff-contact">{[s.phone, s.email].filter(Boolean).join(' · ') || '—'}</p>
-                                            </div>
-                                        </div>
-                                        <div className="flex flex-wrap gap-2">
-                                            <StatusBadge status={s.status} label={s.status === 'inactive' ? t('staff.disabled_badge') : undefined} />
-                                            {s.must_change_password && <StatusBadge tone="warning" label={t('staff.must_change')} />}
-                                            {!s.can_sign_in_with_phone && <StatusBadge tone="neutral" label={t('staff.no_phone')} />}
-                                            {s.sign_in_lock?.locked && <StatusBadge tone="danger" label={t('staff.sign_in_locked')} />}
-                                            {s.sign_in_lock?.waiting && !s.sign_in_lock?.locked && <StatusBadge tone="danger" label={t('staff.sign_in_paused')} />}
-                                        </div>
-                                    </div>
-                                    <dl className="mt-3 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1 text-base">
-                                        <dt className="text-stone-600 dark:text-stone-400">{t('staff.col_role')}</dt>
-                                        <dd className="font-semibold text-stone-900 dark:text-stone-100">{t(`staff.role_${s.role}`)}</dd>
-                                        <dt className="text-stone-600 dark:text-stone-400">{t('staff.col_title')}</dt>
-                                        <dd className="text-stone-900 dark:text-stone-100">{s.title ?? '—'}</dd>
-                                        <dt className="text-stone-600 dark:text-stone-400">{t('staff.col_branch')}</dt>
-                                        <dd className="text-stone-900 dark:text-stone-100">{s.branch ?? t('staff.all_branches')}</dd>
-                                        <dt className="text-stone-600 dark:text-stone-400">{t('staff.col_last_login')}</dt>
-                                        <dd className="text-stone-900 dark:text-stone-100">{s.last_login_at ?? t('staff.never_signed_in')}</dd>
-                                    </dl>
-                                    <div className="mt-4 flex flex-wrap gap-3">
-                                        {canView && <Button size="md" variant="quiet" onClick={() => setViewing(s)}>{t('staff.view_button')}</Button>}
-                                        {canManage && <Button size="md" variant="secondary" onClick={() => setEditing(s)}>{t('staff.change')}</Button>}
-                                        {canManage && <Button size="md" variant="quiet" onClick={() => resetPassword(s)}>{t('staff.reset_button')}</Button>}
-                                        {canManage && s.sign_in_lock?.waiting && <Button size="md" variant="quiet" onClick={() => unlock(s)}>{t('staff.unlock_button')}</Button>}
-                                        {canManage && s.status === 'active' && s.id !== me && <Button size="md" variant="quiet" className="!text-red-700 hover:!bg-red-50 dark:!text-red-300" onClick={() => disable(s)}>{t('staff.disable_button')}</Button>}
-                                        {canManage && s.status === 'inactive' && <Button size="md" variant="secondary" onClick={() => reactivate(s)}>{t('staff.enable_button')}</Button>}
-                                        {canManage && s.status === 'inactive' && <Button size="md" variant="quiet" onClick={() => reactivateWithReset(s)}>{t('staff.enable_reset_button')}</Button>}
-                                    </div>
-                                </li>
+                                <StaffCard
+                                    key={s.id}
+                                    s={s}
+                                    me={me}
+                                    canManage={canManage}
+                                    canView={canView}
+                                    onView={() => setViewing(s)}
+                                    onEdit={() => setEditing(s)}
+                                    onResetPassword={() => resetPassword(s)}
+                                    onUnlock={() => unlock(s)}
+                                    onDisable={() => disable(s)}
+                                    onReactivate={() => reactivate(s)}
+                                    onReactivateWithReset={() => reactivateWithReset(s)}
+                                />
                             ))}
                         </ul>
                     )}
@@ -471,8 +482,8 @@ export default function Index({ staff, staffMeta, search: initialSearch, roleGro
                     <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                         <div>
                             <GlassBackLink href={route('dashboard')}>{t('common.back')}</GlassBackLink>
-                            <h1 className="mt-1 font-['Playfair_Display',serif] text-2xl font-bold text-[var(--glass-ink)] sm:text-3xl">{t('staff.page_title')}</h1>
-                            <p className="mt-1 max-w-xl font-['Inter',sans-serif] text-sm text-[var(--glass-ink-muted)]">{t('staff.page_desc')}</p>
+                            <h1 className="mt-1 font-display text-2xl font-bold text-[var(--glass-ink)] sm:text-3xl">{t('staff.page_title')}</h1>
+                            <p className="mt-1 max-w-xl text-sm text-[var(--glass-ink-muted)]">{t('staff.page_desc')}</p>
                         </div>
                         <div className="flex flex-wrap items-center gap-3">
                             <Button as="a" href={route('staff.export')} variant="secondary" size="md" icon={ArrowDownTrayIcon}>{t('staff.export')}</Button>
@@ -495,7 +506,7 @@ export default function Index({ staff, staffMeta, search: initialSearch, roleGro
                             value={search}
                             onChange={(e) => setSearch(e.target.value)}
                             placeholder={t('staff.search')}
-                            className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] px-4 py-3 font-['Inter',sans-serif] text-base text-[var(--glass-ink)] placeholder:text-[var(--glass-ink-faint)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
+                            className="w-full rounded-xl border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] px-4 py-3 text-base text-[var(--glass-ink)] placeholder:text-[var(--glass-ink-faint)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
                         />
                         <div className="mt-4 flex flex-wrap items-center gap-2">
                             {PILLS.map((p) => (
@@ -503,7 +514,7 @@ export default function Index({ staff, staffMeta, search: initialSearch, roleGro
                                     key={p.key}
                                     type="button"
                                     onClick={() => setFilter({ roleGroup: p.key })}
-                                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 font-['Inter',sans-serif] text-sm font-medium transition-colors ${
+                                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
                                         roleGroup === p.key ? 'bg-[var(--glass-active-bg)] text-white' : 'bg-[var(--glass-surface-soft)] text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]'
                                     }`}
                                 >
@@ -514,7 +525,7 @@ export default function Index({ staff, staffMeta, search: initialSearch, roleGro
                                 <select
                                     value={branchId ?? ''}
                                     onChange={(e) => setFilter({ branchId: e.target.value ? Number(e.target.value) : null })}
-                                    className="rounded-full border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] py-1.5 pl-3 pr-8 font-['Inter',sans-serif] text-sm font-medium text-[var(--glass-ink-body)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
+                                    className="rounded-full border border-[var(--glass-border)] bg-[var(--glass-surface-soft)] py-1.5 pl-3 pr-8 text-sm font-medium text-[var(--glass-ink-body)] focus:border-[var(--glass-brass)] focus:outline-none focus:ring-1 focus:ring-[var(--glass-brass)]"
                                 >
                                     <option value="">{t('staff.all_branches')}</option>
                                     {branches.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
@@ -529,10 +540,30 @@ export default function Index({ staff, staffMeta, search: initialSearch, roleGro
                         </div>
                     ) : (
                         <>
+                            {!wide ? (
+                                <ul className="grid gap-4" data-testid="staff-list">
+                                    {staff.map((s) => (
+                                        <StaffCard
+                                            key={s.id}
+                                            s={s}
+                                            me={me}
+                                            canManage={canManage}
+                                            canView={canView}
+                                            onView={() => setViewing(s)}
+                                            onEdit={() => setEditing(s)}
+                                            onResetPassword={() => resetPassword(s)}
+                                            onUnlock={() => unlock(s)}
+                                            onDisable={() => disable(s)}
+                                            onReactivate={() => reactivate(s)}
+                                            onReactivateWithReset={() => reactivateWithReset(s)}
+                                        />
+                                    ))}
+                                </ul>
+                            ) : (
                             <div className="overflow-hidden overflow-x-auto rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)] backdrop-blur-md" data-testid="staff-list">
                                 <table className="w-full min-w-[820px] text-left">
                                     <thead>
-                                        <tr className="font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-wide text-[var(--glass-ink-faint)]">
+                                        <tr className="text-xs font-semibold uppercase tracking-wide text-[var(--glass-ink-faint)]">
                                             <th className="py-3 pl-4 pr-3 sm:pl-6">{t('staff.col_staff_member')}</th>
                                             <th className="px-3 py-3">{t('staff.col_system_role')}</th>
                                             <th className="px-3 py-3">{t('staff.col_job_branch')}</th>
@@ -560,6 +591,7 @@ export default function Index({ staff, staffMeta, search: initialSearch, roleGro
                                     </tbody>
                                 </table>
                             </div>
+                            )}
                             <GlassPagination meta={staffMeta} onPageChange={goToPage} />
                         </>
                     )}

@@ -24,7 +24,7 @@ import { useTranslation } from 'react-i18next';
 
 function StatRow({ label, value, tone }) {
     return (
-        <div className="flex items-center justify-between font-['Inter',sans-serif] text-[13px]">
+        <div className="flex items-center justify-between text-[13px]">
             <span className="text-[var(--glass-ink-muted)]">{label}</span>
             <span className="font-semibold tabular-nums" style={{ color: tone ?? 'var(--glass-ink)' }}>{value}</span>
         </div>
@@ -43,7 +43,7 @@ export function LibraryWidget({ data }) {
                 { label: t('dashboard.library_overdue'), value: data.overdue_loans, color: critical },
             ]} />
             {data.unresolved_fines > 0 && (
-                <p className="mt-3 font-['Inter',sans-serif] text-[13px] text-[var(--glass-ink-muted)]">
+                <p className="mt-3 text-[13px] text-[var(--glass-ink-muted)]">
                     {t('dashboard.library_fines', { amount: data.unresolved_fines.toLocaleString() })}
                 </p>
             )}
@@ -64,7 +64,7 @@ export function DisciplineWidget({ data }) {
                 { label: t('dashboard.discipline_review'), value: data.under_review, color: neutral },
                 { label: t('dashboard.discipline_resolved'), value: data.resolved, color: good },
             ]} />
-            <p className="mt-3 font-['Inter',sans-serif] text-[12px] text-[var(--glass-ink-faint)]">{t('dashboard.discipline_period')}</p>
+            <p className="mt-3 text-[12px] text-[var(--glass-ink-faint)]">{t('dashboard.discipline_period')}</p>
         </ModuleWidget>
     );
 }
@@ -74,11 +74,11 @@ export function AccountingWidget({ data }) {
 
     return (
         <ModuleWidget title={t('dashboard.module_accounting')} icon={CalculatorIcon} href={route('accounting.overview')} hrefLabel={t('dashboard.view_link')}>
-            <p className="font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)]">
+            <p className="text-sm text-[var(--glass-ink-body)]">
                 {data.current_period ? t('dashboard.accounting_period', { name: data.current_period }) : t('dashboard.accounting_no_period')}
             </p>
             {data.draft_entries > 0 && (
-                <p className="mt-1.5 font-['Inter',sans-serif] text-[13px] text-[var(--glass-ink-muted)]">
+                <p className="mt-1.5 text-[13px] text-[var(--glass-ink-muted)]">
                     {t('dashboard.accounting_draft_entries', { count: data.draft_entries })}
                 </p>
             )}
@@ -92,8 +92,8 @@ export function SecurityWidget({ data }) {
 
     return (
         <ModuleWidget title={t('dashboard.module_security')} icon={ShieldCheckIcon} href={route('security-log.index')} hrefLabel={t('dashboard.view_link')}>
-            <p className="font-['Inter',sans-serif] text-sm text-[var(--glass-ink-body)]">{t('dashboard.security_total', { count: data.total_7d })}</p>
-            <p className="mt-1.5 font-['Inter',sans-serif] text-[13px] font-semibold" style={{ color: concerning ? 'var(--glass-status-critical)' : 'var(--glass-status-good)' }}>
+            <p className="text-sm text-[var(--glass-ink-body)]">{t('dashboard.security_total', { count: data.total_7d })}</p>
+            <p className="mt-1.5 text-[13px] font-semibold" style={{ color: concerning ? 'var(--glass-status-critical)' : 'var(--glass-status-good)' }}>
                 {concerning ? t('dashboard.security_concerning', { count: data.concerning_7d }) : t('dashboard.security_clear')}
             </p>
         </ModuleWidget>
@@ -150,7 +150,7 @@ export function ProcurementWidget({ data }) {
     return (
         <ModuleWidget title={t('dashboard.module_procurement')} icon={TruckIcon} href={route('purchase-requests.index')} hrefLabel={t('dashboard.view_link')}>
             {nothingPending ? (
-                <p className="font-['Inter',sans-serif] text-sm text-[var(--glass-ink-muted)]">{t('dashboard.procurement_none')}</p>
+                <p className="text-sm text-[var(--glass-ink-muted)]">{t('dashboard.procurement_none')}</p>
             ) : (
                 <div className="space-y-1.5">
                     {data.pending_approvals > 0 && <StatRow label={t('dashboard.procurement_pending_approvals')} value={data.pending_approvals} />}
@@ -166,7 +166,7 @@ export function MedicalWidget({ data }) {
 
     return (
         <ModuleWidget title={t('dashboard.medical_on_file')} icon={HeartIcon} href={route('medical-records.index')} hrefLabel={t('dashboard.view_link')}>
-            <p className="font-['Inter',sans-serif] text-2xl font-bold tabular-nums text-[var(--glass-ink)]">
+            <p className="text-2xl font-bold tabular-nums text-[var(--glass-ink)]">
                 {t('dashboard.medical_on_file_value', { onFile: data.on_file, total: data.total_enrolled })}
             </p>
         </ModuleWidget>
@@ -182,12 +182,12 @@ export function DemographicsWidget({ data }) {
     return (
         <ModuleWidget title={t('dashboard.student_statistics')} icon={AcademicCapIcon} href={route('students.index')} hrefLabel={t('dashboard.view_link')}>
             <StatRow label={t('dashboard.total_students')} value={data.total} />
-            <p className="mt-3 font-['Inter',sans-serif] text-[12px] font-semibold uppercase tracking-wide text-[var(--glass-ink-faint)]">{t('dashboard.students_by_gender')}</p>
+            <p className="mt-3 text-[12px] font-semibold uppercase tracking-wide text-[var(--glass-ink-faint)]">{t('dashboard.students_by_gender')}</p>
             <div className="mt-2 flex h-2 w-full overflow-hidden rounded-full bg-[var(--glass-ink-tint)]">
                 <div className="h-full bg-[var(--glass-ink)]" style={{ width: `${(male / total) * 100}%` }} />
                 <div className="h-full bg-[var(--glass-brass)]" style={{ width: `${(female / total) * 100}%` }} />
             </div>
-            <div className="mt-2 flex gap-4 font-['Inter',sans-serif] text-[13px] text-[var(--glass-ink-muted)]">
+            <div className="mt-2 flex gap-4 text-[13px] text-[var(--glass-ink-muted)]">
                 <span><span className="font-semibold text-[var(--glass-ink)]">{male}</span> {t('dashboard.gender_male')}</span>
                 <span><span className="font-semibold text-[var(--glass-ink)]">{female}</span> {t('dashboard.gender_female')}</span>
             </div>
@@ -213,7 +213,7 @@ export function AuditCategoryWidget({ items }) {
             <ul className="space-y-2">
                 {top.map((item, i) => (
                     <li key={i}>
-                        <div className="flex items-center justify-between font-['Inter',sans-serif] text-[13px] text-[var(--glass-ink-body)]">
+                        <div className="flex items-center justify-between text-[13px] text-[var(--glass-ink-body)]">
                             <span className="capitalize">{noun(item.category)}</span>
                             <span className="font-semibold tabular-nums text-[var(--glass-ink)]">{item.count}</span>
                         </div>

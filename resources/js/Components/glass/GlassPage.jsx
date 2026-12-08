@@ -28,8 +28,8 @@ export function GlassPage({ title, description, back, actions, width = 'default'
                         {back && <div className="mb-1">{back}</div>}
                         <div className="flex flex-wrap items-start justify-between gap-4">
                             <div className="min-w-0">
-                                <h1 className="font-['Playfair_Display',serif] text-2xl font-bold tracking-tight text-[var(--glass-ink)]">{title}</h1>
-                                {description && <p className="mt-1 max-w-2xl font-['Inter',sans-serif] text-base text-[var(--glass-ink-muted)]">{description}</p>}
+                                <h1 className="font-display text-2xl font-bold tracking-tight text-[var(--glass-ink)]">{title}</h1>
+                                {description && <p className="mt-1 max-w-2xl text-base text-[var(--glass-ink-muted)]">{description}</p>}
                             </div>
                             {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
                         </div>

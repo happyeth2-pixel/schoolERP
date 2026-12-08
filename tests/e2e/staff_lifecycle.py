@@ -151,7 +151,7 @@ with sync_playwright() as p:
     check("list: no password of any kind is on the card", TYPED_PW not in ctext and OWN_PW not in ctext and "password" not in ctext.replace("Reset password", "").replace("Must choose a new password", "").lower())
     own = op.locator("[data-testid=staff-row]")
     op.get_by_placeholder(re.compile("Search name, phone")).fill("owner@demo.test")
-    check("the signed-in person's own card has no Disable button", until(lambda: op.locator("[data-testid=staff-row]").count() >= 1) and op.get_by_role("button", name="Disable account").count() == 0)
+    check("the signed-in person's own card has no Disable button", until(lambda: op.locator("[data-testid=staff-row]").count() == 1 and "owner@demo.test" in op.locator("[data-testid=staff-row]").inner_text()) and op.get_by_role("button", name="Disable account").count() == 0)
     op.get_by_placeholder(re.compile("Search name, phone")).fill("966 11 22")
     card = op.locator("[data-testid=staff-row]").filter(has_text=NAME)
     card.get_by_role("button", name="Disable account").click()
@@ -195,8 +195,9 @@ with sync_playwright() as p:
     op.wait_for_selector("[data-testid=edit-staff]", state="detached")
     card = op.locator("[data-testid=staff-row]").filter(has_text="Life Cycle Two")
     card.get_by_role("button", name="Reset password").click(); op.get_by_role("dialog").get_by_role("button", name="Reset password for Life Cycle Two").click()
-    op.wait_for_selector("[data-testid=reset-result] [data-testid=cred-password]")
-    rt = op.locator("[data-testid=reset-result]").inner_text()
+    # the new password is shown in a dialog (CredentialsModal), which renders in a portal, not inside reset-result
+    op.wait_for_selector("[role=dialog] [data-testid=cred-password]")
+    rt = op.locator("[role=dialog]").filter(has=op.locator("[data-testid=cred-password]")).inner_text()
     check("reset: a new temporary password is shown with the login and the warning, once", "New temporary password for Life Cycle Two" in rt and "0966 11 22 44" in rt and "Give the temporary password to the staff member securely" in rt and op.get_by_role("button", name="Print account details").count() >= 1)
     check("reset: the person must choose a new password again", q("select must_change_password from users where id=?", uid)[0][0] == 1)
 

@@ -41,6 +41,8 @@ class HandleInertiaRequests extends Middleware
             // keeps the frontend's i18next language and the backend's validation/notification
             // language from ever disagreeing.
             'locale' => app()->getLocale(),
+            // minutes of no taps/typing before the browser signs the person out (config/session.php)
+            'idleLogoutMinutes' => $user ? config('session.idle_logout_minutes') : null,
             // Kept current on every Inertia visit (unlike the one-time inline script in
             // app.blade.php, which only reflects whoever was signed in at the last FULL page
             // load -- Inertia's own SPA-style navigation after login never re-renders that). See

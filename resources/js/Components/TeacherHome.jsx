@@ -14,6 +14,7 @@ import {
     StarIcon,
     UserGroupIcon,
 } from '@heroicons/react/24/outline';
+import { greetingKey } from '@/greeting';
 import { usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 
@@ -27,7 +28,9 @@ const ATTENDANCE_LABEL_KEY = { none: 'attendance.home_take', partial: 'attendanc
 
 export default function TeacherHome({ stats }) {
     const { t } = useTranslation();
-    const { auth } = usePage().props;
+    const { auth, today } = usePage().props;
+    // the teacher's own page heading: a plain greeting by name, on the school's clock (see greeting.js)
+    const greeting = <h1 className="font-display text-2xl font-bold text-brand-700 dark:text-stone-100 sm:text-3xl" data-testid="greeting">{t(greetingKey(today?.hour ?? 12), { name: auth.user.name })}</h1>;
     const has = (p) => (auth.permissions ?? []).includes(p);
     const homerooms = stats.homerooms ?? [];
     // teaching_assignments includes a teacher's OWN homerooms too (it's every subject they teach
@@ -39,6 +42,7 @@ export default function TeacherHome({ stats }) {
     if (homerooms.length === 0 && subjectClasses.length === 0) {
         return (
             <div className="space-y-6" data-testid="teacher-home">
+                {greeting}
                 <Card data-testid="no-homeroom"><EmptyState icon={UserGroupIcon} title={t('attendance.no_class_title')}>{t('attendance.no_class_body')}</EmptyState></Card>
             </div>
         );
@@ -46,6 +50,7 @@ export default function TeacherHome({ stats }) {
 
     return (
         <div className="space-y-6" data-testid="teacher-home">
+                {greeting}
             <ul className="flex flex-wrap gap-3" data-testid="class-roster">
                 {homerooms.map((h) => (
                     <li key={`h-${h.id}`} data-testid="roster-homeroom" className="flex items-center gap-2 rounded-xl border-2 border-stone-300 bg-white px-4 py-2.5 dark:border-stone-600 dark:bg-stone-800">
@@ -70,11 +75,10 @@ export default function TeacherHome({ stats }) {
                         icon={ClipboardDocumentCheckIcon}
                         title={`${t(ATTENDANCE_LABEL_KEY[h.attendance_status])} — ${h.label}`}
                         href={route('attendance.show', h.id)}
-                        tint="bg-sky-700 text-white"
                     />
                 ))}
                 {has('mark-attendance') && (
-                    <ActionTile icon={ClockIcon} title={t('nav.period_attendance')} href={route('period-attendance.index')} tint="bg-cyan-700 text-white" />
+                    <ActionTile icon={ClockIcon} title={t('nav.period_attendance')} href={route('period-attendance.index')} />
                 )}
                 {homerooms.map((h) => (
                     <ActionTile
@@ -82,27 +86,26 @@ export default function TeacherHome({ stats }) {
                         icon={AcademicCapIcon}
                         title={`${t('nav.class_ranking', 'Class Ranking')} — ${h.label}`}
                         href={route('sections.ranking', h.id)}
-                        tint="bg-emerald-800 text-white"
                     />
                 ))}
                 {has('enter-marks') && (
-                    <ActionTile icon={PencilIcon} title={t('nav.enter_marks')} href={route('marks.index')} tint="bg-violet-700 text-white" />
+                    <ActionTile icon={PencilIcon} title={t('nav.enter_marks')} href={route('marks.index')} />
                 )}
-                <ActionTile icon={BookOpenIcon} title={t('nav.assignments')} href={route('assignments.index')} tint="bg-teal-700 text-white" />
-                <ActionTile icon={CalendarDaysIcon} title={t('nav.my_timetable')} href={route('timetable.mine')} tint="bg-indigo-700 text-white" />
-                <ActionTile icon={AcademicCapIcon} title={t('nav.my_after_school')} href={route('optional-services.mine')} tint="bg-fuchsia-700 text-white" />
+                <ActionTile icon={BookOpenIcon} title={t('nav.assignments')} href={route('assignments.index')} />
+                <ActionTile icon={CalendarDaysIcon} title={t('nav.my_timetable')} href={route('timetable.mine')} />
+                <ActionTile icon={AcademicCapIcon} title={t('nav.my_after_school')} href={route('optional-services.mine')} />
                 {has('parent-messages') && (
-                    <ActionTile icon={BellIcon} title={t('nav.messages')} href={route('messages.index')} tint="bg-amber-700 text-white" />
+                    <ActionTile icon={BellIcon} title={t('nav.messages')} href={route('messages.index')} />
                 )}
-                <ActionTile icon={MegaphoneIcon} title={t('nav.announcements')} href={route('announcements.index')} tint="bg-orange-700 text-white" />
-                <ActionTile icon={CalendarIcon} title={t('nav.calendar')} href={route('calendar.index')} tint="bg-rose-700 text-white" />
+                <ActionTile icon={MegaphoneIcon} title={t('nav.announcements')} href={route('announcements.index')} />
+                <ActionTile icon={CalendarIcon} title={t('nav.calendar')} href={route('calendar.index')} />
                 {(has('leave-request') || has('leave-approve')) && (
-                    <ActionTile icon={CalendarDaysIcon} title={t('nav.my_leave')} href={route('leave-requests.mine')} tint="bg-pink-700 text-white" />
+                    <ActionTile icon={CalendarDaysIcon} title={t('nav.my_leave')} href={route('leave-requests.mine')} />
                 )}
-                <ActionTile icon={StarIcon} title={t('nav.my_performance')} href={route('performance-reviews.mine')} tint="bg-emerald-700 text-white" />
-                <ActionTile icon={BanknotesIcon} title={t('nav.my_payslips')} href={route('payslips.mine')} tint="bg-lime-700 text-white" />
-                <ActionTile icon={BookOpenIcon} title={t('nav.my_library_loans')} href={route('library.mine')} tint="bg-stone-600 text-white" />
-                <ActionTile icon={QuestionMarkCircleIcon} title={t('nav.help')} href={route('help.index')} tint="bg-stone-500 text-white" />
+                <ActionTile icon={StarIcon} title={t('nav.my_performance')} href={route('performance-reviews.mine')} />
+                <ActionTile icon={BanknotesIcon} title={t('nav.my_payslips')} href={route('payslips.mine')} />
+                <ActionTile icon={BookOpenIcon} title={t('nav.my_library_loans')} href={route('library.mine')} />
+                <ActionTile icon={QuestionMarkCircleIcon} title={t('nav.help')} href={route('help.index')} />
             </div>
 
             {subjectClasses.length > 0 && (

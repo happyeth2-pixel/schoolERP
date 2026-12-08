@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 
 // Small pieces the parent's pages share, so a parent who has learned one screen has learned them all.
 
-const AVATARS = ['bg-brand-600', 'bg-sky-700', 'bg-emerald-700', 'bg-amber-700', 'bg-rose-700'];
+const AVATARS = ['bg-brand-700', 'bg-gold-600', 'bg-brand-500', 'bg-stone-600', 'bg-gold-700'];
 
 export function Avatar({ name, index = 0, size = 'h-12 w-12 text-xl' }) {
     return (

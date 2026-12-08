@@ -41,7 +41,7 @@ def session(browser, email, mobile=False):
     page.get_by_role("button", name=re.compile("log in|ግባ|seeni|እቶ", re.I)).click()
     page.wait_for_url(lambda u: "/login" not in u, timeout=20000)
     page.goto(f"{BASE}/dashboard")
-    page.wait_for_selector("[data-testid=home-tasks], [data-testid=parent-home]", timeout=20000)
+    page.wait_for_selector("[data-testid=home-tasks], [data-testid=parent-home], [data-testid=teacher-home]", timeout=20000)
     return ctx, page
 
 
@@ -90,6 +90,12 @@ with sync_playwright() as p:
             phrefs = page.locator("[data-testid=parent-home] a").evaluate_all("els => els.map(e => e.getAttribute('href'))")
             pbad = [(h, status_of(ctx, h)) for h in dict.fromkeys(phrefs) if h and not h.startswith("#") and status_of(ctx, h) != 200]
             check(f"parent: every link on the home page ({len(set(phrefs))}) opens", not pbad, str(pbad))
+        elif who == "teacher":
+            # the teacher's home is its own page too (take attendance first, then one big button per job)
+            check("teacher: home is the teacher's own page, not the generic task tiles", page.locator("[data-testid=teacher-home]").count() == 1 and page.locator("#home-question").count() == 0)
+            threfs = page.locator("[data-testid=teacher-home] a").evaluate_all("els => els.map(e => e.getAttribute('href'))")
+            tbad = [(h, status_of(ctx, h)) for h in dict.fromkeys(threfs) if h and not h.startswith("#") and status_of(ctx, h) != 200]
+            check(f"teacher: every link on the home page ({len(set(threfs))}) opens", not tbad, str(tbad))
         else:
             heading = page.locator("#home-question").inner_text()
             if who == "registrar":
@@ -127,12 +133,12 @@ with sync_playwright() as p:
             check(f"{who}: nothing extra to disclose (no 'More' block)", True)
 
         # menu: every visible link works; a long menu folds but loses nothing
-        toggles = page.locator("aside nav button[aria-expanded]")
+        toggles = page.locator("aside nav button[aria-expanded]:visible")
         if toggles.count():
             for i in range(toggles.count()):
                 if toggles.nth(i).get_attribute("aria-expanded") == "false":
                     toggles.nth(i).click()
-        links = page.locator("aside nav a").evaluate_all("els => els.map(e => [e.getAttribute('href'), e.innerText.trim()])")
+        links = page.locator("aside nav a:visible").evaluate_all("els => els.map(e => [e.getAttribute('href'), e.innerText.trim()])")
         lbad = [(h, status_of(ctx, h)) for h, _ in links if status_of(ctx, h) != 200]
         check(f"{who}: every menu link ({len(links)}) opens", not lbad, str(lbad))
         labels = " | ".join(t for _, t in links)
@@ -142,8 +148,8 @@ with sync_playwright() as p:
             st = status_of(ctx, url)
             check(f"{who}: {url} is still refused", st in (403, 404), str(st))
 
-        body = page.inner_text("body")
-        money_words = ("Fee Collection Rate", "School Fees (Current Year)", "Payment Proofs Pending")
+        body = page.inner_text("body").lower()  # the overview's card labels are shown in capitals
+        money_words = ("fee collection rate", "net cashflow (30d)", "tuition revenue vs. operating expenses")
         if who == "registrar":  # holds no finance permission: the home page must not show money at all
             check("registrar: home shows no fee or payment figures (permission-gated on the server)", not any(w in body for w in money_words), str([w for w in money_words if w in body]))
         if who in ("owner", "principal"):
@@ -156,7 +162,7 @@ with sync_playwright() as p:
 
     # ---------------------------------------------------------------- progressive disclosure of a long menu (owner)
     ctx, page = session(browser, "owner@demo.test")
-    toggles = page.locator("aside nav button[aria-expanded]")
+    toggles = page.locator("aside nav button[aria-expanded]:visible")
     states = toggles.evaluate_all("els => els.map(e => e.getAttribute('aria-expanded'))")
     check("owner: a long menu folds some sections (not all open)", "false" in states and "true" in states, str(states))
     check("owner: section headers are >= 44px targets", min(toggles.evaluate_all("els => els.map(e => e.offsetHeight)")) >= 44)
@@ -164,19 +170,20 @@ with sync_playwright() as p:
     toggles.nth(closed[0]).click()
     check("owner: one tap opens a folded section", toggles.nth(closed[0]).get_attribute("aria-expanded") == "true")
     page.reload(); page.wait_for_selector("aside nav")
-    check("owner: the choice is remembered after reload", page.locator("aside nav button[aria-expanded]").nth(closed[0]).get_attribute("aria-expanded") == "true")
+    check("owner: the choice is remembered after reload", page.locator("aside nav button[aria-expanded]:visible").nth(closed[0]).get_attribute("aria-expanded") == "true")
     # opening a page inside a folded section opens that section by itself
     page.evaluate("localStorage.setItem('nav-open-sections', JSON.stringify({attendance:false, communication:false, people:false, results:false}))")
     page.goto(f"{BASE}/students"); page.wait_for_selector("aside nav")
-    people = page.locator("aside nav button:has-text('People')")
+    people = page.locator("aside nav button:visible:has-text('People')")
     check("owner: the section holding the current page opens itself", people.get_attribute("aria-expanded") == "true")
     ctx.close()
     ctx, page = session(browser, "teacher@demo.test")
     # The teacher menu has grown past the folding threshold over the course of this initiative (Period
     # Attendance, My Timetable, My Library Loans all added their own self-service items) -- it now folds
     # too, the same mechanism already proven for the owner above, not a "stays short forever" guarantee.
-    t_toggles = page.locator("aside nav button[aria-expanded]")
-    check("teacher: the now-longer menu folds just like the owner's", t_toggles.count() > 0)
+    # A teacher, like a parent, gets no sidebar at all (AuthenticatedLayout's noSidebar): every job is a
+    # big button on their home page instead, so there is no long menu to fold.
+    check("teacher: no sidebar menu, everything is a button on the home page", page.locator("aside nav").count() == 0 and page.locator("[data-testid=teacher-home] a").count() >= 5)
     ctx.close()
 
     # ---------------------------------------------------------------- phone layout + languages
@@ -195,8 +202,8 @@ with sync_playwright() as p:
                 body = page.inner_text("body")
                 raw = re.findall(r"\b(?:home|menu|nav|section|dashboard|ui|wizard|parent)\.[a-z_.]+\b", body)
                 who = email.split("@")[0]
-                q = page.locator("[data-testid=parent-home] h1").inner_text() if who == "parent" else page.locator("#home-question").inner_text()
-                check(f"{who}/{loc}: home is translated (heading not English), no raw keys", q != "What do you want to do today?" and not q.startswith("Hello") and not raw, f"{q!r} {raw[:4]}")
+                q = page.locator(f"[data-testid={who}-home] h1").first.inner_text()
+                check(f"{who}/{loc}: home is translated (heading not English), no raw keys", q != "What do you want to do today?" and not q.startswith(("Hello", "Good morning", "Good afternoon", "Good evening")) and not raw, f"{q!r} {raw[:4]}")
                 check(f"{who}/{loc}: no overflow on a phone", page.evaluate("document.documentElement.scrollWidth - window.innerWidth") <= 0)
                 if who == "parent" and loc == "am":
                     page.screenshot(path=f"{SHOTS}/home_parent_am.png", full_page=True)

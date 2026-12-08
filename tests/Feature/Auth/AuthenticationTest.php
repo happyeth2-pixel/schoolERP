@@ -60,6 +60,27 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect('/');
     }
 
+    /** Signed out by the browser's inactivity timer: straight back to the sign-in form, told why. */
+    public function test_idle_logout_signs_out_and_explains_why_on_the_sign_in_page(): void
+    {
+        config(['session.idle_logout_minutes' => 15]);
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/logout', ['idle' => 1]);
+
+        $this->assertGuest();
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('status', __('auth.idle_signed_out', ['minutes' => 15]));
+    }
+
+    public function test_the_idle_limit_is_shared_with_the_browser_only_when_signed_in(): void
+    {
+        config(['session.idle_logout_minutes' => 15]);
+
+        $this->get('/login')->assertInertia(fn ($page) => $page->where('idleLogoutMinutes', null));
+        $this->actingAs(User::factory()->create())->get('/profile')->assertInertia(fn ($page) => $page->where('idleLogoutMinutes', 15));
+    }
+
     /** The Android app never shows the public marketing homepage (see AuthenticatedSessionController's
      *  own docblock) -- logging out from inside it lands on its own "Staff Login / Parent Login" door
      *  instead, detected purely from the User-Agent string capacitor.config.json appends. */

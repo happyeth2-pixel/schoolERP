@@ -1,7 +1,7 @@
 import { UserCircleIcon } from '@heroicons/react/24/outline';
 import { useState } from 'react';
 
-const COLORS = ['bg-brand-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-sky-500', 'bg-violet-500', 'bg-teal-500'];
+const COLORS = ['bg-brand-700', 'bg-gold-600', 'bg-brand-500', 'bg-stone-600', 'bg-gold-700', 'bg-brand-600'];
 
 /** A short, stable pick from the name itself, so the same person always gets the same color. */
 function colorFor(name) {

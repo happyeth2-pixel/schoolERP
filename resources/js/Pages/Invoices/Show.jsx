@@ -57,7 +57,7 @@ export default function Show({ invoice, canManage, canRecord, paymentAccounts, l
         <AuthenticatedLayout
             header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">Invoice {invoice.invoice_number}</h2>}
         >
-            <Head title={`Invoice ${invoice.invoice_number}`} />
+            <Head title={t('inv.head', { number: invoice.invoice_number })} />
 
             <div className="py-8">
                 <div className="mx-auto max-w-2xl space-y-6 px-4 sm:px-6 lg:px-8">
@@ -77,7 +77,7 @@ export default function Show({ invoice, canManage, canRecord, paymentAccounts, l
                                     </tr>
                                 ))}
                                 <tr className="border-t border-stone-100 dark:border-stone-700">
-                                    <td className="py-1 text-sm text-stone-500">Subtotal</td>
+                                    <td className="py-1 text-sm text-stone-500">{t('inv.subtotal')}</td>
                                     <td className="py-1 text-right text-sm text-stone-500">{money(invoice.subtotal)}</td>
                                 </tr>
                                 {invoice.discount_amount > 0 && (
@@ -87,12 +87,12 @@ export default function Show({ invoice, canManage, canRecord, paymentAccounts, l
                                     </tr>
                                 )}
                                 <tr className="font-medium">
-                                    <td className="py-1 text-sm text-stone-900 dark:text-stone-100">Total billed</td>
+                                    <td className="py-1 text-sm text-stone-900 dark:text-stone-100">{t('inv.total_billed')}</td>
                                     <td className="py-1 text-right text-sm text-stone-900 dark:text-stone-100">{money(invoice.total)}</td>
                                 </tr>
                                 {invoice.refunded > 0 && (
                                     <tr>
-                                        <td className="py-1 text-sm text-stone-500">Refunded / reversed</td>
+                                        <td className="py-1 text-sm text-stone-500">{t('inv.refunded')}</td>
                                         <td className="py-1 text-right text-sm text-stone-500">{money(invoice.refunded)}</td>
                                     </tr>
                                 )}
@@ -103,7 +103,7 @@ export default function Show({ invoice, canManage, canRecord, paymentAccounts, l
                                     </tr>
                                 )}
                                 <tr>
-                                    <td className="py-1 text-sm text-stone-500">Still owed</td>
+                                    <td className="py-1 text-sm text-stone-500">{t('inv.still_owed')}</td>
                                     <td className="py-1 text-right text-sm text-stone-500">{money(invoice.balance)}</td>
                                 </tr>
                             </tbody>
@@ -111,7 +111,7 @@ export default function Show({ invoice, canManage, canRecord, paymentAccounts, l
                         </div>
 
                         <div className="mt-4">
-                            <SplitMeter bare label="Payment Progress" paid={invoice.paid} total={invoice.total} />
+                            <SplitMeter bare label={t('inv.progress')} paid={invoice.paid} total={invoice.total} />
                         </div>
 
                         {canManage && (
@@ -131,7 +131,7 @@ export default function Show({ invoice, canManage, canRecord, paymentAccounts, l
 
                     <Card3D glow="green" className="p-6">
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-                            <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-400">Payments</h3>
+                            <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-400">{t('inv.payments')}</h3>
                             {canRecord && <Button as={Link} href={route('payments.record.create', invoice.id)} data-testid="record-payment">{t('rec.record_button')}</Button>}
                         </div>
                         <div className="space-y-2">
@@ -145,8 +145,8 @@ export default function Show({ invoice, canManage, canRecord, paymentAccounts, l
                                     </div>
                                     <div className="flex items-center gap-3">
                                         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${PAYMENT_STATUS_STYLE[p.status]}`}>{p.status}</span>
-                                        {p.has_proof && <a href={route('payments.proof', p.id)} target="_blank" className="text-brand-600 hover:underline dark:text-brand-400">Proof</a>}
-                                        {p.status === 'verified' && <a href={route('payments.receipt', p.id)} className="text-brand-600 hover:underline dark:text-brand-400">Receipt</a>}
+                                        {p.has_proof && <a href={route('payments.proof', p.id)} target="_blank" className="text-brand-600 hover:underline dark:text-brand-400">{t('inv.proof')}</a>}
+                                        {p.status === 'verified' && <a href={route('payments.receipt', p.id)} className="text-brand-600 hover:underline dark:text-brand-400">{t('inv.receipt')}</a>}
                                         {canRefund && p.refundable > 0 && (
                                             <Link href={route('payments.review', p.id)} className="text-amber-700 hover:underline dark:text-amber-400">
                                                 {t('adj.refund_link')}
@@ -164,7 +164,7 @@ export default function Show({ invoice, canManage, canRecord, paymentAccounts, l
                                     )}
                                 </div>
                             ))}
-                            {invoice.payments.length === 0 && <p className="text-sm text-stone-400">No payments submitted yet.</p>}
+                            {invoice.payments.length === 0 && <p className="text-sm text-stone-400">{t('inv.no_payments')}</p>}
                         </div>
                     </Card3D>
                 </div>

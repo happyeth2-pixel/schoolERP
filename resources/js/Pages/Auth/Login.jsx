@@ -63,7 +63,7 @@ function FloatingLanguagePill() {
                     type="button"
                     onClick={() => choose(code)}
                     aria-pressed={current === code}
-                    className={`min-h-[36px] rounded-full px-3 font-['Inter',sans-serif] text-xs font-semibold transition-colors ${
+                    className={`min-h-[36px] rounded-full px-3 text-xs font-semibold transition-colors ${
                         current === code ? 'bg-[#143628] text-white' : 'text-[#2A3330] hover:bg-[#143628]/8'
                     }`}
                 >
@@ -130,8 +130,8 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                         <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#B08D57] bg-white p-1 shadow-sm">
                             <img src="/images/brand/paradise-logo.jpg" alt="School of Paradise Hills crest" className="h-full w-full rounded-full object-cover" />
                         </span>
-                        <h1 className="mt-5 font-['Playfair_Display',serif] text-2xl font-bold text-[#143628]">{t('signin.title')}</h1>
-                        <p className="mt-1.5 flex items-center gap-1.5 font-['Inter',sans-serif] text-xs font-semibold uppercase tracking-[0.12em] text-[#8A6A3E]" data-testid="login-audience-badge">
+                        <h1 className="mt-5 font-display text-2xl font-bold text-[#143628]">{t('signin.title')}</h1>
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#8A6A3E]" data-testid="login-audience-badge">
                             <Icon className="h-4 w-4" aria-hidden="true" />
                             {audience === 'parent' ? t('signin.parent_door', 'Parent Login') : t('signin.staff_door', 'Staff Login')}
                         </p>
@@ -142,8 +142,8 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                     <form onSubmit={submit} className="mt-7 space-y-5" data-testid="login-form">
                         <div>
                             <div className="mb-1.5 flex items-end justify-between gap-2">
-                                <label htmlFor="phone" className="font-['Inter',sans-serif] text-sm font-semibold text-[#143628]">{t('signin.phone')}</label>
-                                <span className="font-['Inter',sans-serif] text-xs tabular-nums text-[#8C9690]">0911 22 33 44</span>
+                                <label htmlFor="phone" className="text-sm font-semibold text-[#143628]">{t('signin.phone')}</label>
+                                <span className="text-xs tabular-nums text-[#8C9690]">0911 22 33 44</span>
                             </div>
                             <div className="relative">
                                 <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2">
@@ -158,15 +158,15 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                                     autoComplete="username"
                                     autoFocus
                                     onChange={(e) => { clearErrors('phone'); setData('phone', e.target.value); }}
-                                    className="w-full rounded-xl border border-[rgba(255,255,255,0.9)] bg-white/80 py-3 pl-12 pr-4 font-['Inter',sans-serif] text-base tabular-nums text-[#143628] placeholder:text-[#8C9690] focus:border-[#B08D57] focus:outline-none focus:ring-1 focus:ring-[#B08D57]"
+                                    className="w-full rounded-xl border border-[rgba(255,255,255,0.9)] bg-white/80 py-3 pl-12 pr-4 text-base tabular-nums text-[#143628] placeholder:text-[#8C9690] focus:border-[#B08D57] focus:outline-none focus:ring-1 focus:ring-[#B08D57]"
                                     aria-invalid={errors.phone ? true : undefined}
                                 />
                             </div>
-                            {errors.phone && <p className="mt-1.5 font-['Inter',sans-serif] text-sm font-medium text-red-700">{errors.phone}</p>}
+                            {errors.phone && <p className="mt-1.5 text-sm font-medium text-red-700">{errors.phone}</p>}
                         </div>
 
                         <div>
-                            <label htmlFor="password" className="mb-1.5 block font-['Inter',sans-serif] text-sm font-semibold text-[#143628]">{t('auth.password')}</label>
+                            <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-[#143628]">{t('auth.password')}</label>
                             <div className="relative">
                                 <input
                                     id="password"
@@ -177,7 +177,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                                     autoCorrect="off"
                                     spellCheck={false}
                                     onChange={(e) => { clearErrors('password'); setData('password', e.target.value); }}
-                                    className="w-full rounded-xl border border-[rgba(255,255,255,0.9)] bg-white/80 py-3 pl-4 pr-12 font-['Inter',sans-serif] text-base text-[#143628] focus:border-[#B08D57] focus:outline-none focus:ring-1 focus:ring-[#B08D57]"
+                                    className="w-full rounded-xl border border-[rgba(255,255,255,0.9)] bg-white/80 py-3 pl-4 pr-12 text-base text-[#143628] focus:border-[#B08D57] focus:outline-none focus:ring-1 focus:ring-[#B08D57]"
                                     aria-invalid={errors.password ? true : undefined}
                                 />
                                 <button
@@ -191,7 +191,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                                     {shown ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
                                 </button>
                             </div>
-                            {errors.password && <p className="mt-1.5 font-['Inter',sans-serif] text-sm font-medium text-red-700">{errors.password}</p>}
+                            {errors.password && <p className="mt-1.5 text-sm font-medium text-red-700">{errors.password}</p>}
                         </div>
 
                         <div className="flex items-center justify-between gap-3">
@@ -202,7 +202,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                                     onChange={(e) => setData('remember', e.target.checked)}
                                     className="h-5 w-5 rounded border-[#B08D57]/50 text-[#143628] focus:ring-[#143628]"
                                 />
-                                <span className="font-['Inter',sans-serif] text-sm text-[#2A3330]">{t('auth.remember_me')}</span>
+                                <span className="text-sm text-[#2A3330]">{t('auth.remember_me')}</span>
                             </label>
 
                             <div className="relative">
@@ -210,14 +210,14 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                                     type="button"
                                     onClick={() => setForgotOpen((o) => !o)}
                                     aria-expanded={forgotOpen}
-                                    className="font-['Inter',sans-serif] text-sm font-medium text-[#8A6A3E] hover:underline"
+                                    className="text-sm font-medium text-[#8A6A3E] hover:underline"
                                 >
                                     {t('signin.forgot_trigger', 'Forgot password?')}
                                 </button>
                                 {forgotOpen && (
                                     <div
                                         role="status"
-                                        className="absolute right-0 top-full z-10 mt-2 w-60 rounded-xl border border-[rgba(255,255,255,0.9)] bg-white/95 p-3 text-left font-['Inter',sans-serif] text-xs text-[#2A3330] shadow-[0_12px_32px_-12px_rgba(20,54,40,0.3)] backdrop-blur-md"
+                                        className="absolute right-0 top-full z-10 mt-2 w-60 rounded-xl border border-[rgba(255,255,255,0.9)] bg-white/95 p-3 text-left text-xs text-[#2A3330] shadow-[0_12px_32px_-12px_rgba(20,54,40,0.3)] backdrop-blur-md"
                                     >
                                         {t('signin.forgot_popover', 'Ask the school office. They will give you a new one.')}
                                     </div>
@@ -228,14 +228,14 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                         <button
                             type="submit"
                             disabled={processing}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#B08D57]/60 bg-[#143628] py-3.5 font-['Inter',sans-serif] text-base font-semibold text-white shadow-[0_10px_24px_-10px_rgba(20,54,40,0.5)] transition-transform hover:-translate-y-0.5 hover:bg-[#0E2A20] disabled:opacity-60 disabled:hover:translate-y-0"
+                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#B08D57]/60 bg-[#143628] py-3.5 text-base font-semibold text-white shadow-[0_10px_24px_-10px_rgba(20,54,40,0.5)] transition-transform hover:-translate-y-0.5 hover:bg-[#0E2A20] disabled:opacity-60 disabled:hover:translate-y-0"
                         >
                             {t('signin.submit_button', 'Sign In to Portal')} →
                         </button>
                     </form>
 
                     <div className="mt-6 border-t border-[rgba(20,54,40,0.08)] pt-4">
-                        <p className="flex items-center justify-center gap-1.5 text-center font-['Inter',sans-serif] text-xs text-[#8C9690]">
+                        <p className="flex items-center justify-center gap-1.5 text-center text-xs text-[#8C9690]">
                             <ShieldCheckIcon className="h-4 w-4 shrink-0 text-[#B08D57]" aria-hidden="true" />
                             {t('signin.password_reminder')}
                         </p>
@@ -273,6 +273,8 @@ export default function Login({ status, audience }) {
         e.preventDefault();
 
         post(route('login'), {
+            // the sign-in page is replaced by Home in the history, so Back from Home never lands on it
+            replace: true,
             onFinish: () => reset('password'),
         });
     };

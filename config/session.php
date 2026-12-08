@@ -37,6 +37,13 @@ return [
     'expire_on_close' => env('SESSION_EXPIRE_ON_CLOSE', false),
 
     /*
+    | Sign a person out after this many minutes with nobody touching the screen or keyboard (0 = never).
+    | Enforced in the browser (AuthenticatedLayout's useIdleLogout), because the app's own background
+    | polling keeps the server session alive -- only real taps, typing and scrolling count as "using it".
+    */
+    'idle_logout_minutes' => (int) env('SESSION_IDLE_LOGOUT_MINUTES', 15),
+
+    /*
     |--------------------------------------------------------------------------
     | Session Encryption
     |--------------------------------------------------------------------------
