@@ -41,7 +41,12 @@ class HandleInertiaRequests extends Middleware
             // keeps the frontend's i18next language and the backend's validation/notification
             // language from ever disagreeing.
             'locale' => app()->getLocale(),
+            // the school's colours and light/dark rule (Settings > Appearance); guests on the sign-in pages
+            // see the school's colours too (this is a single-school install)
+            'theme' => fn () => \App\Support\ThemePalette::forSchool($user?->school ?? \App\Models\School::query()->orderBy('id')->first()),
             // minutes of no taps/typing before the browser signs the person out (config/session.php)
+            // the chat icon's red number in the header
+            'chatUnread' => fn () => $user?->school_id ? \App\Http\Controllers\ChatController::unreadCount($user) : 0,
             'idleLogoutMinutes' => $user ? config('session.idle_logout_minutes') : null,
             // Kept current on every Inertia visit (unlike the one-time inline script in
             // app.blade.php, which only reflects whoever was signed in at the last FULL page

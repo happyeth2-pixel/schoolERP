@@ -3,13 +3,11 @@ import { ActionTile, Card, EmptyState } from '@/Components/ui';
 import {
     AcademicCapIcon,
     BanknotesIcon,
-    BellIcon,
     BookOpenIcon,
     CalendarDaysIcon,
-    ChatBubbleLeftRightIcon,
+    ChatBubbleOvalLeftEllipsisIcon,
     ClipboardDocumentCheckIcon,
     DocumentChartBarIcon,
-    MegaphoneIcon,
     QuestionMarkCircleIcon,
     UserGroupIcon,
 } from '@heroicons/react/24/outline';
@@ -23,9 +21,8 @@ import { useTranslation } from 'react-i18next';
 
 export default function ParentHome({ stats }) {
     const { t } = useTranslation();
-    const { auth, notifications } = usePage().props;
+    const { auth, chatUnread = 0 } = usePage().props;
     const children = stats.children ?? [];
-    const unread = notifications?.unreadCount ?? 0;
     const totalOwed = children.reduce((sum, c) => sum + Math.max(0, Number(c.balance) || 0), 0);
 
     if (children.length === 0) {
@@ -88,16 +85,14 @@ export default function ParentHome({ stats }) {
                     href={route('family.homework')}
                 />
                 <ActionTile
-                    icon={BellIcon}
-                    title={t('parent.msg_button')}
-                    href={route('messages.index')}
-                    badge={unread > 0 ? { text: String(unread), tone: 'danger' } : undefined}
+                    icon={ChatBubbleOvalLeftEllipsisIcon}
+                    title={t('menu.chat', 'Chat')}
+                    href={route('chat.index')}
+                    badge={chatUnread > 0 ? { text: String(chatUnread), tone: 'danger' } : undefined}
                 />
                 <ActionTile icon={AcademicCapIcon} title={t('nav.results', 'Results')} href={route('family.results')} />
                 <ActionTile icon={CalendarDaysIcon} title={t('nav.family_timetable', 'Timetable')} href={route('family.timetable')} />
-                <ActionTile icon={MegaphoneIcon} title={t('nav.announcements', 'Announcements')} href={route('announcements.index')} />
                 <ActionTile icon={CalendarDaysIcon} title={t('nav.calendar', 'Calendar')} href={route('calendar.index')} />
-                <ActionTile icon={ChatBubbleLeftRightIcon} title={t('nav.complaints', 'Complaints')} href={route('complaints.index')} />
                 <ActionTile icon={QuestionMarkCircleIcon} title={t('nav.help', 'Help')} href={route('help.index')} />
             </div>
         </div>

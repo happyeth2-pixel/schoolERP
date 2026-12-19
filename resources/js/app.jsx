@@ -8,7 +8,7 @@ import { resetIdleClock } from './Components/IdleLogout';
 import i18n from './i18n';
 import { initNavHistory } from './navHistory';
 import { initMonitoring, syncMonitoringUser, Sentry } from './monitoring';
-import { initTheme } from './theme';
+import { applySchoolTheme, initTheme } from './theme';
 
 initMonitoring();
 initTheme();
@@ -19,7 +19,11 @@ initNavHistory();
 // reports errors under is instead kept current from Inertia's own shared props on every visit.
 router.on('navigate', (event) => {
     syncMonitoringUser(event.detail.page.props.monitoringUserPseudonym);
+    applySchoolTheme(event.detail.page.props.theme);
 });
+// a form that saves and comes back to the same page (Settings > Appearance) fires no 'navigate', so keep the
+// school's colours and light/dark rule current after every successful visit too
+router.on('success', (event) => applySchoolTheme(event.detail.page.props.theme));
 
 // Back/forward never asks the server: Inertia re-shows its saved copy of the page. So going Back from Home
 // onto the sign-in page used to SHOW the sign-in form to someone who was still signed in -- it looked like

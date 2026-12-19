@@ -43,6 +43,11 @@ RUN apt-get update && apt-get install -y \
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
+# PHP's own defaults accept only a 2 MB file / 8 MB request, which would silently cap every upload (chat
+# photos, videos, voice notes, payment proofs) far below the limit the owner sets in Settings. The chat limit
+# shown to people is never above this (App\Support\UploadLimit reads these same values).
+RUN printf "upload_max_filesize=200M\npost_max_size=210M\nmemory_limit=256M\nmax_execution_time=300\nmax_input_time=300\n" > /usr/local/etc/php/conf.d/uploads.ini
+
 WORKDIR /app
 
 COPY composer.json composer.lock ./

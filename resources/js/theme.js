@@ -28,5 +28,27 @@ export function setTheme(theme) {
  * preference) since the whole point of this toggle is manual control.
  */
 export function initTheme() {
-    applyTheme(getStoredTheme() === 'dark' ? 'dark' : 'light');
+    applyTheme(window.__SCHOOL_THEME_MODE__ ?? (getStoredTheme() === 'dark' ? 'dark' : 'light'));
+}
+
+/** The owner fixed light or dark for everyone (Settings > Appearance): then the personal switch is hidden. */
+export function schoolForcesMode() {
+    return window.__SCHOOL_THEME_MODE__ === 'light' || window.__SCHOOL_THEME_MODE__ === 'dark';
+}
+
+let appliedVars = '';
+
+/**
+ * Keeps the school's colours and light/dark rule current between full page loads (app.blade.php sets them
+ * on the first one): `theme` is the shared Inertia prop from App\Support\ThemePalette::forSchool().
+ */
+export function applySchoolTheme(theme) {
+    if (!theme) return;
+    const key = JSON.stringify(theme.vars);
+    if (key !== appliedVars) {
+        appliedVars = key;
+        Object.entries(theme.vars ?? {}).forEach(([name, value]) => document.documentElement.style.setProperty(name, value));
+    }
+    window.__SCHOOL_THEME_MODE__ = theme.mode === 'light' || theme.mode === 'dark' ? theme.mode : undefined;
+    applyTheme(window.__SCHOOL_THEME_MODE__ ?? (getStoredTheme() === 'dark' ? 'dark' : 'light'));
 }

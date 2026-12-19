@@ -32,6 +32,17 @@
             };
         </script>
 
+        <!-- The school's own colours (Settings > Appearance), before anything paints, so nobody sees the
+             built-in green flash first; app.jsx keeps them current after that (see App\Support\ThemePalette).
+             A school that fixes light or dark mode for everyone applies it here too, ahead of theme.js. -->
+        @php($theme = $page['props']['theme'] ?? null)
+        @if ($theme)
+            <style>{!! \App\Support\ThemePalette::css($theme['vars']) !!}</style>
+            @if (in_array($theme['mode'], ['light', 'dark'], true))
+                <script>window.__SCHOOL_THEME_MODE__ = @json($theme['mode']);</script>
+            @endif
+        @endif
+
         <!-- Scripts -->
         @routes
         @viteReactRefresh

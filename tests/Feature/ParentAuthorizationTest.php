@@ -88,7 +88,6 @@ class ParentAuthorizationTest extends TestCase
             "/students/{$this->childB->id}/id-card",
             "/payments/{$this->paymentB->id}/proof",
             "/payments/{$this->paymentB->id}/receipt",
-            "/complaints/{$this->complaintB->id}",
             "/students/{$this->childB->id}/edit",
         ] as $url) {
             $this->assertDeniedAndNothingLeaks($this->get($url), $url);
@@ -105,7 +104,6 @@ class ParentAuthorizationTest extends TestCase
             ['/students/%d/id-card', $this->childB->id],
             ['/payments/%d/proof', $this->paymentB->id],
             ['/payments/%d/receipt', $this->paymentB->id],
-            ['/complaints/%d', $this->complaintB->id],
         ] as [$pattern, $realId]) {
             $this->assertSame(
                 $this->get(sprintf($pattern, 999999))->getStatusCode(),
@@ -146,17 +144,6 @@ class ParentAuthorizationTest extends TestCase
         $this->assertSame($before, Payment::count(), 'a payment row was created against another child\'s invoice');
     }
 
-    public function test_parent_cannot_raise_a_complaint_about_another_child(): void
-    {
-        $this->actingAs($this->parentA);
-        $before = Complaint::count();
-
-        $response = $this->post('/complaints', ['student_id' => $this->childB->id, 'subject' => 'x', 'body' => 'y']);
-
-        $this->assertContains($response->getStatusCode(), [403, 404]);
-        $this->assertSame($before, Complaint::count());
-    }
-
     public function test_parent_cannot_use_any_staff_action_even_on_their_own_child(): void
     {
         $this->actingAs($this->parentA);
@@ -171,7 +158,6 @@ class ParentAuthorizationTest extends TestCase
             ['post', "/students/{$this->childA->id}/withdraw", ['effective_date' => '2026-09-10', 'reason' => 'nope']],
             ['post', "/students/{$this->childA->id}/transfer", ['to_section_id' => 1]],
             ['post', "/students/{$this->childA->id}/guardians", ['guardian_mode' => 'new', 'guardian_phone' => '0911998877', 'guardian_name' => 'X', 'guardian_relationship' => 'father']],
-            ['post', "/complaints/{$this->complaintB->id}/status", ['status' => 'resolved']],
             ['get', '/parents/search?email=x', []],
             ['get', '/students', []],
             ['get', '/invoices', []],
@@ -184,7 +170,6 @@ class ParentAuthorizationTest extends TestCase
         $this->assertSame('Almaz', $this->childA->fresh()->first_name);
         $this->assertSame('active', $this->childA->fresh()->status);
         $this->assertSame($before, Payment::where('status', 'pending')->count());
-        $this->assertSame('open', $this->complaintB->fresh()->status);
     }
 
     public function test_parent_cannot_mark_another_users_notification_as_read(): void

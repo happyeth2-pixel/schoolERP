@@ -1,0 +1,31 @@
+<?php
+
+// Chat (App\Http\Controllers\ChatController, App\Support\ChatContacts)
+return [
+    'cannot_contact' => 'You can\'t message this person.',
+    'choose_people' => 'Choose at least one person.',
+    'class_teacher_of' => 'Class teacher of :names',
+    'parent_of' => 'Parent of :names',
+    'deleted_account' => 'Deleted account',
+    'empty' => 'Write a message or add a file.',
+    'file_too_big' => 'This file is too big. The school allows up to :mb MB.',
+    'file_type_blocked' => 'This kind of file can\'t be sent, for safety. Send it as a PDF, photo or document instead.',
+    'members_added' => ':count people added.',
+    'only_admins_post' => 'Only the group\'s admins can send messages here.',
+    'school_staff' => 'School staff',
+    'too_old_to_edit' => 'Messages can only be changed for 2 days after sending.',
+    'members_count' => '{1} :count member|[2,*] :count members',
+    'role_owner' => 'Owner',
+    'role_branch_admin' => 'Branch admin',
+    'role_teacher' => 'Teacher',
+    'role_accountant' => 'Accountant',
+    'role_auditor' => 'Auditor',
+    'role_parent' => 'Parent',
+    'role_student' => 'Student',
+    'group_parents' => 'Parents',
+    'group_staff' => 'All staff',
+    'group_teachers' => 'Teachers',
+    'group_class' => ':class — parents',
+    'subscribers_count' => '{1} :count subscriber|[2,*] :count subscribers',
+    'automatic_group' => 'This group is kept up to date by the school automatically.',
+];

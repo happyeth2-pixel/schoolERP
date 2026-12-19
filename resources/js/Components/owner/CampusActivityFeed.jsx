@@ -38,8 +38,8 @@ export default function CampusActivityFeed({ activity }) {
             <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                     <span className="relative flex h-2 w-2">
-                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#2F6F52] opacity-60" />
-                        <span className="relative inline-flex h-2 w-2 rounded-full bg-[#2F6F52]" />
+                        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-500 opacity-60" />
+                        <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
                     </span>
                     <h3 className="font-display text-lg font-semibold text-[var(--glass-ink)]">{t('exec.activity_title', 'Live Campus Activity')}</h3>
                 </div>

@@ -18,23 +18,23 @@ export default function Portal() {
 
             <div className="relative mx-auto flex w-full max-w-md flex-col items-center">
                 <div className="w-full rounded-3xl border border-[rgba(255,255,255,0.9)] bg-white/70 p-8 text-center shadow-[0_20px_50px_rgba(20,54,40,0.08)] backdrop-blur-xl">
-                    <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#B08D57] bg-white p-1 shadow-sm">
+                    <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full border-2 border-gold-500 bg-white p-1 shadow-sm">
                         <img src="/images/brand/paradise-logo.jpg" alt="School of Paradise Hills crest" className="h-full w-full rounded-full object-cover" />
                     </span>
 
-                    <h1 className="mt-5 font-display text-2xl font-bold text-[#143628]">{t('signin.title')}</h1>
+                    <h1 className="mt-5 font-display text-2xl font-bold text-brand-700">{t('signin.title')}</h1>
 
                     <div className="mt-8 space-y-4">
                         <Link
                             href={`${route('login')}?as=staff`}
-                            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl bg-[#143628] px-6 text-base font-semibold text-white transition-colors hover:bg-[#1c4a37]"
+                            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl bg-brand-700 px-6 text-base font-semibold text-white transition-colors hover:bg-[#1c4a37]"
                         >
                             <AcademicCapIcon className="h-6 w-6 shrink-0" aria-hidden="true" />
                             {t('signin.staff_door')}
                         </Link>
                         <Link
                             href={`${route('login')}?as=parent`}
-                            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl border-2 border-[#143628] px-6 text-base font-semibold text-[#143628] transition-colors hover:bg-[#143628]/5"
+                            className="flex min-h-[64px] w-full items-center justify-center gap-3 rounded-2xl border-2 border-brand-700 px-6 text-base font-semibold text-brand-700 transition-colors hover:bg-brand-700/5"
                         >
                             <HomeModernIcon className="h-6 w-6 shrink-0" aria-hidden="true" />
                             {t('signin.parent_door')}

@@ -64,7 +64,7 @@ function FloatingLanguagePill() {
                     onClick={() => choose(code)}
                     aria-pressed={current === code}
                     className={`min-h-[36px] rounded-full px-3 text-xs font-semibold transition-colors ${
-                        current === code ? 'bg-[#143628] text-white' : 'text-[#2A3330] hover:bg-[#143628]/8'
+                        current === code ? 'bg-brand-700 text-white' : 'text-[#2A3330] hover:bg-brand-700/[0.08]'
                     }`}
                 >
                     {label}
@@ -82,19 +82,19 @@ function CrestWatermark() {
     return (
         <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox="0 0 1000 1000" aria-hidden="true" preserveAspectRatio="xMidYMid slice">
             <g transform="translate(500, 420)" fill="none">
-                <circle r="460" stroke="#143628" strokeWidth="1.5" opacity="0.08" />
-                <circle r="410" stroke="#B08D57" strokeWidth="1.5" opacity="0.08" />
-                <circle r="360" stroke="#143628" strokeWidth="1" opacity="0.06" />
+                <circle r="460" className="stroke-brand-700" strokeWidth="1.5" opacity="0.08" />
+                <circle r="410" className="stroke-gold-500" strokeWidth="1.5" opacity="0.08" />
+                <circle r="360" className="stroke-brand-700" strokeWidth="1" opacity="0.06" />
                 {Array.from({ length: 24 }).map((_, i) => {
                     const angle = (i / 24) * Math.PI * 2;
                     const x1 = Math.cos(angle) * 410;
                     const y1 = Math.sin(angle) * 410;
                     const x2 = Math.cos(angle) * 460;
                     const y2 = Math.sin(angle) * 460;
-                    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="#B08D57" strokeWidth="1.5" opacity="0.08" />;
+                    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-gold-500" strokeWidth="1.5" opacity="0.08" />;
                 })}
-                <path d="M0,-260 L40,-180 L0,-140 L-40,-180 Z" stroke="#143628" strokeWidth="1.5" opacity="0.07" />
-                <path d="M0,260 L40,180 L0,140 L-40,180 Z" stroke="#143628" strokeWidth="1.5" opacity="0.07" />
+                <path d="M0,-260 L40,-180 L0,-140 L-40,-180 Z" className="stroke-brand-700" strokeWidth="1.5" opacity="0.07" />
+                <path d="M0,260 L40,180 L0,140 L-40,180 Z" className="stroke-brand-700" strokeWidth="1.5" opacity="0.07" />
             </g>
         </svg>
     );
@@ -127,11 +127,11 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
             <div className="relative mx-auto flex min-h-screen max-w-md flex-col items-center justify-center">
                 <div className="w-full rounded-3xl border border-[rgba(255,255,255,0.9)] bg-white/70 p-8 shadow-[0_20px_50px_rgba(20,54,40,0.08)] backdrop-blur-xl">
                     <div className="flex flex-col items-center text-center">
-                        <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-[#B08D57] bg-white p-1 shadow-sm">
+                        <span className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-gold-500 bg-white p-1 shadow-sm">
                             <img src="/images/brand/paradise-logo.jpg" alt="School of Paradise Hills crest" className="h-full w-full rounded-full object-cover" />
                         </span>
-                        <h1 className="mt-5 font-display text-2xl font-bold text-[#143628]">{t('signin.title')}</h1>
-                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-[#8A6A3E]" data-testid="login-audience-badge">
+                        <h1 className="mt-5 font-display text-2xl font-bold text-brand-700">{t('signin.title')}</h1>
+                        <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.12em] text-gold-600" data-testid="login-audience-badge">
                             <Icon className="h-4 w-4" aria-hidden="true" />
                             {audience === 'parent' ? t('signin.parent_door', 'Parent Login') : t('signin.staff_door', 'Staff Login')}
                         </p>
@@ -142,7 +142,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                     <form onSubmit={submit} className="mt-7 space-y-5" data-testid="login-form">
                         <div>
                             <div className="mb-1.5 flex items-end justify-between gap-2">
-                                <label htmlFor="phone" className="text-sm font-semibold text-[#143628]">{t('signin.phone')}</label>
+                                <label htmlFor="phone" className="text-sm font-semibold text-brand-700">{t('signin.phone')}</label>
                                 <span className="text-xs tabular-nums text-[#8C9690]">0911 22 33 44</span>
                             </div>
                             <div className="relative">
@@ -158,7 +158,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                                     autoComplete="username"
                                     autoFocus
                                     onChange={(e) => { clearErrors('phone'); setData('phone', e.target.value); }}
-                                    className="w-full rounded-xl border border-[rgba(255,255,255,0.9)] bg-white/80 py-3 pl-12 pr-4 text-base tabular-nums text-[#143628] placeholder:text-[#8C9690] focus:border-[#B08D57] focus:outline-none focus:ring-1 focus:ring-[#B08D57]"
+                                    className="w-full rounded-xl border border-[rgba(255,255,255,0.9)] bg-white/80 py-3 pl-12 pr-4 text-base tabular-nums text-brand-700 placeholder:text-[#8C9690] focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500"
                                     aria-invalid={errors.phone ? true : undefined}
                                 />
                             </div>
@@ -166,7 +166,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                         </div>
 
                         <div>
-                            <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-[#143628]">{t('auth.password')}</label>
+                            <label htmlFor="password" className="mb-1.5 block text-sm font-semibold text-brand-700">{t('auth.password')}</label>
                             <div className="relative">
                                 <input
                                     id="password"
@@ -177,7 +177,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                                     autoCorrect="off"
                                     spellCheck={false}
                                     onChange={(e) => { clearErrors('password'); setData('password', e.target.value); }}
-                                    className="w-full rounded-xl border border-[rgba(255,255,255,0.9)] bg-white/80 py-3 pl-4 pr-12 text-base text-[#143628] focus:border-[#B08D57] focus:outline-none focus:ring-1 focus:ring-[#B08D57]"
+                                    className="w-full rounded-xl border border-[rgba(255,255,255,0.9)] bg-white/80 py-3 pl-4 pr-12 text-base text-brand-700 focus:border-gold-500 focus:outline-none focus:ring-1 focus:ring-gold-500"
                                     aria-invalid={errors.password ? true : undefined}
                                 />
                                 <button
@@ -186,7 +186,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                                     aria-pressed={shown}
                                     aria-label={shown ? t('signin.hide_password') : t('signin.show_password')}
                                     title={shown ? t('signin.hide_password') : t('signin.show_password')}
-                                    className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-[#8A6A3E] hover:bg-[#143628]/8"
+                                    className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-gold-600 hover:bg-brand-700/[0.08]"
                                 >
                                     {shown ? <EyeSlashIcon className="h-5 w-5" /> : <EyeIcon className="h-5 w-5" />}
                                 </button>
@@ -200,7 +200,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                                     type="checkbox"
                                     checked={data.remember}
                                     onChange={(e) => setData('remember', e.target.checked)}
-                                    className="h-5 w-5 rounded border-[#B08D57]/50 text-[#143628] focus:ring-[#143628]"
+                                    className="h-5 w-5 rounded border-gold-500/50 text-brand-700 focus:ring-brand-700"
                                 />
                                 <span className="text-sm text-[#2A3330]">{t('auth.remember_me')}</span>
                             </label>
@@ -210,7 +210,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                                     type="button"
                                     onClick={() => setForgotOpen((o) => !o)}
                                     aria-expanded={forgotOpen}
-                                    className="text-sm font-medium text-[#8A6A3E] hover:underline"
+                                    className="text-sm font-medium text-gold-600 hover:underline"
                                 >
                                     {t('signin.forgot_trigger', 'Forgot password?')}
                                 </button>
@@ -228,7 +228,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
                         <button
                             type="submit"
                             disabled={processing}
-                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#B08D57]/60 bg-[#143628] py-3.5 text-base font-semibold text-white shadow-[0_10px_24px_-10px_rgba(20,54,40,0.5)] transition-transform hover:-translate-y-0.5 hover:bg-[#0E2A20] disabled:opacity-60 disabled:hover:translate-y-0"
+                            className="flex w-full items-center justify-center gap-2 rounded-xl border border-gold-500/60 bg-brand-700 py-3.5 text-base font-semibold text-white shadow-[0_10px_24px_-10px_rgba(20,54,40,0.5)] transition-transform hover:-translate-y-0.5 hover:bg-brand-800 disabled:opacity-60 disabled:hover:translate-y-0"
                         >
                             {t('signin.submit_button', 'Sign In to Portal')} →
                         </button>
@@ -236,7 +236,7 @@ function LuxuryDoor({ audience, status, data, setData, errors, clearErrors, proc
 
                     <div className="mt-6 border-t border-[rgba(20,54,40,0.08)] pt-4">
                         <p className="flex items-center justify-center gap-1.5 text-center text-xs text-[#8C9690]">
-                            <ShieldCheckIcon className="h-4 w-4 shrink-0 text-[#B08D57]" aria-hidden="true" />
+                            <ShieldCheckIcon className="h-4 w-4 shrink-0 text-gold-500" aria-hidden="true" />
                             {t('signin.password_reminder')}
                         </p>
                     </div>

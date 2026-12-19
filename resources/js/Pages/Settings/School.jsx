@@ -146,7 +146,7 @@ function PaymentAccountsManager({ accounts, bankPresets, branches, canManageScho
     );
 }
 
-export default function School({ school, paymentAccounts, bankPresets, missingMarkPolicies, branches, canManageSchoolWideAccounts }) {
+export default function School({ school, paymentAccounts, bankPresets, missingMarkPolicies, branches, canManageSchoolWideAccounts, serverMaxUploadMb = 50 }) {
     const { t } = useTranslation();
     const { auth } = usePage().props;
     const [ask, confirmDialog] = useConfirm();
@@ -166,6 +166,7 @@ export default function School({ school, paymentAccounts, bankPresets, missingMa
         purchase_approval_threshold: school.purchase_approval_threshold ?? '',
         allow_overlapping_terms: !!school.allow_overlapping_terms,
         enabled_languages: school.enabled_languages ?? ['en', 'am'],
+        chat_max_upload_mb: Math.min(school.chat_max_upload_mb ?? 50, serverMaxUploadMb),
     });
     const { data, setData, patch, processing, errors, isDirty, clearErrors } = form;
     const set = (k) => (v) => { clearErrors(k); setData(k, v); };
@@ -285,6 +286,24 @@ export default function School({ school, paymentAccounts, bankPresets, missingMa
                             })}
                         </div>
                         {errors.enabled_languages && <p role="alert" className="mt-2 text-sm font-medium text-red-700 dark:text-red-400">{errors.enabled_languages}</p>}
+                    </Card>
+
+                    <Card id="settings-chat">
+                        <SectionHeader title={t('settings.p_chat')} description={t('settings.chat_desc')} />
+                        <Field id="chat_max_upload_mb" label={t('settings.chat_max_upload')} hint={t('settings.chat_max_upload_hint', { max: serverMaxUploadMb })} error={errors.chat_max_upload_mb}>
+                            <div className="flex items-center gap-3">
+                                <Input inputMode="numeric" className="w-32" value={data.chat_max_upload_mb} onChange={(e) => set('chat_max_upload_mb')(e.target.value.replace(/[^0-9]/g, ''))} autoComplete="off" />
+                                <span className="text-base font-semibold text-stone-700 dark:text-stone-300">MB</span>
+                            </div>
+                        </Field>
+                        <div className="mt-3 flex flex-wrap gap-2">
+                            {[10, 25, 50, 100, 200].filter((n) => n <= serverMaxUploadMb).map((n) => (
+                                <button key={n} type="button" onClick={() => set('chat_max_upload_mb')(n)}
+                                    className={`min-h-[44px] rounded-full border-2 px-4 text-sm font-semibold ${Number(data.chat_max_upload_mb) === n ? 'border-brand-700 bg-brand-700 text-white' : 'border-stone-300 text-stone-700 hover:border-brand-700 dark:border-stone-600 dark:text-stone-200'}`}>
+                                    {n} MB
+                                </button>
+                            ))}
+                        </div>
                     </Card>
 
                     <div className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-stone-200 bg-white/95 py-3 backdrop-blur dark:border-stone-700 dark:bg-stone-900/95" data-testid="save-bar">

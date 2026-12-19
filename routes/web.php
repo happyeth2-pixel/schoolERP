@@ -8,8 +8,6 @@ use App\Http\Controllers\AttendanceReportController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BookItemController;
 use App\Http\Controllers\BranchController;
-use App\Http\Controllers\AnnouncementController;
-use App\Http\Controllers\ComplaintController;
 use App\Http\Controllers\ContactInquiryController;
 use App\Http\Controllers\GalleryImageController;
 use App\Http\Controllers\PublicSiteController;
@@ -72,7 +70,6 @@ use App\Http\Controllers\MarkBatchController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OptionalServiceController;
 use App\Http\Controllers\ParentController;
-use App\Http\Controllers\ParentMessageController;
 use App\Http\Controllers\PaymentAccountController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ProfileController;
@@ -156,6 +153,10 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
 
     Route::get('/settings/school', [SchoolSettingsController::class, 'edit'])->name('school-settings.edit');
     Route::patch('/settings/school', [SchoolSettingsController::class, 'update'])->name('school-settings.update');
+    // the school's colours and light/dark rule (owner only -- checked in the controller)
+    Route::get('/settings/appearance', [\App\Http\Controllers\AppearanceController::class, 'edit'])->name('appearance.edit');
+    Route::patch('/settings/appearance', [\App\Http\Controllers\AppearanceController::class, 'update'])->name('appearance.update');
+    Route::post('/settings/appearance/preview', [\App\Http\Controllers\AppearanceController::class, 'preview'])->name('appearance.preview');
     Route::post('/settings/payment-accounts', [PaymentAccountController::class, 'store'])->name('payment-accounts.store');
     Route::delete('/settings/payment-accounts/{paymentAccount}', [PaymentAccountController::class, 'destroy'])->name('payment-accounts.destroy');
 
@@ -229,10 +230,29 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
     Route::get('/students/{student}/medical', [StudentMedicalRecordController::class, 'show'])->name('students.medical.show');
     Route::put('/students/{student}/medical', [StudentMedicalRecordController::class, 'update'])->name('students.medical.update');
 
-    Route::get('/messages', [ParentMessageController::class, 'inbox'])->name('messages.index');
-    Route::get('/students/{student}/messages', [ParentMessageController::class, 'index'])->name('students.messages.index');
-    Route::post('/students/{student}/messages', [ParentMessageController::class, 'store'])->name('students.messages.store');
-    Route::post('/sections/{section}/messages', [ParentMessageController::class, 'broadcast'])->name('sections.messages.broadcast');
+    // Chat (everyone signed in; who may talk to whom: App\Support\ChatContacts)
+    Route::get('/chat', [\App\Http\Controllers\ChatController::class, 'index'])->name('chat.index');
+    Route::get('/chat/list', [\App\Http\Controllers\ChatController::class, 'list'])->name('chat.list');
+    Route::get('/chat/unread', [\App\Http\Controllers\ChatController::class, 'unread'])->name('chat.unread');
+    Route::get('/chat/contacts', [\App\Http\Controllers\ChatController::class, 'contacts'])->middleware('throttle:search')->name('chat.contacts');
+    Route::post('/chat/direct', [\App\Http\Controllers\ChatController::class, 'startDirect'])->name('chat.direct');
+    Route::post('/chat/groups', [\App\Http\Controllers\ChatController::class, 'createGroup'])->name('chat.groups.store');
+    Route::get('/chat/files/{message}', [\App\Http\Controllers\ChatController::class, 'file'])->name('chat.file');
+    Route::patch('/chat/messages/{message}', [\App\Http\Controllers\ChatController::class, 'edit'])->name('chat.messages.update');
+    Route::delete('/chat/messages/{message}', [\App\Http\Controllers\ChatController::class, 'destroy'])->name('chat.messages.destroy');
+    Route::get('/chat/{conversation}', [\App\Http\Controllers\ChatController::class, 'show'])->name('chat.show');
+    Route::get('/chat/{conversation}/messages', [\App\Http\Controllers\ChatController::class, 'messages'])->name('chat.messages');
+    Route::post('/chat/{conversation}/messages', [\App\Http\Controllers\ChatController::class, 'send'])->middleware('throttle:60,1')->name('chat.send');
+    Route::post('/chat/{conversation}/read', [\App\Http\Controllers\ChatController::class, 'read'])->name('chat.read');
+    Route::patch('/chat/{conversation}', [\App\Http\Controllers\ChatController::class, 'updateGroup'])->name('chat.groups.update');
+    Route::post('/chat/{conversation}/members', [\App\Http\Controllers\ChatController::class, 'addMembers'])->name('chat.members.store');
+    Route::delete('/chat/{conversation}/members/{member}', [\App\Http\Controllers\ChatController::class, 'removeMember'])->name('chat.members.destroy');
+
+    // the older per-child Messages now live in Chat (history moved by LegacyMessagesImport): "message about
+    // this child" opens the one-to-one chat with the right person, a class message goes to the class group
+    Route::redirect('/messages', '/chat')->name('messages.index');
+    Route::get('/students/{student}/messages', [\App\Http\Controllers\ChatController::class, 'aboutStudent'])->name('students.messages.index');
+    Route::get('/sections/{section}/chat', [\App\Http\Controllers\ChatController::class, 'classGroup'])->name('sections.chat');
 
     Route::get('/discipline', [DisciplineIncidentController::class, 'index'])->name('discipline.index');
     Route::get('/discipline/student-search', [DisciplineIncidentController::class, 'studentSearch'])->middleware('throttle:search')->name('discipline.student-search');
@@ -347,11 +367,10 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
     Route::get('/my/payments', [FamilyController::class, 'paymentsHub'])->name('family.payments');
     Route::get('/my/services', [FamilyController::class, 'services'])->name('family.services');
 
-    Route::get('/announcements', [AnnouncementController::class, 'index'])->name('announcements.index');
-    Route::get('/announcements/new', [AnnouncementController::class, 'create'])->name('announcements.create');
-    Route::post('/announcements', [AnnouncementController::class, 'store'])->name('announcements.store');
-    Route::patch('/announcements/{announcement}', [AnnouncementController::class, 'update'])->name('announcements.update');
-    Route::delete('/announcements/{announcement}', [AnnouncementController::class, 'destroy'])->name('announcements.destroy');
+    // Announcements and Complaints now live in Chat: the school's channels (parents, staff, each class) and a
+    // one-to-one chat with the class teacher or the office. Old links and old notifications land there.
+    Route::redirect('/announcements', '/chat')->name('announcements.index');
+    Route::redirect('/announcements/{any}', '/chat')->where('any', '.*');
 
     Route::get('/reports', [ReportsController::class, 'index'])->name('reports.index');
 
@@ -359,11 +378,8 @@ Route::middleware(['auth', 'throttle:web'])->group(function () {
     Route::get('/audit-log/export', [AuditLogController::class, 'export'])->middleware('throttle:export')->name('audit-log.export');
     Route::get('/audit-log/security', [\App\Http\Controllers\SecurityLogController::class, 'index'])->name('security-log.index');
 
-    Route::get('/complaints', [ComplaintController::class, 'index'])->name('complaints.index');
-    Route::get('/complaints/create', [ComplaintController::class, 'create'])->name('complaints.create');
-    Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');
-    Route::get('/complaints/{complaint}', [ComplaintController::class, 'show'])->name('complaints.show');
-    Route::post('/complaints/{complaint}/status', [ComplaintController::class, 'updateStatus'])->name('complaints.status');
+    Route::redirect('/complaints', '/chat')->name('complaints.index');
+    Route::redirect('/complaints/{any}', '/chat')->where('any', '.*');
 
     Route::get('/fee-structures', [FeeStructureController::class, 'index'])->name('fee-structures.index');
     Route::get('/fee-structures/new', [FeeStructureController::class, 'create'])->name('fee-structures.create');

@@ -13,7 +13,7 @@ const ACTION_LABEL_KEY = {
 };
 
 function Row({ href, left, right, tone = 'neutral' }) {
-    const dot = tone === 'warning' ? 'bg-[var(--glass-brass-text)]' : tone === 'done' ? 'bg-[#2F6F52]' : 'bg-[var(--glass-ink-faint)]';
+    const dot = tone === 'warning' ? 'bg-[var(--glass-brass-text)]' : tone === 'done' ? 'bg-brand-500' : 'bg-[var(--glass-ink-faint)]';
 
     return (
         <Link

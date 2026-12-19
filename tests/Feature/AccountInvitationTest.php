@@ -288,6 +288,6 @@ class AccountInvitationTest extends TestCase
     {
         $props = $response->original->getData()['page']['props'];
 
-        return array_diff_key($props, array_flip(['errors', 'locale', 'auth', 'flash', 'notifications', 'monitoringUserPseudonym', 'today', 'parentChildren']));
+        return array_diff_key($props, array_flip(['errors', 'locale', 'auth', 'flash', 'notifications', 'monitoringUserPseudonym', 'today', 'parentChildren', 'theme', 'chatUnread', 'idleLogoutMinutes']));
     }
 }

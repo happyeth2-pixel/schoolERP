@@ -16,13 +16,13 @@
     }
 
     ::selection {
-        background-color: #E8D8BC;
-        color: #143628;
+        background-color: rgb(var(--c-gold-200));
+        color: rgb(var(--c-brand-700));
     }
 
     .dark ::selection {
-        background-color: #1F563F;
-        color: #F3EBDD;
+        background-color: rgb(var(--c-brand-600));
+        color: rgb(var(--c-gold-100));
     }
 
     .tabular {
@@ -66,6 +66,15 @@
    identity, just restated for a dark surface instead of silently reusing the light hex (which is what
    made dark mode unreadable here before this block existed). */
 :root {
+    /* The school's two colours as "R G B" (see tailwind.config.js `scale`). These are the built-in forest
+       green and brass; when the owner picks others, app.blade.php writes the new values in the page head
+       and app.jsx keeps them current (App\Support\ThemePalette makes the shades). */
+    --c-brand-50: 238 245 241; --c-brand-100: 215 232 223; --c-brand-200: 176 208 192; --c-brand-300: 127 178 154;
+    --c-brand-400: 79 143 116; --c-brand-500: 46 110 85; --c-brand-600: 31 86 63; --c-brand-700: 20 54 40;
+    --c-brand-800: 14 42 32; --c-brand-900: 10 31 23;
+    --c-gold-50: 250 246 238; --c-gold-100: 243 235 221; --c-gold-200: 232 216 188; --c-gold-300: 217 185 120;
+    --c-gold-400: 196 163 110; --c-gold-500: 176 141 87; --c-gold-600: 138 106 62; --c-gold-700: 110 84 49;
+
     --glass-sand-from: #F4F1EA;
     --glass-sand-to: #E6ECE8;
     --glass-surface: rgba(255, 255, 255, 0.65);
@@ -73,22 +82,22 @@
     --glass-surface-strong: rgba(255, 255, 255, 0.92);
     --glass-surface-hover: rgba(255, 255, 255, 0.70);
     --glass-border: rgba(255, 255, 255, 0.8);
-    --glass-divider: rgba(20, 54, 40, 0.08);
-    --glass-ink: #143628;
+    --glass-divider: rgb(var(--c-brand-700) / 0.08);
+    --glass-ink: rgb(var(--c-brand-700));
     --glass-ink-body: #2A3330;
     --glass-ink-muted: #6B7570;
     --glass-ink-faint: #8C9690;
-    --glass-hover: rgba(20, 54, 40, 0.08);
-    --glass-ink-tint: rgba(20, 54, 40, 0.10);
+    --glass-hover: rgb(var(--c-brand-700) / 0.08);
+    --glass-ink-tint: rgb(var(--c-brand-700) / 0.10);
     --glass-ink-soft: #4A6358;
-    --glass-brass: #B08D57;
-    --glass-brass-text: #8A6A3E;
-    --glass-brass-tint: rgba(176, 141, 87, 0.15);
-    --glass-brass-hover: rgba(176, 141, 87, 0.10);
-    --glass-brass-soft: rgba(176, 141, 87, 0.45);
-    --glass-sage-tint: rgba(207, 227, 218, 0.6);
-    --glass-active-bg: #143628;
-    --glass-active-hover: #0E2A20;
+    --glass-brass: rgb(var(--c-gold-500));
+    --glass-brass-text: rgb(var(--c-gold-600));
+    --glass-brass-tint: rgb(var(--c-gold-500) / 0.15);
+    --glass-brass-hover: rgb(var(--c-gold-500) / 0.10);
+    --glass-brass-soft: rgb(var(--c-gold-500) / 0.45);
+    --glass-sage-tint: rgb(var(--c-brand-100) / 0.6);
+    --glass-active-bg: rgb(var(--c-brand-700));
+    --glass-active-hover: rgb(var(--c-brand-800));
     /* RevenueExpenseChart's two series. Green+brass (the page's own accent pair) fails the dataviz
        skill's CVD check outright on a dark surface (validated ΔE 3.0, below the 6-8 floor), so the
        second series is blue instead -- green+blue is the one pair that cleared every check in BOTH
@@ -111,6 +120,19 @@
     --glass-surface: rgba(30, 42, 36, 0.70);
     --glass-surface-soft: rgba(30, 42, 36, 0.60);
     --glass-surface-strong: rgba(23, 36, 29, 0.95);
+}
+/* the dark background follows the school's main colour (Settings > Appearance): a little of brand-900 in
+   near-black. Browsers without color-mix() keep the forest values just above. */
+@supports (color: color-mix(in srgb, red 50%, blue)) {
+    .dark {
+        --glass-sand-from: color-mix(in srgb, rgb(var(--c-brand-900)) 38%, #0b0d0c);
+        --glass-sand-to: color-mix(in srgb, rgb(var(--c-brand-900)) 22%, #070908);
+        --glass-surface: color-mix(in srgb, color-mix(in srgb, rgb(var(--c-brand-900)) 30%, #1c1f1e) 70%, transparent);
+        --glass-surface-soft: color-mix(in srgb, color-mix(in srgb, rgb(var(--c-brand-900)) 30%, #1c1f1e) 60%, transparent);
+        --glass-surface-strong: color-mix(in srgb, color-mix(in srgb, rgb(var(--c-brand-900)) 35%, #151817) 95%, transparent);
+    }
+}
+.dark {
     --glass-surface-hover: rgba(255, 255, 255, 0.06);
     --glass-border: rgba(255, 255, 255, 0.10);
     --glass-divider: rgba(255, 255, 255, 0.08);
@@ -121,14 +143,14 @@
     --glass-hover: rgba(255, 255, 255, 0.08);
     --glass-ink-tint: rgba(255, 255, 255, 0.10);
     --glass-ink-soft: #B9C4BE;
-    --glass-brass: #D9B978;
-    --glass-brass-text: #E3C78A;
-    --glass-brass-tint: rgba(217, 185, 120, 0.20);
-    --glass-brass-hover: rgba(217, 185, 120, 0.12);
-    --glass-brass-soft: rgba(217, 185, 120, 0.35);
-    --glass-sage-tint: rgba(31, 92, 71, 0.25);
-    --glass-active-bg: #2F6F52;
-    --glass-active-hover: #1A4433;
+    --glass-brass: rgb(var(--c-gold-300));
+    --glass-brass-text: rgb(var(--c-gold-300));
+    --glass-brass-tint: rgb(var(--c-gold-300) / 0.20);
+    --glass-brass-hover: rgb(var(--c-gold-300) / 0.12);
+    --glass-brass-soft: rgb(var(--c-gold-300) / 0.35);
+    --glass-sage-tint: rgb(var(--c-brand-600) / 0.25);
+    --glass-active-bg: rgb(var(--c-brand-500));
+    --glass-active-hover: rgb(var(--c-brand-600));
     --glass-chart-revenue: #0ca30c;
     --glass-chart-expense: #3987e5;
     --glass-status-good: #0ca30c;
@@ -229,7 +251,7 @@
 .dash-hero {
     position: relative;
     overflow: hidden;
-    background: linear-gradient(135deg, #0e3b2e 0%, #123f31 45%, #1f5c47 100%);
+    background: linear-gradient(135deg, rgb(var(--c-brand-900)) 0%, rgb(var(--c-brand-800)) 45%, rgb(var(--c-brand-700)) 100%);
 }
 
 .dash-orb {
@@ -308,4 +330,20 @@
 
 .dark .dash-ambient-orb {
     opacity: 0.16;
+}
+
+/* Chat: the soft patterned background behind the message bubbles (follows the school's main colour). */
+.chat-wallpaper {
+    background-color: rgb(var(--c-brand-50));
+    background-image:
+        radial-gradient(rgb(var(--c-brand-700) / 0.07) 1.2px, transparent 1.3px),
+        radial-gradient(rgb(var(--c-gold-500) / 0.08) 1.2px, transparent 1.3px);
+    background-size: 22px 22px, 22px 22px;
+    background-position: 0 0, 11px 11px;
+}
+.dark .chat-wallpaper {
+    background-color: var(--glass-sand-to, #0e1713);
+    background-image:
+        radial-gradient(rgb(255 255 255 / 0.05) 1.2px, transparent 1.3px),
+        radial-gradient(rgb(var(--c-gold-300) / 0.05) 1.2px, transparent 1.3px);
 }

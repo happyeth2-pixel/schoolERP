@@ -2,13 +2,12 @@ import { ActionTile, Alert, Card, EmptyState } from '@/Components/ui';
 import {
     AcademicCapIcon,
     BanknotesIcon,
-    BellIcon,
+    ChatBubbleOvalLeftEllipsisIcon,
     BookOpenIcon,
     CalendarDaysIcon,
     CalendarIcon,
     ClipboardDocumentCheckIcon,
     ClockIcon,
-    MegaphoneIcon,
     PencilIcon,
     QuestionMarkCircleIcon,
     StarIcon,
@@ -28,7 +27,7 @@ const ATTENDANCE_LABEL_KEY = { none: 'attendance.home_take', partial: 'attendanc
 
 export default function TeacherHome({ stats }) {
     const { t } = useTranslation();
-    const { auth, today } = usePage().props;
+    const { auth, today, chatUnread = 0 } = usePage().props;
     // the teacher's own page heading: a plain greeting by name, on the school's clock (see greeting.js)
     const greeting = <h1 className="font-display text-2xl font-bold text-brand-700 dark:text-stone-100 sm:text-3xl" data-testid="greeting">{t(greetingKey(today?.hour ?? 12), { name: auth.user.name })}</h1>;
     const has = (p) => (auth.permissions ?? []).includes(p);
@@ -94,10 +93,12 @@ export default function TeacherHome({ stats }) {
                 <ActionTile icon={BookOpenIcon} title={t('nav.assignments')} href={route('assignments.index')} />
                 <ActionTile icon={CalendarDaysIcon} title={t('nav.my_timetable')} href={route('timetable.mine')} />
                 <ActionTile icon={AcademicCapIcon} title={t('nav.my_after_school')} href={route('optional-services.mine')} />
-                {has('parent-messages') && (
-                    <ActionTile icon={BellIcon} title={t('nav.messages')} href={route('messages.index')} />
-                )}
-                <ActionTile icon={MegaphoneIcon} title={t('nav.announcements')} href={route('announcements.index')} />
+                <ActionTile
+                    icon={ChatBubbleOvalLeftEllipsisIcon}
+                    title={t('menu.chat', 'Chat')}
+                    href={route('chat.index')}
+                    badge={chatUnread > 0 ? { text: String(chatUnread), tone: 'danger' } : undefined}
+                />
                 <ActionTile icon={CalendarIcon} title={t('nav.calendar')} href={route('calendar.index')} />
                 {(has('leave-request') || has('leave-approve')) && (
                     <ActionTile icon={CalendarDaysIcon} title={t('nav.my_leave')} href={route('leave-requests.mine')} />

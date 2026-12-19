@@ -28,10 +28,17 @@ class ControllerAuthorizationAuditTest extends TestCase
         'App\Http\Controllers\Auth\AuthenticatedSessionController@create' => 'the login page itself',
         'App\Http\Controllers\Auth\AuthenticatedSessionController@store' => 'LoginRequest::authenticate() does the real check',
         'App\Http\Controllers\Auth\AuthenticatedSessionController@destroy' => 'signing out needs no permission',
+        'App\Http\Controllers\Auth\AuthenticatedSessionController@portal' => "the Android app's signed-out front door: a static page with no data",
+        'App\Http\Controllers\ReportCardLookupController@form' => 'the public report-card code form: a static page; show() does the rate-limited lookup',
         'App\Http\Controllers\Auth\PasswordResetLinkController@create' => 'the forgot-password page itself',
         'App\Http\Controllers\Auth\PasswordResetLinkController@store' => 'rate-limited by the password_reset limiter; reveals nothing about which accounts exist',
         'App\Http\Controllers\Auth\NewPasswordController@create' => 'the reset-password page itself',
         'App\Http\Controllers\Auth\NewPasswordController@store' => 'the reset token itself is the credential (Password::reset())',
+        'App\Http\Controllers\ProfileController@updateSidebarPreferences' => "only the signed-in person's own menu preference",
+        'App\Http\Controllers\ReportCardController@computeReportCard' => 'not a route: the shared report-card math, only called from actions that authorize first',
+        'App\Http\Controllers\ChatController@list' => "only the signed-in person's own conversations (Conversation::for(\$user))",
+        'App\Http\Controllers\ChatController@unread' => "only the signed-in person's own unread count",
+        'App\Http\Controllers\ChatController@contacts' => 'only people ChatContacts::for() says this person may reach',
         'App\Http\Controllers\Auth\InvitationController@show' => 'unknown/used/revoked/expired links all render the same generic page, by design',
         'App\Http\Controllers\Auth\InvitationController@accept' => 'the invitation token itself is the credential',
         'App\Http\Controllers\Auth\EmailVerificationNotificationController@store' => 'only ever acts on the already-authenticated requester\'s own account',
@@ -75,7 +82,6 @@ class ControllerAuthorizationAuditTest extends TestCase
         'App\Http\Controllers\FamilyController@timetable' => 'the requester\'s own linked children, via isGuardianOf()',
         'App\Http\Controllers\FamilyController@homework' => 'the requester\'s own linked children, via isGuardianOf()',
         'App\Http\Controllers\ReportCardController@family' => 'the requester\'s own linked children, via isGuardianOf()',
-        'App\Http\Controllers\ParentMessageController@inbox' => 'scoped per-role to the requester\'s own students/sections inside the method',
     ];
 
     public function test_every_controller_action_checks_authorization_or_is_explicitly_whitelisted(): void

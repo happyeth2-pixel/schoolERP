@@ -21,7 +21,6 @@ Artisan::command('inspire', function () {
 // own scheduler then dispatches whichever of the tasks below is actually due. `onOneServer()` on each task
 // means this is also safe to add on more than one instance later without duplicate runs.
 Schedule::command('security:prune')->dailyAt('23:00')->timezone(config('app.business_timezone'))->onOneServer();
-Schedule::command('announcements:notify-due')->dailyAt('06:00')->timezone(config('app.business_timezone'))->onOneServer();
 Schedule::command('assignments:notify-due-soon')->dailyAt('06:30')->timezone(config('app.business_timezone'))->onOneServer();
 // Was written, but never actually scheduled anywhere -- confirmed by grepping the whole repo for its
 // signature before this line was added. Employment contracts could sit `active` past their end date, and

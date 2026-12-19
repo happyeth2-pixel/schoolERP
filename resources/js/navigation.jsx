@@ -1,4 +1,6 @@
 import {
+    SwatchIcon,
+    ChatBubbleOvalLeftEllipsisIcon,
     AcademicCapIcon,
     ArrowUpCircleIcon,
     BanknotesIcon,
@@ -23,7 +25,6 @@ import {
     ExclamationTriangleIcon,
     HeartIcon,
     HomeIcon,
-    MegaphoneIcon,
     PencilIcon,
     PencilSquareIcon,
     SpeakerWaveIcon,
@@ -95,6 +96,7 @@ export function buildNavSections({ role, permissions = [], t = (key, fallback) =
             label: s('settings', 'Settings'),
             items: [
                 { label: m('school_details', 'School Details'), route: 'school-settings.edit', enabled: has('manage-school-settings'), show: has('manage-school-settings'), icon: Cog6ToothIcon },
+                { label: m('appearance', 'Colours and look'), route: 'appearance.edit', enabled: role === 'owner', show: role === 'owner', icon: SwatchIcon },
                 { label: m('contact_inquiries', 'Contact Messages'), route: 'contact-inquiries.index', enabled: has('manage-school-settings'), show: has('manage-school-settings'), icon: ChatBubbleLeftRightIcon },
                 { label: m('website_gallery', 'Website Gallery'), route: 'gallery.index', enabled: has('manage-school-settings'), show: has('manage-school-settings'), icon: PhotoIcon },
                 { label: m('website_text', 'Website Text'), route: 'site-content.edit', params: { page: 'home' }, enabled: has('manage-school-settings'), show: has('manage-school-settings'), icon: PencilSquareIcon },
@@ -215,10 +217,8 @@ export function buildNavSections({ role, permissions = [], t = (key, fallback) =
             id: 'communication',
             label: s('communication', 'Communication'),
             items: [
-                { label: n('announcements', 'Announcements'), route: 'announcements.index', enabled: true, icon: MegaphoneIcon },
+                { label: m('chat', 'Chat'), route: 'chat.index', enabled: true, icon: ChatBubbleOvalLeftEllipsisIcon },
                 { label: n('calendar', 'Calendar'), route: 'calendar.index', enabled: true, icon: CalendarDaysIcon },
-                { label: n('complaints', 'Complaints'), route: 'complaints.index', enabled: true, show: has('manage-complaints') || isAuditor, icon: ChatBubbleLeftRightIcon },
-                { label: n('messages', 'Messages'), route: 'messages.index', enabled: true, show: has('parent-messages') || isAuditor, icon: ChatBubbleLeftRightIcon },
             ].filter((i) => i.show !== false),
         });
     }
@@ -348,10 +348,8 @@ export function buildNavSections({ role, permissions = [], t = (key, fallback) =
                 { label: n('family_invoices', 'Fees & Payments'), route: 'family.invoices', enabled: true, icon: BanknotesIcon },
                 { label: n('homework', 'Homework'), route: 'family.homework', enabled: true, icon: BookOpenIcon },
                 { label: n('family_timetable', 'Timetable'), route: 'family.timetable', enabled: true, icon: CalendarDaysIcon },
-                { label: n('announcements', 'Announcements'), route: 'announcements.index', enabled: true, icon: MegaphoneIcon },
+                { label: m('chat', 'Chat'), route: 'chat.index', enabled: true, icon: ChatBubbleOvalLeftEllipsisIcon },
                 { label: n('calendar', 'Calendar'), route: 'calendar.index', enabled: true, icon: CalendarDaysIcon },
-                { label: n('complaints', 'Complaints'), route: 'complaints.index', enabled: true, icon: ChatBubbleLeftRightIcon },
-                { label: n('messages', 'Messages'), route: 'messages.index', enabled: true, icon: ChatBubbleLeftRightIcon },
             ],
         });
     }

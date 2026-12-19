@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Models\Announcement;
 use App\Models\Enrollment;
 use App\Models\Exam;
 use App\Models\OptionalService;
@@ -15,7 +14,7 @@ use Tests\Concerns\BuildsSchool;
 use Tests\TestCase;
 
 /**
- * The remaining complex forms after their redesign: moving a class up, announcements, extra services, exams and the
+ * The remaining complex forms after their redesign: moving a class up, extra services, exams and the
  * student's details. The screens changed; these pin what the pages are given and that every rule the old forms
  * relied on still holds (scope, capacity, dates, duplicate prevention, permissions).
  */
@@ -120,56 +119,6 @@ class ComplexFormsWorkflowTest extends TestCase
 
         $this->assertSame('graduated', $this->studentA->fresh()->status);
         $this->assertSame(1, session('promotion_result')['counts']['graduated']);
-    }
-
-    // ------------------------------------------------------------------ announcements
-
-    public function test_only_announcement_managers_can_open_the_wizard_and_branch_admins_are_fixed_to_their_branch(): void
-    {
-        $this->actingAs($this->makeUser('teacher', $this->branchA->id))->get('/announcements/new')->assertForbidden();
-
-        $mine = $this->page($this->actingAs($this->admin(['manage-announcements']))->get('/announcements/new')->assertOk());
-        $this->assertFalse($mine['canPostSchoolWide']);
-        $this->assertSame([$this->branchA->id], array_column($mine['branches'], 'id'));
-        $this->assertSame(['everyone', 'parents', 'staff'], $mine['audiences']);
-
-        $all = $this->page($this->actingAs($this->owner)->get('/announcements/new')->assertOk());
-        $this->assertTrue($all['canPostSchoolWide']);
-        $this->assertCount(2, $all['branches']);
-        $this->assertSame(SchoolCalendar::today()->toDateString(), $all['today']);
-    }
-
-    public function test_publishing_an_announcement_reports_what_was_made_and_a_past_date_is_refused(): void
-    {
-        $today = SchoolCalendar::today()->toDateString();
-        $this->actingAs($this->owner)->post('/announcements', ['title' => 'Closed Friday', 'body' => 'No school.', 'audience' => 'parents', 'branch_id' => null, 'publish_on' => $today])->assertSessionHasNoErrors();
-
-        $saved = session('announcement_saved');
-        $this->assertSame(['Closed Friday', 'parents', false], [$saved['title'], $saved['audience'], $saved['scheduled']]);
-        $this->assertNull(Announcement::firstOrFail()->branch_id);
-
-        $this->actingAs($this->owner)->post('/announcements', ['title' => 'Old', 'body' => 'x', 'audience' => 'staff', 'publish_on' => SchoolCalendar::today()->subDay()->toDateString()])->assertSessionHasErrors('publish_on');
-        $this->assertSame(1, Announcement::count());
-    }
-
-    public function test_a_scheduled_announcement_says_so_and_a_branch_admin_cannot_post_school_wide(): void
-    {
-        $later = SchoolCalendar::today()->addDays(3)->toDateString();
-        $admin = $this->admin(['manage-announcements']);
-        $this->actingAs($admin)->post('/announcements', ['title' => 'Later', 'body' => 'x', 'audience' => 'everyone', 'branch_id' => $this->branchB->id, 'publish_on' => $later]);
-
-        $this->assertTrue(session('announcement_saved')['scheduled']);
-        $this->assertSame($this->branchA->id, Announcement::firstOrFail()->branch_id, 'their own branch, whatever the form says');
-    }
-
-    public function test_the_announcement_form_requires_the_same_fields_as_before(): void
-    {
-        foreach (['title', 'body', 'audience', 'publish_on'] as $field) {
-            $payload = ['title' => 'T', 'body' => 'B', 'audience' => 'everyone', 'publish_on' => SchoolCalendar::today()->toDateString()];
-            unset($payload[$field]);
-            $this->actingAs($this->owner)->post('/announcements', $payload)->assertSessionHasErrors($field);
-        }
-        $this->actingAs($this->owner)->post('/announcements', ['title' => 'T', 'body' => 'B', 'audience' => 'martians', 'publish_on' => SchoolCalendar::today()->toDateString()])->assertSessionHasErrors('audience');
     }
 
     // ------------------------------------------------------------------ extra services

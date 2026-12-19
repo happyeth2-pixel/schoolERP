@@ -17,6 +17,7 @@ class SchoolSettingsController extends Controller
         return Inertia::render('Settings/School', [
             'school' => array_merge($request->user()->school->toArray(), ['phone' => \App\Support\PhoneNumber::display($request->user()->school->phone)]),
             'missingMarkPolicies' => \App\Models\School::MISSING_MARK_POLICIES,
+            'serverMaxUploadMb' => \App\Support\UploadLimit::serverMaxMb(),
             'branches' => $request->user()->isOrgWide()
                 ? $request->user()->school->branches()->orderBy('name')->get(['id', 'name'])
                 : $request->user()->school->branches()->where('id', $request->user()->branch_id)->get(['id', 'name']),
@@ -65,6 +66,8 @@ class SchoolSettingsController extends Controller
             'allow_overlapping_terms' => ['required', 'boolean'],
             'enabled_languages' => ['required', 'array', 'min:1'],
             'enabled_languages.*' => ['string', 'in:en,am,om,ti'],
+            // largest photo/video/voice/file anyone may send in Chat; never above what the server accepts
+            'chat_max_upload_mb' => ['sometimes', 'required', 'integer', 'min:1', 'max:'.\App\Support\UploadLimit::serverMaxMb()],
         ]);
 
         $request->user()->school->update($validated);

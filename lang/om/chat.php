@@ -1,0 +1,31 @@
+<?php
+
+// Chat (App\Http\Controllers\ChatController, App\Support\ChatContacts)
+return [
+    'cannot_contact' => 'Nama kanaaf ergaa erguu hin dandeessu.',
+    'choose_people' => 'Yoo xiqqaate nama tokko filadhu.',
+    'class_teacher_of' => 'Barsiisaa kutaa :names',
+    'parent_of' => 'Maatii :names',
+    'deleted_account' => 'Herrega haqame',
+    'empty' => 'Ergaa barreessi ykn faayilii dabali.',
+    'file_too_big' => 'Faayiliin kun baay\'ee guddaa dha. Manni barumsaa hanga :mb MB hayyama.',
+    'file_type_blocked' => 'Sababa nageenyaatiin faayiliin akkasii hin ergamu. Akka PDF, suuraa ykn sanadaatti ergi.',
+    'members_added' => 'Namoonni :count dabalamaniiru.',
+    'only_admins_post' => 'Asitti ergaa erguu kan danda\'an bulchitoota garee qofa.',
+    'school_staff' => 'Hojjetaa mana barumsaa',
+    'too_old_to_edit' => 'Ergaawwan erga ergamanii guyyaa 2 qofaaf jijjiiramuu danda\'u.',
+    'members_count' => '{1} miseensa :count|[2,*] miseensota :count',
+    'role_owner' => 'Abbaa qabeenyaa',
+    'role_branch_admin' => 'Bulchaa damee',
+    'role_teacher' => 'Barsiisaa',
+    'role_accountant' => 'Herregaa',
+    'role_auditor' => 'Odiitara',
+    'role_parent' => 'Maatii',
+    'role_student' => 'Barataa',
+    'group_parents' => 'Maatii',
+    'group_staff' => 'Hojjettoota hunda',
+    'group_teachers' => 'Barsiisota',
+    'group_class' => ':class — maatii',
+    'subscribers_count' => '{1} hordofaa :count|[2,*] hordoftoota :count',
+    'automatic_group' => 'Gareen kun mana barumsaatiin ofumaan haaromfama.',
+];

@@ -1,6 +1,6 @@
 import DateInput from '@/Components/DateInput';
 import { BackLink, Button, Card, EmptyState, Input, Page, Select } from '@/Components/ui';
-import useAuditWords from '@/hooks/useAuditWords';
+import useAuditWords, { humanise } from '@/hooks/useAuditWords';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { ArrowDownTrayIcon } from '@heroicons/react/24/outline';
 import { Link, router, usePage } from '@inertiajs/react';

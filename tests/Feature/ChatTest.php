@@ -1,0 +1,171 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ChatMessage;
+use App\Models\Conversation;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Tests\Concerns\BuildsSchool;
+use Tests\TestCase;
+
+/** Chat: who may talk to whom, files and the owner's size limit, privacy of conversations, read state. */
+class ChatTest extends TestCase
+{
+    use BuildsSchool;
+    use RefreshDatabase;
+
+    private User $teacher;     // homeroom teacher of section A
+    private User $otherTeacher; // teaches nobody's homeroom
+    private User $parentA;     // parent of studentA (branch A)
+    private User $parentB;     // parent of studentB (branch B)
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->buildSchool();
+        Storage::fake('local');
+
+        $this->teacher = $this->makeUser('teacher', $this->branchA->id);
+        $this->otherTeacher = $this->makeUser('teacher', $this->branchA->id);
+        $this->sectionA->update(['class_teacher_id' => $this->teacher->id]);
+        $this->parentA = $this->makeUser('parent', $this->branchA->id);
+        $this->parentA->children()->attach($this->studentA->id, ['relationship' => 'mother']);
+        $this->parentB = $this->makeUser('parent', $this->branchB->id);
+        $this->parentB->children()->attach($this->studentB->id, ['relationship' => 'father']);
+    }
+
+    private function direct(User $from, User $to): Conversation
+    {
+        $this->actingAs($from)->post('/chat/direct', ['user_id' => $to->id])->assertRedirect();
+
+        return Conversation::where('type', 'direct')->latest('id')->firstOrFail();
+    }
+
+    public function test_a_parent_can_chat_with_their_childs_class_teacher_but_not_other_teachers_or_parents(): void
+    {
+        $c = $this->direct($this->parentA, $this->teacher);
+        $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['body' => 'Hello teacher'])->assertOk();
+
+        $this->actingAs($this->parentA)->post('/chat/direct', ['user_id' => $this->otherTeacher->id])->assertForbidden();
+        $this->actingAs($this->parentA)->post('/chat/direct', ['user_id' => $this->parentB->id])->assertForbidden();
+        $this->actingAs($this->teacher)->post('/chat/direct', ['user_id' => $this->parentB->id])->assertForbidden();
+
+        $names = collect($this->actingAs($this->parentA)->getJson('/chat/contacts')->json('contacts'))->pluck('id');
+        $this->assertTrue($names->contains($this->teacher->id));
+        $this->assertFalse($names->contains($this->otherTeacher->id));
+        $this->assertFalse($names->contains($this->parentB->id));
+    }
+
+    public function test_staff_in_other_branches_cannot_reach_each_other_but_the_owner_reaches_everyone(): void
+    {
+        $teacherB = $this->makeUser('teacher', $this->branchB->id);
+        $this->actingAs($this->teacher)->post('/chat/direct', ['user_id' => $teacherB->id])->assertForbidden();
+        $this->actingAs($this->owner)->post('/chat/direct', ['user_id' => $teacherB->id])->assertRedirect();
+        $this->actingAs($this->owner)->post('/chat/direct', ['user_id' => $this->parentB->id])->assertRedirect();
+    }
+
+    public function test_starting_the_same_chat_twice_reuses_it(): void
+    {
+        $a = $this->direct($this->teacher, $this->parentA);
+        $b = $this->direct($this->parentA, $this->teacher);
+        $this->assertSame($a->id, $b->id);
+        $this->assertSame(1, Conversation::count());
+    }
+
+    public function test_outsiders_cannot_read_messages_or_files(): void
+    {
+        $c = $this->direct($this->parentA, $this->teacher);
+        $this->actingAs($this->parentA)->post("/chat/{$c->id}/messages", ['file' => UploadedFile::fake()->image('report.jpg')], ['Accept' => 'application/json'])->assertOk();
+        $m = ChatMessage::firstOrFail();
+        $this->assertSame('image', $m->kind);
+
+        $this->actingAs($this->otherTeacher)->get("/chat/{$c->id}")->assertForbidden();
+        $this->actingAs($this->otherTeacher)->getJson("/chat/{$c->id}/messages")->assertForbidden();
+        $this->actingAs($this->otherTeacher)->get("/chat/files/{$m->id}")->assertForbidden();
+        $this->actingAs($this->teacher)->get("/chat/files/{$m->id}")->assertOk();
+    }
+
+    public function test_files_over_the_owners_limit_and_dangerous_types_are_refused(): void
+    {
+        $this->school->update(['chat_max_upload_mb' => 1]);
+        $c = $this->direct($this->parentA, $this->teacher);
+
+        $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['file' => UploadedFile::fake()->create('big.pdf', 2048, 'application/pdf')])
+            ->assertStatus(422)->assertJsonValidationErrors('file');
+        $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['file' => UploadedFile::fake()->create('virus.exe', 10)])
+            ->assertStatus(422)->assertJsonValidationErrors('file');
+        $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['file' => UploadedFile::fake()->create('notes.pdf', 100, 'application/pdf')])->assertOk();
+        $this->assertSame(1, ChatMessage::count());
+    }
+
+    public function test_the_owner_or_an_admin_sets_the_limit_and_it_never_exceeds_the_server(): void
+    {
+        $server = \App\Support\UploadLimit::serverMaxMb();
+        $payload = fn ($mb) => array_merge($this->school->only(['name', 'calendar_preference', 'missing_mark_policy', 'discount_limit_percent', 'waiver_limit_amount', 'payment_due_days', 'allow_overlapping_terms']), [
+            'calendar_preference' => $this->school->calendar_preference ?? 'both', 'missing_mark_policy' => $this->school->missing_mark_policy ?? 'exclude',
+            'discount_limit_percent' => 10, 'waiver_limit_amount' => 1000, 'payment_due_days' => 14, 'allow_overlapping_terms' => false,
+            'enabled_languages' => ['en'], 'chat_max_upload_mb' => $mb,
+        ]);
+
+        $this->actingAs($this->owner)->patch('/settings/school', $payload(5))->assertSessionHasNoErrors();
+        $this->assertSame(5, (int) $this->school->fresh()->chat_max_upload_mb);
+        $this->actingAs($this->owner)->patch('/settings/school', $payload($server + 1))->assertSessionHasErrors('chat_max_upload_mb');
+        $this->actingAs($this->teacher)->patch('/settings/school', $payload(5))->assertForbidden();
+    }
+
+    public function test_unread_counts_and_read_ticks(): void
+    {
+        $c = $this->direct($this->parentA, $this->teacher);
+        $id = $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['body' => 'one'])->json('message.id');
+        $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['body' => 'two']);
+
+        $this->assertSame(2, $this->actingAs($this->teacher)->getJson('/chat/unread')->json('count'));
+        $this->assertSame(0, $this->actingAs($this->parentA)->getJson('/chat/unread')->json('count'));
+
+        $this->actingAs($this->teacher)->postJson("/chat/{$c->id}/read", ['up_to' => $id + 1])->assertOk();
+        $this->assertSame(0, $this->actingAs($this->teacher)->getJson('/chat/unread')->json('count'));
+        $this->assertSame($id + 1, $this->actingAs($this->parentA)->getJson("/chat/{$c->id}/messages")->json('others_read_up_to'));
+    }
+
+    public function test_only_the_sender_edits_and_deleted_messages_are_hidden_but_kept(): void
+    {
+        $c = $this->direct($this->parentA, $this->teacher);
+        $id = $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['body' => 'secret'])->json('message.id');
+
+        $this->actingAs($this->teacher)->patchJson("/chat/messages/{$id}", ['body' => 'changed'])->assertForbidden();
+        $this->actingAs($this->teacher)->deleteJson("/chat/messages/{$id}")->assertForbidden();
+        $this->actingAs($this->parentA)->patchJson("/chat/messages/{$id}", ['body' => 'fixed'])->assertOk()->assertJsonPath('message.edited', true);
+        $this->actingAs($this->parentA)->deleteJson("/chat/messages/{$id}")->assertOk()->assertJsonPath('message.body', null);
+
+        $this->assertSoftDeleted('chat_messages', ['id' => $id]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'chat.message_deleted']);
+    }
+
+    public function test_a_teacher_makes_a_class_parents_group_and_a_notice_board_group_blocks_replies(): void
+    {
+        $this->actingAs($this->teacher)->post('/chat/groups', [
+            'title' => 'Grade A parents', 'section_ids' => [$this->sectionA->id, $this->sectionB->id], 'only_admins_post' => true,
+        ])->assertRedirect();
+        $g = Conversation::where('type', 'group')->firstOrFail();
+
+        // only section A's parent: the teacher is not homeroom of B, so B's families are not added
+        $this->assertEqualsCanonicalizing([$this->teacher->id, $this->parentA->id], $g->participants()->pluck('user_id')->all());
+        $this->actingAs($this->teacher)->postJson("/chat/{$g->id}/messages", ['body' => 'Trip on Friday'])->assertOk();
+        $this->actingAs($this->parentA)->postJson("/chat/{$g->id}/messages", ['body' => 'ok'])->assertForbidden();
+
+        $this->actingAs($this->parentA)->post('/chat/groups', ['title' => 'x', 'user_ids' => [$this->teacher->id]])->assertForbidden();
+        $this->assertDatabaseHas('audit_logs', ['action' => 'chat.group_created']);
+    }
+
+    public function test_a_direct_chat_becomes_read_only_when_the_teacher_is_no_longer_the_class_teacher(): void
+    {
+        $c = $this->direct($this->parentA, $this->teacher);
+        $this->sectionA->update(['class_teacher_id' => $this->otherTeacher->id]);
+
+        $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['body' => 'still there?'])->assertForbidden();
+        $this->actingAs($this->parentA)->get("/chat/{$c->id}")->assertOk()->assertInertia(fn ($p) => $p->where('active.can_post', false));
+    }
+}

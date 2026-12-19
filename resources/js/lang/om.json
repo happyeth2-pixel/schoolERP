@@ -530,36 +530,6 @@
                 "Kaardiin bu'aa yeroo hundaa qabxii maxxanfame irraa yeroo dhugaa keessatti herregama — namni giddu galeessa harkaan hin galchu."
             ]
         },
-        "complaints_staff": {
-            "title": "Komii Hordofuu",
-            "blurb": "Komiin hundi eenyu akka erge fi ilmaan kamiif akka ta'e agarsiisa.",
-            "diagram": {
-                "submits": "Maatiin Galcha",
-                "inbox": "Saanduqa Kee",
-                "inbox_sub": "yeroo dhaqqabaatti beeksifama",
-                "resolved": "Furameera",
-                "resolved_sub": "maatiin beeksifama"
-            },
-            "steps": [
-                "Komiin kutaa/gargar-qoodama ammaa mucaa ofumaan agarsiisa, akkasumas obboleeyyan galmaa'an kamiyyuu — kophaatti barbaaduu hin barbaachisu.",
-                "Haala isaa jijjiiri (Banaa / Adeemsa irra / Furame) yaada dabali — maatiin yaada sana argee beeksifama."
-            ]
-        },
-        "complaints_family": {
-            "title": "Komii Galchuu",
-            "blurb": "Mana barumsaatiif waan tokko himi, yeroo furamu beeki.",
-            "diagram": {
-                "write": "Barreessi",
-                "write_sub": "mucaa filadhu, filannoo",
-                "sees": "Hojjettoonni Argu",
-                "notified": "Beeksifamta",
-                "notified_sub": "yeroo furamu"
-            },
-            "steps": [
-                "Komii → Komii Haaraa. Yoo ijoollee tokkoo ol qabaatte, kan ilaallatu filadhu (ykn waliigalaa taasisi).",
-                "Yeroo kamiyyuu Komii jalatti hordofi — Komii Koo kan kee qofa agarsiisa."
-            ]
-        },
         "paying_invoice": {
             "title": "Invoice Kaffaluu",
             "blurb": "Ala keessatti kaffali, ergasii ragaa kenni.",
@@ -580,6 +550,28 @@
             "title": "Waan Argitu",
             "blurb": "Waan hunda, dubbisuu qofa.",
             "body": "Iddoo tarree ykn qabduun baasii hojii murtaa'eef jiru hunda (Barattoota, Invoice, Argamuu, Kaffaltii...), eeyyama hojii sanaa utuu hin qabaatin ofumaan ni argita. Wanti ati gonkumaa hin argine qabduu \"Ida'i,\" \"Gulaali,\" ykn \"Balleessi\" jedhu. Waan tokko jijjiiruu yaaltee qabduu sana argachuu yoo dadhabde, kun dogoggora miti — herregni Auditor dhugumatti eessattiyyuu waan tokko jijjiiruu hin danda'u."
+        },
+        "chat": {
+            "title": "Chaatii: oduu, gareewwan fi ergaawwan",
+            "blurb": "Akka Telegram hojjeta: oduu mana barumsaa, gareewwan kutaa fi chaatii dhuunfaa bakka tokkotti.",
+            "diagram": {
+                "open": "Chaatii bani",
+                "open_sub": "mallattoo haasaa gubbaa jiru",
+                "pick": "Chaatii filadhu",
+                "pick_sub": "garee ykn nama tokko",
+                "send": "Barreessi ykn waraabi",
+                "send_sub": "barreeffama, suuraa, sagalee, faayilii"
+            },
+            "steps_family": [
+                "\"Maatii\" oduu mana barumsaa fida, kutaan mucaa keessaniis barsiisaa kutaa wajjin garee mataa isaa qaba. Ofumaan ida'amtu.",
+                "Barsiisaa waa gaafachuuf, garee kutaa banaatii \"…f barreessi\" tuqi, ykn qabduu qalamaa tuqiitii barsiisaa filadhu.",
+                "Ergaa sagalee waraabuuf maayikiroofoonii tuqi. Qabduun waraqaa suuraa, viidiyoo fi faayilii erga."
+            ],
+            "steps_staff": [
+                "Gareewwan mana barumsaa siif qophaa'aniiru: \"Maatii\" (hoggantoota qofatu maxxansa — beeksisa bakka bu'a), \"Hojjettoota hunda\", \"Barsiisota\", fi kutaa tokkoon tokkoof garee barsiisaa kutaatiin hogganamu.",
+                "Oduu \"Maatii\" ykn garee kutaa keessatti maxxansi; namni keessa jiru hundi yeroo sanatti arga. Garee kutaa keessatti odeeffannoo garee irraa maatiin akka deebisan heyyamuu dandeessa.",
+                "Waan dhuunfaaf, qabduu qalamaa tuqiitii nama tokko filadhu."
+            ]
         }
     },
     "wizard": {
@@ -694,7 +686,9 @@
         "section_money": "Maallaqa",
         "section_history": "Seenaa",
         "section_classes": "Kutaalee fi Barsiisuu",
-        "section_reports": "Gabaasawwan"
+        "section_reports": "Gabaasawwan",
+        "appearance": "Halluuwwanii fi bifa",
+        "chat": "Chaatii"
     },
     "home": {
         "today_line": "Har'a • {{weekday}}, {{date}}",
@@ -786,14 +780,6 @@
                 "title": "Beeksisawwan",
                 "desc": "Oduu mana barumsaa irraa"
             },
-            "complaints": {
-                "title": "Komiiwwan",
-                "desc": "Rakkoo mana barumsaatiif himaa, ykn komii hordofaa"
-            },
-            "announcements": {
-                "title": "Beeksisa",
-                "desc": "Wanta mana barumsaan hundaaf hime"
-            },
             "parents": {
                 "title": "Warra ijoollee barbaadi",
                 "desc": "Warra ijoollee yookaan kunuunsaa fi ijoollee isaanii barbaadi"
@@ -817,6 +803,10 @@
             "record_payment": {
                 "title": "Kaffaltii galmeessi",
                 "desc": "Barataa barbaaddu, achiis maallaqa fudhatame galmeessi"
+            },
+            "chat": {
+                "title": "Chaatii",
+                "desc": "Oduu mana barumsaa, garee kutaa fi chaatii dhuunfaa"
             }
         },
         "greeting_morning": "Akkam bulte, {{name}}",
@@ -2276,7 +2266,11 @@
         "purchase_threshold": "Daangaa Bittaa Guddaa (Birrii)",
         "purchase_threshold_hint": "Gaaffiiwwan bittaa hangam kana ol ta'an fudhatama bittaa guddaa barbaadu, kan idileen miti. Garaagarummaa kana dabruuf duwwaa dhiisi.",
         "payment_due_days": "Guyyoota kaffaltii invoisii",
-        "payment_due_days_hint": "Yeroon kaffaltii jalqabee guyyaa meeqa booda maatiin kaffaluu baannaan tureera jedhamee kan invoisii bulchu itti aansee bilbilee gaafatu akka beeksifamu."
+        "payment_due_days_hint": "Yeroon kaffaltii jalqabee guyyaa meeqa booda maatiin kaffaluu baannaan tureera jedhamee kan invoisii bulchu itti aansee bilbilee gaafatu akka beeksifamu.",
+        "p_chat": "Chaatii",
+        "chat_desc": "Suuraa, viidiyoo, ergaa sagalee fi faayilii namoonni chaatii keessatti ergan.",
+        "chat_max_upload": "Faayilii guddaa namoonni erguu danda'an",
+        "chat_max_upload_hint": "MB'n. Sarvarri kun hanga {{max}} MB fudhata."
     },
     "promo": {
         "page_title": "Barattoota guddisuu",
@@ -2513,7 +2507,13 @@
         "teacher_hint": "Barattoota sagantaa kana keessatti galmaa'an qofa ni argu.",
         "teacher_none": "Amma hin murtaa'ne",
         "days_label": "Guyyoota kamitti walga'a?",
-        "day_1": "Wix", "day_2": "Kib", "day_3": "Rob", "day_4": "Kam", "day_5": "Jim", "day_6": "San", "day_7": "Dil",
+        "day_1": "Wix",
+        "day_2": "Kib",
+        "day_3": "Rob",
+        "day_4": "Kam",
+        "day_5": "Jim",
+        "day_6": "San",
+        "day_7": "Dil",
         "r_schedule": "Sagantaa",
         "r_schedule_none": "Amma hin murtaa'ne",
         "schedule_field": "Sagantaa",
@@ -4882,5 +4882,127 @@
         "body_one": "Yeroo muraasaaf namni sirna kana hin fayyadamne. Odeeffannoon kee akka eegamuuf sekondii {{count}} keessatti ni baata.",
         "body_other": "Yeroo muraasaaf namni sirna kana hin fayyadamne. Odeeffannoon kee akka eegamuuf sekondii {{count}} keessatti ni baata.",
         "stay": "Ammallee asan jira"
+    },
+    "appearance": {
+        "title": "Halluuwwanii fi bifa",
+        "desc": "Halluuwwan mana barumsaa filadhu. Namoonni sirna kana fayyadaman hundi ni argu.",
+        "ready_made": "Halluuwwan qophaa'an",
+        "ready_made_hint": "Tokko tuqi. Akka argitu fuulli guutuun ni jijjiirama.",
+        "preset_forest": "Bosona",
+        "preset_navy": "Cuquliisa dukkanaa'aa",
+        "preset_royal": "Cuquliisa",
+        "preset_maroon": "Diimaa dukkanaa'aa",
+        "preset_emerald": "Magariisa",
+        "preset_purple": "Hamaaressa",
+        "preset_teal": "Magariisa cuquliisaa",
+        "preset_charcoal": "Cilee",
+        "own_colours": "Ykn halluuwwan kee filadhu",
+        "primary": "Halluu ijoo",
+        "primary_hint": "Baafata, qabduu fi mataduree irratti fayyada.",
+        "secondary": "Halluu lammaffaa",
+        "secondary_hint": "Calaqqisiisa xixiqqaa fi filannoo baafataa irratti fayyada.",
+        "readable_note": "Halluun tokko dubbisuuf baay'ee ifaa yoo ta'e, barreeffamni akka salphaatti dubbifamuuf sirnichi ofuma isaatiin xiqqoo ni dukkaneessa.",
+        "preview": "Akkamitti akka mul'atu",
+        "preview_hint": "Hanga 'Olkaa'i' tuqxutti warra kaaniif homtuu hin jijjiiramu.",
+        "sample_tile": "Hojii fakkeenyaa",
+        "sample_tile_desc": "Fuula jalqabaa irratti akkas mul'atu.",
+        "sample_button": "Qabduu ijoo",
+        "sample_button2": "Qabduu biraa",
+        "sample_accent": "Barreeffama calaqqisiifame",
+        "sample_badge": "Kaffalameera",
+        "mode": "Fuula ifaa ykn dukkanaa'aa",
+        "mode_user": "Namni tokko tokko ni filata",
+        "mode_user_hint": "Namoonni baafata ofii isaaniitiin ifaa/dukkana jijjiiruu danda'u.",
+        "mode_light": "Yeroo hunda ifaa",
+        "mode_light_hint": "Namni hundi fuula adii arga.",
+        "mode_dark": "Yeroo hunda dukkana",
+        "mode_dark_hint": "Namni hundi fuula dukkanaa'aa arga.",
+        "save": "Halluuwwan olkaa'i",
+        "reset": "Gara halluuwwan jalqabaatti deebisi"
+    },
+    "chat": {
+        "title": "Chaatii",
+        "add": "Dabali",
+        "add_class_parents": "Maatii kutaa tokkoo hunda dabali",
+        "add_people": "Namoota dabali",
+        "admin": "Bulchaa",
+        "attach": "Suuraa, viidiyoo ykn faayilii ergi",
+        "back_to_chats": "Gara chaatiitti deebi'i",
+        "cancel_recording": "Waraabbii haqi",
+        "cannot_post_here": "Chaatii kana dubbisuu dandeessa, garuu as ergaa erguu hin dandeessu.",
+        "choose_chat": "Jalqabuuf chaatii tokko filadhu",
+        "choose_people": "Yoo xiqqaate nama tokko filadhu.",
+        "copy": "Barreeffama garagalchi",
+        "create_group": "Garee uumi",
+        "delete": "Haqi",
+        "delete_confirm": "Ergaan kun namoota hundaaf haa haqamu?",
+        "delete_confirm_hint": "Namni hundi bakka isaa \"Ergaan haqameera\" arga.",
+        "deleted_message": "Ergaan haqameera",
+        "download": "Buufadhu",
+        "edit": "Gulaali",
+        "edited": "gulaalame",
+        "editing": "Ergaa jijjiiri",
+        "empty_hint": "Barsiisaa, maatii ykn hiriyaa hojiitiif barreessuuf qalama tuqi.",
+        "empty_title": "Ammaaf chaatiin hin jiru",
+        "file": "Faayilii",
+        "file_too_big": "Faayiliin kun baay'ee guddaa dha. Manni barumsaa hanga {{mb}} MB hayyama.",
+        "file_too_big_named": "\"{{name}}\" {{size}} MB dha. Manni barumsaa hanga {{mb}} MB hayyama.",
+        "group_info": "Garee",
+        "group_name": "Maqaa garee",
+        "group_name_example": "Fkn. Maatii kutaa 3A",
+        "group_name_needed": "Gareef maqaa kenni.",
+        "group_parents": "Maatii",
+        "group_staff": "Hojjettoota mana barumsaa",
+        "group_teachers": "Barsiisota ijoollee keessanii",
+        "kind_file": "Faayilii",
+        "kind_photo": "Suuraa",
+        "kind_video": "Viidiyoo",
+        "kind_voice": "Ergaa sagalee",
+        "leave_confirm": "Garee kana keessaa baatu?",
+        "leave_group": "Garee keessaa ba'i",
+        "limit_note": "Tokkoon tokkoon hanga {{mb}} MB",
+        "loading": "Fe'amaa jira…",
+        "mic_denied": "Maayikiroofooniin cufameera. Qindaa'ina bilbila keetii keessatti appii kanaaf hayyami, achiis irra deebi'ii yaali.",
+        "mic_unsupported": "Ergaan sagalee meeshaa ykn barbaadduu kana irratti hin hojjetu.",
+        "new_chat": "Chaatii haaraa",
+        "new_group": "Garee haaraa",
+        "no_connection": "Walqunnamtiin interneetii hin jiru. Ergaan kee hin ergamne.",
+        "no_messages_yet": "Ammaaf ergaan hin jiru",
+        "no_people": "Namni agarsiifamu hin jiru. Maqaa biraa yaali.",
+        "older_messages": "Ergaawwan duraanii",
+        "older_messages_hint": "Ergaawwan duraan waa'ee mucaa tokkoo tokkoo",
+        "only_admins_can_post": "Asitti ergaa erguu kan danda'an bulchitoota garee qofa.",
+        "only_admins_post": "Ergaa kan ergan bulchitoota qofa",
+        "only_admins_post_hint": "Akka gabatee beeksisaa: miseensonni ni dubbisu, deebii hin kennan.",
+        "parents_of_class": "Maatii {{name}}",
+        "photo_or_video": "Suuraa ykn viidiyoo",
+        "record_voice": "Ergaa sagalee waraabi",
+        "recording": "Waraabaa jira… erguuf xiyya tuqi",
+        "remove": "Baasi",
+        "remove_confirm": "{{name}} garee keessaa baasuu?",
+        "reply": "Deebisi",
+        "replying_to": "{{name}}f deebisi",
+        "save_edit": "Jijjiirama olkaa'i",
+        "say_hello": "Ammaaf asitti ergaan hin jiru. Nagaa jedhi!",
+        "search": "Chaatii barbaadi",
+        "search_people": "Maqaa ykn bilbilaan barbaadi",
+        "send": "Ergi",
+        "send_failed": "Ergaan erguu hin dandeenye. Irra deebi'ii yaali.",
+        "send_voice": "Ergaa sagalee ergi",
+        "start_chat": "Chaatii jalqabi",
+        "tap_for_info": "miseensota ilaaluuf tuqi",
+        "to_newest": "Gara ergaawwan haaraatti deemi",
+        "today": "Har'a",
+        "too_big_for_server": "Faayiliin kun sarvaraaf baay'ee guddaa dha.",
+        "type_message": "Ergaa",
+        "unread_messages": "Ergaawwan hin dubbifamne",
+        "yesterday": "Kaleessa",
+        "you": "Ati",
+        "write_to": "{{name}}f barreessi",
+        "system_about_parents": "Oduu mana barumsaa maatii hundaaf. Asitti kan maxxansu mana barumsaa qofa — waan gaafachuu barbaaddu yoo jiraate, dhuunfaan barreessi.",
+        "system_about_class": "Barsiisaa kutaa fi maatii kutaa kanaa. Namni kutaa keessa jiru hundi ofumaan ida'ama.",
+        "system_about_staff": "Namoota mana barumsaa keessa hojjetan hunda. Namoonni garee kana ofumaan seenu, ba'u.",
+        "system_about_teachers": "Barsiisota hunda, hoggantoota mana barumsaa wajjin. Namoonni garee kana ofumaan seenu, ba'u.",
+        "open_class_group": "Garee kutaa bani"
     }
 }

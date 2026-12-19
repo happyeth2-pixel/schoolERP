@@ -29,11 +29,11 @@ class NotificationPresenter
         $data = $n->data;
 
         return match (class_basename($n->type)) {
-            'AnnouncementPublished' => route('announcements.index'),
+            'AnnouncementPublished' => route('chat.index'),   // announcements are now the school's channels in Chat
             'StudentMarkedAbsent', 'AttendanceCorrected' => isset($data['student_id']) ? route('family.attendance', ['student' => $data['student_id']]) : null,
             'InvoiceGenerated', 'PaymentRefunded', 'InvoiceOverdue' => isset($data['invoice_id']) ? route('invoices.show', $data['invoice_id']) : null,
             'PaymentVerified', 'PaymentRejected' => self::invoiceUrlForPayment($data['payment_id'] ?? null),
-            'ComplaintSubmitted', 'ComplaintUpdated' => isset($data['complaint_id']) ? route('complaints.show', $data['complaint_id']) : null,
+            'ComplaintSubmitted', 'ComplaintUpdated' => route('chat.index'),   // complaints moved into Chat
             'LowStockAlert' => isset($data['item_id']) ? route('inventory-items.show', $data['item_id']) : null,
             'RequisitionSubmitted', 'RequisitionApproved', 'RequisitionRejected' => isset($data['requisition_id']) ? route('requisitions.show', $data['requisition_id']) : null,
             'AssetAssigned', 'AssetRepairCompleted' => isset($data['asset_id']) ? route('assets.show', $data['asset_id']) : null,

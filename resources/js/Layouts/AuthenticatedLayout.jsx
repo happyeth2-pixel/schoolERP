@@ -7,10 +7,12 @@ import i18n from '@/i18n';
 import { buildNavSections } from '@/navigation';
 import { canGoBack, onHistoryChange } from '@/navHistory';
 import { announce } from '@/notifySound';
-import { getStoredTheme, setTheme } from '@/theme';
+import { getStoredTheme, schoolForcesMode, setTheme } from '@/theme';
 import {
     Bars3Icon,
     BellIcon,
+    ChatBubbleOvalLeftEllipsisIcon,
+    CheckIcon,
     ChevronDoubleLeftIcon,
     ChevronDoubleRightIcon,
     ChevronDownIcon,
@@ -28,7 +30,8 @@ import { useTranslation } from 'react-i18next';
 
 const LANGUAGE_NAMES = { en: 'English', am: 'አማርኛ', om: 'Afaan Oromoo', ti: 'ትግርኛ' };
 
-function LanguageSwitcher() {
+/** Language choices, shown inside the profile menu (the header's place for them now holds the chat icon). */
+function LanguageChoices() {
     const { auth, locale } = usePage().props;
     const enabled = auth.school?.enabled_languages ?? ['en'];
 
@@ -41,22 +44,70 @@ function LanguageSwitcher() {
     };
 
     return (
-        <Dropdown>
-            <Dropdown.Trigger>
-                <IconButton icon={GlobeAltIcon} label={i18n.t('layout.language')} />
-            </Dropdown.Trigger>
-            <Dropdown.Content align="right">
-                {enabled.map((code) => (
-                    <button
-                        key={code}
-                        onClick={() => choose(code)}
-                        className={`block min-h-[48px] w-full px-4 py-3 text-left text-base md:min-h-0 md:py-2 md:text-sm ${code === locale ? 'font-semibold text-brand-600 dark:text-brand-400' : 'text-stone-700 dark:text-stone-300'} hover:bg-stone-100 dark:hover:bg-stone-700`}
-                    >
-                        {LANGUAGE_NAMES[code] ?? code}
-                    </button>
-                ))}
-            </Dropdown.Content>
-        </Dropdown>
+        <div className="border-t border-stone-100 py-1 dark:border-stone-700" role="group" aria-label={i18n.t('layout.language')} data-testid="profile-languages">
+            <p className="flex items-center gap-2 px-4 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
+                <GlobeAltIcon className="h-4 w-4" aria-hidden="true" />
+                {i18n.t('layout.language')}
+            </p>
+            {enabled.map((code) => (
+                <button
+                    key={code}
+                    type="button"
+                    onClick={() => choose(code)}
+                    aria-pressed={code === locale}
+                    className={`flex min-h-[48px] w-full items-center justify-between px-4 py-3 text-start text-base md:min-h-0 md:py-2 md:text-sm ${code === locale ? 'font-semibold text-brand-700 dark:text-brand-300' : 'text-stone-700 dark:text-stone-300'} hover:bg-stone-100 dark:hover:bg-stone-800`}
+                >
+                    {LANGUAGE_NAMES[code] ?? code}
+                    {code === locale && <CheckIcon className="h-5 w-5" aria-hidden="true" />}
+                </button>
+            ))}
+        </div>
+    );
+}
+
+/**
+ * The chat icon in the header, with the number of unread messages. Kept current by the live channel and, when
+ * that is not available, by a light check every 30 seconds.
+ */
+function ChatButton() {
+    const { t } = useTranslation();
+    const { chatUnread = 0, auth } = usePage().props;
+    const [count, setCount] = useState(chatUnread);
+    useEffect(() => setCount(chatUnread), [chatUnread]);
+
+    useEffect(() => {
+        if (!auth?.user?.id) return undefined;
+        const refresh = () => {
+            if (document.hidden) return;
+            window.axios.get(route('chat.unread')).then((r) => setCount(r.data.count)).catch(() => {});
+        };
+        const timer = setInterval(refresh, 30000);
+        const onChange = () => refresh();
+        window.addEventListener('chat:unread-changed', onChange);
+        let channel;
+        const onMessage = (e) => { if (e.message?.sender?.id !== auth.user.id) refresh(); };
+        const onRead = (e) => { if (e.user_id === auth.user.id) refresh(); };
+        if (window.Echo) {
+            channel = window.Echo.private(`App.Models.User.${auth.user.id}`);
+            channel.listen('.chat.message', onMessage);
+            channel.listen('.chat.read', onRead);
+        }
+        return () => {
+            clearInterval(timer);
+            window.removeEventListener('chat:unread-changed', onChange);
+            channel?.stopListening('.chat.message', onMessage);
+            channel?.stopListening('.chat.read', onRead);
+        };
+    }, [auth?.user?.id]);
+
+    return (
+        <IconButton
+            icon={ChatBubbleOvalLeftEllipsisIcon}
+            onClick={() => router.visit(route('chat.index'))}
+            label={count > 0 ? `${t('chat.title')} (${count})` : t('chat.title')}
+            badge={count > 0 ? (count > 99 ? '99+' : count) : null}
+            data-testid="header-chat"
+        />
     );
 }
 
@@ -181,7 +232,7 @@ function SidebarLink({ item, collapsed }) {
                 active ? 'bg-[var(--glass-active-bg)] font-semibold text-white' : 'text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]'
             }`}
         >
-            {Icon && <Icon className={`h-5 w-5 shrink-0 ${active ? 'text-[#D9B978]' : 'text-[var(--glass-brass)]'}`} />}
+            {Icon && <Icon className={`h-5 w-5 shrink-0 ${active ? 'text-gold-300' : 'text-[var(--glass-brass)]'}`} />}
             {!collapsed && <span className="flex-1">{item.label}</span>}
             {badge && (
                 <span className={`flex h-5 min-w-[1.25rem] shrink-0 items-center justify-center rounded-full px-1 text-[11px] font-semibold ${collapsed ? 'absolute -right-1 -top-1' : ''} ${active ? 'bg-white text-[var(--glass-ink)]' : 'bg-[var(--glass-brass-text)] text-white'}`}>
@@ -217,7 +268,7 @@ function MobileNavTile({ item }) {
                 active ? 'border-[var(--glass-active-bg)] bg-[var(--glass-active-bg)] text-white' : 'border-[var(--glass-border)] bg-[var(--glass-surface)] text-[var(--glass-ink-body)]'
             }`}
         >
-            {item.icon && <item.icon className={`h-7 w-7 ${active ? 'text-[#D9B978]' : 'text-[var(--glass-brass)]'}`} aria-hidden="true" />}
+            {item.icon && <item.icon className={`h-7 w-7 ${active ? 'text-gold-300' : 'text-[var(--glass-brass)]'}`} aria-hidden="true" />}
             {item.label}
             {badge && (
                 <span className={`absolute right-2 top-2 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full px-1 text-[11px] font-bold ${active ? 'bg-white text-[var(--glass-ink)]' : 'bg-[var(--glass-brass-text)] text-white'}`}>
@@ -626,7 +677,7 @@ export default function AuthenticatedLayout({ header, children }) {
                                 {auth.branch.name}
                             </span>
                         )}
-                        <LanguageSwitcher />
+                        <ChatButton />
                         <NotificationBell />
                         <Dropdown>
                             <Dropdown.Trigger>
@@ -652,14 +703,15 @@ export default function AuthenticatedLayout({ header, children }) {
                                 <Dropdown.Link href={route('profile.edit')}>
                                     {t('layout.profile')}
                                 </Dropdown.Link>
-                                <button
+                                {!schoolForcesMode() && <button
                                     type="button"
                                     onClick={toggleTheme}
                                     className="flex min-h-[48px] w-full items-center gap-2 px-4 py-3 text-start text-base leading-5 text-stone-700 transition duration-150 ease-in-out hover:bg-stone-100 focus:bg-stone-100 focus:outline-none md:min-h-0 md:py-2 md:text-sm dark:text-stone-300 dark:hover:bg-stone-800 dark:focus:bg-stone-800"
                                 >
                                     {isDark ? <SunIcon className="h-5 w-5 shrink-0" aria-hidden="true" /> : <MoonIcon className="h-5 w-5 shrink-0" aria-hidden="true" />}
                                     {isDark ? t('layout.light_theme') : t('layout.dim_theme')}
-                                </button>
+                                </button>}
+                                <LanguageChoices />
                                 <Dropdown.Link
                                     href={route('logout')}
                                     method="post"

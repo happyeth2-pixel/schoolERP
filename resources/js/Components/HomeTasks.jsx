@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
  *  else they are allowed to do one tap away under "More things you can do". */
 export default function HomeTasks({ stats }) {
     const { t } = useTranslation();
-    const { auth, notifications, today } = usePage().props;
+    const { auth, notifications, today, chatUnread } = usePage().props;
     const permissions = auth.permissions ?? [];
     const has = (perm) => permissions.includes(perm);
 
@@ -18,7 +18,7 @@ export default function HomeTasks({ stats }) {
     const { persona, main, more } = pickTasks({ role: auth.role, has, navRoutes, stats, unread: notifications?.unreadCount ?? 0 });
 
     const badgeFor = (task) => {
-        const b = task.badge?.({ stats, unread: notifications?.unreadCount ?? 0 });
+        const b = task.badge?.({ stats, unread: notifications?.unreadCount ?? 0, chatUnread: chatUnread ?? 0 });
         if (!b || !b.count) return null;
         return b.kind === 'waiting'
             ? { text: t('home.waiting', { count: b.count }), tone: 'warning' }

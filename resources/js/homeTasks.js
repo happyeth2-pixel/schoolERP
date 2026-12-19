@@ -5,7 +5,7 @@ import {
     BellIcon,
     BriefcaseIcon,
     BuildingOffice2Icon,
-    ChatBubbleLeftRightIcon,
+    ChatBubbleOvalLeftEllipsisIcon,
     CheckBadgeIcon,
     ClipboardDocumentCheckIcon,
     Cog6ToothIcon,
@@ -14,7 +14,6 @@ import {
     DocumentTextIcon,
     IdentificationIcon,
     MagnifyingGlassIcon,
-    MegaphoneIcon,
     PencilSquareIcon,
     PresentationChartBarIcon,
     ShieldCheckIcon,
@@ -75,8 +74,7 @@ export const TASKS = {
 
     // ---- everyone / more
     notifications: { icon: BellIcon, route: 'notifications.index', navRoute: 'notifications.index', badge: (ctx) => ({ kind: 'new', count: ctx.unread }) },
-    announcements: { icon: MegaphoneIcon, route: 'announcements.index', navRoute: 'announcements.index' },
-    complaints: { icon: ChatBubbleLeftRightIcon, route: 'complaints.index', navRoute: 'complaints.index' },
+    chat: { icon: ChatBubbleOvalLeftEllipsisIcon, route: 'chat.index', navRoute: 'chat.index', badge: (ctx) => ({ kind: 'new', count: ctx.chatUnread }) },
     branches: { icon: BuildingOffice2Icon, route: 'branches.index', navRoute: 'branches.index' },
     school_details: { icon: Cog6ToothIcon, route: 'school-settings.edit', navRoute: 'school-settings.edit' },
     activity_history: { icon: ShieldCheckIcon, route: 'audit-log.index', navRoute: 'audit-log.index' },
@@ -99,13 +97,13 @@ export function personaFor(role, has) {
 // Priority order per persona; the first six the person is authorised for become the big tiles, the rest
 // (plus everything else they may use) sit under "More things you can do". Nothing authorised is ever dropped.
 const PRIORITY = {
-    parent: ['children', 'attendance', 'parent_fees', 'report_card', 'notifications', 'complaints', 'announcements'],
+    parent: ['chat', 'children', 'attendance', 'parent_fees', 'report_card', 'notifications'],
     // taking attendance and the teacher's own class are the first thing on their home page (TeacherHome), so they are not repeated as tiles
-    teacher: ['enter_marks', 'notifications', 'announcements'],
-    accountant: ['check_payments', 'invoices', 'refunds', 'fees', 'notifications', 'announcements'],
+    teacher: ['chat', 'enter_marks', 'notifications'],
+    accountant: ['check_payments', 'invoices', 'refunds', 'fees', 'chat', 'notifications'],
     frontdesk: ['register_student', 'find_student', 'record_payment', 'print_id', 'parents'],
     admin: ['students', 'staff', 'classes', 'fees', 'check_payments', 'attendance_summary'],
-    auditor: ['students', 'attendance_summary', 'invoices', 'activity_history', 'complaints', 'classes'],
+    auditor: ['students', 'attendance_summary', 'invoices', 'activity_history', 'classes', 'chat'],
 };
 
 const MAX_TILES = 6;

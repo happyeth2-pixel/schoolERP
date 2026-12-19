@@ -2,12 +2,11 @@
 
   * home: no sidebar at all, no stray greeting text -- a child roster (name + grade, non-interactive),
     the money-owed banner when relevant, and every button listed flat, together, on the one screen
-    (Report card, School fees, Attendance, Homework, Messages, Results, Timetable, Announcements,
-    Calendar, Complaints, Help) -- nothing tucked behind a second "more" page
+    (Chat, Report card, School fees, Attendance, Homework, Results, Timetable, Calendar, Help) -- nothing tucked behind a second "more" page
   * each button is a real, large tap target and leads somewhere real: Attendance -> the existing
     attendance page (its own child switcher, today's status, day cards); Report card -> one card per
     child with View/Download; School fees -> a small hub (See bills / What's not paid / Payment
-    history), each a filtered view of the same bill timeline; Messages -> the inbox
+    history), each a filtered view of the same bill timeline; Chat -> the school's groups and private chats
   * the bill page: how to pay, copy the account number, "I paid the full amount" is a single button that
     jumps straight to the proof step (no typing a number for the common case), the proof upload, own
     payments
@@ -96,8 +95,8 @@ with sync_playwright() as p:
     page.goto(f"{BASE}/dashboard"); page.wait_for_selector("[data-testid=parent-home]")
     check("home: no sidebar at all", page.locator("aside").count() == 0)
     check("home: the child roster shows both children's names and grades, not clickable radios", page.get_by_test_id("child-roster").inner_text().count(K1[1].split()[0]) >= 1 and K2[1].split()[0] in page.get_by_test_id("child-roster").inner_text())
-    tiles = page.get_by_role("link", name=re.compile("Attendance|Report card|School fees|Homework|Messages|Results|Timetable|Announcements|Calendar|Complaints|Help"))
-    check("home: every button is listed flat on the one screen, each a real tap target", tiles.count() >= 11 and min(tiles.evaluate_all("els => els.map(e => e.offsetHeight)")) >= 100)
+    tiles = page.get_by_role("link", name=re.compile("Attendance|Report card|School fees|Homework|Chat|Results|Timetable|Calendar|Help"))
+    check("home: every button is listed flat on the one screen, each a real tap target", tiles.count() >= 9 and min(tiles.evaluate_all("els => els.map(e => e.offsetHeight)")) >= 100)
     check("home: there is no second 'more' page to hide behind", page.get_by_role("link", name="Other things").count() == 0)
     page.screenshot(path=f"{SHOTS}/1_home_desktop.png", full_page=True)
 
@@ -145,17 +144,14 @@ with sync_playwright() as p:
     r = ctx.request.get(f"{BASE}/students/{K1[0]}/report-card.pdf")
     check("report card: the PDF really downloads for the first child", r.status == 200 and "pdf" in r.headers.get("content-type", ""), str(r.status))
 
-    # ================================================================ 5. messages
+    # ================================================================ 5. chat (replaces Messages, Announcements and Complaints)
     page.goto(f"{BASE}/dashboard"); page.wait_for_selector("[data-testid=parent-home]")
-    msg_tile = page.get_by_role("link", name="Messages")
-    check("home: no unread messages yet shows no badge on the Messages button", msg_tile.locator("text=/^\\d+$/").count() == 0)
     for i, (title, read) in enumerate([("Payment accepted", False), ("Attendance corrected", False), ("Announcement", True), ("Old news", True)]):
         q("insert into notifications (id, type, notifiable_type, notifiable_id, data, read_at, created_at, updated_at) values (?, 'test', 'App\\Models\\User', ?, ?, ?, datetime('now', ?), datetime('now'))", str(uuid.uuid4()), PARENT[0], json.dumps({"title": title, "body": f"Body of {title}"}), "2026-01-01 00:00:00" if read else None, f"-{i} minute")
-    page.reload(); page.wait_for_selector("[data-testid=parent-home]")
-    check("home: 2 unread messages shows as a badge on the Messages button", "2" in page.get_by_role("link", name="Messages").inner_text())
-    page.get_by_role("link", name="Messages").click()
-    page.wait_for_selector("[data-testid=conversation-list]")
-    check("messages page: each conversation says who it reaches", page.get_by_test_id("conversation-contact").count() >= 1)
+    page.get_by_role("link", name="Chat").first.click()
+    page.wait_for_selector("[data-testid=chat-list]")
+    rows = page.locator("[data-testid=chat-list] li").all_inner_texts()
+    check("chat: the parent is already in the school's Parents channel and their child's class group", any(r.startswith("Parents") for r in rows) and any("— parents" in r for r in rows), str(rows[:4]))
 
     # ================================================================ 6. notifications page
     q("update notifications set read_at=null where notifiable_id=? and data like '%Payment accepted%'", PARENT[0])
@@ -172,7 +168,7 @@ with sync_playwright() as p:
     page.wait_for_url(re.compile("/my/homework"))
     check("home: Homework is on the home page, not behind a second page", "/my/homework" in page.url)
     check("homework page: has a big back-to-home button", page.get_by_role("link", name=re.compile("Back to home")).first.evaluate(H) >= 44)
-    for name, path_part in [("Results", "/my/results"), ("Timetable", "/my/timetable"), ("Announcements", "/announcements"), ("Calendar", "/calendar"), ("Complaints", "/complaints"), ("Help", "/help")]:
+    for name, path_part in [("Chat", "/chat"), ("Results", "/my/results"), ("Timetable", "/my/timetable"), ("Calendar", "/calendar"), ("Help", "/help")]:
         page.goto(f"{BASE}/dashboard"); page.wait_for_selector("[data-testid=parent-home]")
         page.get_by_role("link", name=name).click()
         page.wait_for_url(re.compile(re.escape(path_part)))
@@ -235,7 +231,7 @@ with sync_playwright() as p:
     # ================================================================ 11. Amharic
     q("update users set locale='am' where email='parent@demo.test'")
     raw = re.compile(r"\b(?:parent|verify|attendance)\.[a-z_]+\b")
-    for path in ["/dashboard", "/my/payments", "/my/attendance", f"/invoices/{bill_id}", f"/students/{K1[0]}/report-card", "/notifications", "/my/report-cards", "/my/homework", "/my/results", "/my/timetable", "/announcements", "/calendar", "/complaints", "/help"]:
+    for path in ["/dashboard", "/my/payments", "/my/attendance", f"/invoices/{bill_id}", f"/students/{K1[0]}/report-card", "/notifications", "/my/report-cards", "/my/homework", "/my/results", "/my/timetable", "/chat", "/calendar", "/help"]:
         mpage.goto(f"{BASE}{path}"); mpage.wait_for_selector("header h2")
         check(f"Amharic: no raw translation keys on {path}, and it fits a phone", not raw.search(mpage.inner_text("body")) and mpage.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), str(raw.findall(mpage.inner_text('body'))[:3]))
     mpage.goto(f"{BASE}/dashboard"); mpage.wait_for_selector("[data-testid=parent-home]")

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 // Pages/AuditLog/Index.jsx already used (moved here, unchanged, so Components/owner/CampusActivityFeed.jsx
 // can share it instead of re-inventing its own English-only "verb + noun" concatenation -- which doesn't
 // hold up across languages, e.g. English's "a" vs "an").
-const humanise = (s) => String(s).replaceAll('_', ' ').replaceAll('.', ' ');
+export const humanise = (s) => String(s).replaceAll('_', ' ').replaceAll('.', ' ');
 
 export default function useAuditWords() {
     const { t, i18n } = useTranslation();

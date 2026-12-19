@@ -1,0 +1,31 @@
+<?php
+
+// Chat (App\Http\Controllers\ChatController, App\Support\ChatContacts)
+return [
+    'cannot_contact' => 'ለዚህ ሰው መልእክት መላክ አይችሉም።',
+    'choose_people' => 'ቢያንስ አንድ ሰው ይምረጡ።',
+    'class_teacher_of' => 'የ:names የክፍል አስተማሪ',
+    'parent_of' => 'የ:names ወላጅ',
+    'deleted_account' => 'የተሰረዘ መለያ',
+    'empty' => 'መልእክት ይጻፉ ወይም ፋይል ያያይዙ።',
+    'file_too_big' => 'ይህ ፋይል በጣም ትልቅ ነው። ትምህርት ቤቱ እስከ :mb MB ይፈቅዳል።',
+    'file_type_blocked' => 'ለደህንነት ሲባል ይህ ዓይነት ፋይል መላክ አይቻልም። እንደ PDF፣ ፎቶ ወይም ሰነድ ይላኩት።',
+    'members_added' => ':count ሰዎች ተጨምረዋል።',
+    'only_admins_post' => 'እዚህ መልእክት መላክ የሚችሉት የቡድኑ አስተዳዳሪዎች ብቻ ናቸው።',
+    'school_staff' => 'የትምህርት ቤት ሠራተኛ',
+    'too_old_to_edit' => 'መልእክቶችን መቀየር የሚቻለው ከተላኩ በኋላ ባሉት 2 ቀናት ብቻ ነው።',
+    'members_count' => '{1} :count አባል|[2,*] :count አባላት',
+    'role_owner' => 'ባለቤት',
+    'role_branch_admin' => 'የቅርንጫፍ አስተዳዳሪ',
+    'role_teacher' => 'አስተማሪ',
+    'role_accountant' => 'ሒሳብ ሠራተኛ',
+    'role_auditor' => 'ኦዲተር',
+    'role_parent' => 'ወላጅ',
+    'role_student' => 'ተማሪ',
+    'group_parents' => 'ወላጆች',
+    'group_staff' => 'ሁሉም ሠራተኞች',
+    'group_teachers' => 'መምህራን',
+    'group_class' => ':class — ወላጆች',
+    'subscribers_count' => '{1} :count ተከታይ|[2,*] :count ተከታዮች',
+    'automatic_group' => 'ይህ ቡድን በትምህርት ቤቱ በራሱ ይዘመናል።',
+];

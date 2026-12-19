@@ -58,11 +58,11 @@ EXPECT = {  # account -> ordered tile titles the person should see as the big ti
     "owner@demo.test": ["Students", "Staff", "Classes", "School fees", "Check payments", "Attendance report"],
     "principal@demo.test": ["Students", "Staff", "Classes", "School fees", "Check payments", "Attendance report"],
     "registrar@demo.test": ["Register Student", "Find Student", "Print Student Card", "Find Parent", "More"],
-    "teacher@demo.test": ["Enter marks", "Notifications", "Announcements"],
-    "accountant@demo.test": ["Check payments", "Invoices and reports", "School fees", "Notifications", "Announcements"],
-    "cashier@demo.test": ["Check payments", "Invoices and reports", "Notifications", "Announcements"],
-    "parent@demo.test": ["My children", "Attendance", "Fees", "Report card", "Notifications", "Complaints"],
-    "auditor@demo.test": ["Students", "Attendance report", "Invoices and reports", "Activity history", "Complaints", "Classes"],
+    "teacher@demo.test": ["Chat", "Enter marks", "Notifications"],
+    "accountant@demo.test": ["Check payments", "Invoices and reports", "School fees", "Chat", "Notifications"],
+    "cashier@demo.test": ["Check payments", "Invoices and reports", "Chat", "Notifications"],
+    "parent@demo.test": ["Chat", "My children", "Attendance", "Fees", "Report card", "Notifications"],
+    "auditor@demo.test": ["Students", "Attendance report", "Invoices and reports", "Activity history", "Classes", "Chat"],
 }
 
 # pages that must stay closed to each account (the backend is unchanged; this proves the new home did not open anything)

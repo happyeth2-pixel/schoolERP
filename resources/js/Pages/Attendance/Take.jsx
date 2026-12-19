@@ -1,31 +1,20 @@
 import { MarkProgress, STATUSES, statusLabelKey } from '@/Components/AttendanceParts';
 import DateInput from '@/Components/DateInput';
 import DateText from '@/Components/DateText';
-import { Alert, BackLink, Button, Card, Disclosure, EmptyState, Field, Page, SuccessPanel, TextArea, useConfirm } from '@/Components/ui';
+import { Alert, BackLink, Button, Card, Disclosure, EmptyState, Page, SuccessPanel, useConfirm } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { ArrowDownTrayIcon, ChatBubbleLeftRightIcon, CheckIcon, ExclamationTriangleIcon, UsersIcon } from '@heroicons/react/24/outline';
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
+/** A message for the whole class goes to its group in Chat, where the families already are. */
 function MessageClassForm({ sectionId }) {
     const { t } = useTranslation();
-    const { data, setData, post, processing, errors, reset } = useForm({ body: '' });
-
-    const submit = (e) => {
-        e.preventDefault();
-        post(route('sections.messages.broadcast', sectionId), { preserveScroll: true, onSuccess: () => reset('body') });
-    };
-
     return (
-        <Disclosure title={t('messages.class_broadcast_title')} description={t('messages.class_broadcast_desc')}>
-            <form onSubmit={submit} className="space-y-3">
-                <Field id="broadcast_body" label={t('messages.write_label')} error={errors.body}>
-                    <TextArea value={data.body} onChange={(e) => setData('body', e.target.value)} rows={3} maxLength={2000} />
-                </Field>
-                <Button type="submit" busy={processing} disabled={data.body.trim() === ''}>{t('messages.send_to_class_button')}</Button>
-            </form>
-        </Disclosure>
+        <Button as={Link} href={route('sections.chat', sectionId)} variant="secondary" icon={ChatBubbleLeftRightIcon} data-testid="open-class-group">
+            {t('chat.open_class_group')}
+        </Button>
     );
 }
 

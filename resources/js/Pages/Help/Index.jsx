@@ -3,7 +3,7 @@ import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { BackLink } from '@/Components/ui';
 import {
     AcademicCapIcon,
-    ChatBubbleLeftRightIcon,
+    ChatBubbleOvalLeftEllipsisIcon,
     ClipboardDocumentCheckIcon,
     CurrencyDollarIcon,
     HomeIcon,
@@ -190,32 +190,19 @@ export default function Index() {
                         </SectionC>
                     )}
 
-                    {(has('manage-complaints') || isAuditor) && (
-                        <SectionC icon={ChatBubbleLeftRightIcon} title={t('help.complaints_staff.title')} blurb={t('help.complaints_staff.blurb')}>
-                            <Diagram viewBox="0 0 640 70">
-                                <Box x={5} y={12} w={190} h={46} label={t('help.complaints_staff.diagram.submits')} />
-                                <Arrow x1={195} y1={35} x2={230} y2={35} />
-                                <Box x={233} y={12} w={190} h={46} label={t('help.complaints_staff.diagram.inbox')} sub={t('help.complaints_staff.diagram.inbox_sub')} />
-                                <Arrow x1={423} y1={35} x2={458} y2={35} />
-                                <Box x={461} y={12} w={174} h={46} label={t('help.complaints_staff.diagram.resolved')} fill="#059669" sub={t('help.complaints_staff.diagram.resolved_sub')} />
-                            </Diagram>
-                            <StepList items={steps('help.complaints_staff.steps')} />
-                        </SectionC>
-                    )}
+                    <SectionC icon={ChatBubbleOvalLeftEllipsisIcon} title={t('help.chat.title')} blurb={t('help.chat.blurb')}>
+                        <Diagram viewBox="0 0 640 70">
+                            <Box x={5} y={12} w={190} h={46} label={t('help.chat.diagram.open')} sub={t('help.chat.diagram.open_sub')} />
+                            <Arrow x1={195} y1={35} x2={230} y2={35} />
+                            <Box x={233} y={12} w={190} h={46} label={t('help.chat.diagram.pick')} sub={t('help.chat.diagram.pick_sub')} />
+                            <Arrow x1={423} y1={35} x2={458} y2={35} />
+                            <Box x={461} y={12} w={174} h={46} label={t('help.chat.diagram.send')} fill="#059669" sub={t('help.chat.diagram.send_sub')} />
+                        </Diagram>
+                        <StepList items={steps(isFamily ? 'help.chat.steps_family' : 'help.chat.steps_staff')} />
+                    </SectionC>
 
                     {isFamily && (
                         <>
-                            <SectionC icon={ChatBubbleLeftRightIcon} title={t('help.complaints_family.title')} blurb={t('help.complaints_family.blurb')}>
-                                <Diagram viewBox="0 0 640 70">
-                                    <Box x={5} y={12} w={190} h={46} label={t('help.complaints_family.diagram.write')} sub={t('help.complaints_family.diagram.write_sub')} />
-                                    <Arrow x1={195} y1={35} x2={230} y2={35} />
-                                    <Box x={233} y={12} w={190} h={46} label={t('help.complaints_family.diagram.sees')} />
-                                    <Arrow x1={423} y1={35} x2={458} y2={35} />
-                                    <Box x={461} y={12} w={174} h={46} label={t('help.complaints_family.diagram.notified')} fill="#059669" sub={t('help.complaints_family.diagram.notified_sub')} />
-                                </Diagram>
-                                <StepList items={steps('help.complaints_family.steps')} />
-                            </SectionC>
-
                             <SectionC icon={CurrencyDollarIcon} title={t('help.paying_invoice.title')} blurb={t('help.paying_invoice.blurb')}>
                                 <Diagram viewBox="0 0 640 70">
                                     <Box x={5} y={12} w={170} h={46} label={t('help.paying_invoice.diagram.open')} sub={t('help.paying_invoice.diagram.open_sub')} />

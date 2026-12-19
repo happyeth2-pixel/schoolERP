@@ -49,6 +49,10 @@ class School extends Model
         'default_salary_payable_account_id',
         'library_loan_days',
         'library_fine_per_day',
+        'theme_primary',
+        'theme_secondary',
+        'theme_mode',
+        'chat_max_upload_mb',
     ];
 
     protected function casts(): array

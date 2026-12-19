@@ -1,0 +1,31 @@
+<?php
+
+// Chat (App\Http\Controllers\ChatController, App\Support\ChatContacts)
+return [
+    'cannot_contact' => 'ንዚ ሰብ መልእኽቲ ክትሰዱ ኣይትኽእሉን።',
+    'choose_people' => 'እንተወሓደ ሓደ ሰብ ምረጹ።',
+    'class_teacher_of' => 'መምህር ክፍሊ :names',
+    'parent_of' => 'ወላዲ :names',
+    'deleted_account' => 'ዝተደምሰሰ ሕሳብ',
+    'empty' => 'መልእኽቲ ጽሓፉ ወይ ፋይል ኣተሓሕዙ።',
+    'file_too_big' => 'እዚ ፋይል ኣዝዩ ዓቢ እዩ። ቤት ትምህርቲ ክሳብ :mb MB ይፈቕድ።',
+    'file_type_blocked' => 'ንድሕንነት ተባሂሉ እዚ ዓይነት ፋይል ክለኣኽ ኣይከኣልን። ከም PDF፣ ስእሊ ወይ ሰነድ ስደድዎ።',
+    'members_added' => ':count ሰባት ተወሲኾም።',
+    'only_admins_post' => 'ኣብዚ መልእኽቲ ክሰዱ ዝኽእሉ ኣመሓደርቲ ጉጅለ ጥራይ እዮም።',
+    'school_staff' => 'ሰራሕተኛ ቤት ትምህርቲ',
+    'too_old_to_edit' => 'መልእኽትታት ድሕሪ ምልኣኾም ኣብ 2 መዓልቲ ጥራይ ክቕየሩ ይኽእሉ።',
+    'members_count' => '{1} :count ኣባል|[2,*] :count ኣባላት',
+    'role_owner' => 'ዋና',
+    'role_branch_admin' => 'ኣመሓዳሪ ጨንፈር',
+    'role_teacher' => 'መምህር',
+    'role_accountant' => 'ተሓዝ ሕሳብ',
+    'role_auditor' => 'ኦዲተር',
+    'role_parent' => 'ወላዲ',
+    'role_student' => 'ተምሃራይ',
+    'group_parents' => 'ወለዲ',
+    'group_staff' => 'ኩሎም ሰራሕተኛታት',
+    'group_teachers' => 'መምህራን',
+    'group_class' => ':class — ወለዲ',
+    'subscribers_count' => '{1} :count ተኸታሊ|[2,*] :count ተኸታተልቲ',
+    'automatic_group' => 'እዚ ጉጅለ ብቤት ትምህርቲ ባዕሉ ይሕደስ።',
+];

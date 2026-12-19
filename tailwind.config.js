@@ -1,6 +1,9 @@
 import defaultTheme from 'tailwindcss/defaultTheme';
 import forms from '@tailwindcss/forms';
 
+/** A colour scale whose steps read `--c-<name>-<step>` ("R G B"), so the school's chosen colours apply everywhere. */
+const scale = (name, steps) => Object.fromEntries(steps.map((step) => [step, `rgb(var(--c-${name}-${step}) / <alpha-value>)`]));
+
 /** @type {import('tailwindcss').Config} */
 export default {
     // 'class' instead of the default 'media' -- lets users manually
@@ -34,10 +37,10 @@ export default {
                 // same on every screen. It is far darker than the `emerald` used for "Paid"/"Present"
                 // badges, and those badges always carry an icon and a word, so the two never get confused.
                 // 600-900 are all >= 7:1 against white text.
-                brand: {
-                    50: '#EEF5F1', 100: '#D7E8DF', 200: '#B0D0C0', 300: '#7FB29A', 400: '#4F8F74',
-                    500: '#2E6E55', 600: '#1F563F', 700: '#143628', 800: '#0E2A20', 900: '#0A1F17',
-                },
+                // The school's PRIMARY colour, chosen by the owner (Settings > Appearance). Every step is a CSS
+                // variable filled in by App\Support\ThemePalette (defaults: forest green, in app.css), so
+                // `bg-brand-700/50`-style opacity still works.
+                brand: scale('brand', [50, 100, 200, 300, 400, 500, 600, 700, 800, 900]),
                 // The app's neutrals, re-tinted from Tailwind's brown-grey `stone` to the same sage-grey
                 // the sidebar and sign-in screens use (#2A3330 body text, #6B7570 muted, sand #F4F1EA),
                 // so the ~250 files written with `stone-*` match the rest without being touched. Each step
@@ -48,10 +51,8 @@ export default {
                 },
                 // The crest's brass -- the accent next to the forest green (icons, highlights, the ring
                 // around the crest). Never a button colour or a status.
-                gold: {
-                    50: '#FAF6EE', 100: '#F3EBDD', 200: '#E8D8BC', 300: '#D9B978', 400: '#C4A36E',
-                    500: '#B08D57', 600: '#8A6A3E', 700: '#6E5431',
-                },
+                // The SECONDARY colour (defaults to the crest's brass), same mechanism as `brand`.
+                gold: scale('gold', [50, 100, 200, 300, 400, 500, 600, 700]),
                 // The School of Paradise Hills' deep forest green -- the dark structural accent (the
                 // sidebar rail, matching the public site's dark nav/footer) alongside the gold brand colour.
                 // Never used for status/semantic meaning, only chrome, so it can't collide with `emerald`.

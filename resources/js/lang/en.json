@@ -530,36 +530,6 @@
                 "Report cards are always calculated live from published marks — nobody types an average in by hand."
             ]
         },
-        "complaints_staff": {
-            "title": "Handling Complaints",
-            "blurb": "Every complaint shows who sent it and which child it's about.",
-            "diagram": {
-                "submits": "Family Submits",
-                "inbox": "Your Inbox",
-                "inbox_sub": "notified instantly",
-                "resolved": "Resolved",
-                "resolved_sub": "family is notified"
-            },
-            "steps": [
-                "Complaints shows the child's current grade/section automatically, plus any siblings also enrolled — you never have to look that up separately.",
-                "Change its status (Open / In Progress / Resolved) and add a note — the family sees that note and gets notified."
-            ]
-        },
-        "complaints_family": {
-            "title": "Submitting a Complaint",
-            "blurb": "Tell the school something, and know when it's handled.",
-            "diagram": {
-                "write": "Write It",
-                "write_sub": "pick a child, optional",
-                "sees": "Staff Sees It",
-                "notified": "You're Notified",
-                "notified_sub": "when resolved"
-            },
-            "steps": [
-                "Complaints → New Complaint. If you have more than one child, you pick which one it's about (or leave it general).",
-                "Track it any time under Complaints — My Complaints shows only your own."
-            ]
-        },
         "paying_invoice": {
             "title": "Paying an Invoice",
             "blurb": "Pay outside the app, then prove it.",
@@ -580,6 +550,28 @@
             "title": "What You Can See",
             "blurb": "Everything, read-only.",
             "body": "Wherever a list or an export button exists for a specific job (Students, Invoices, Attendance, Payments...), you see it too automatically — without needing that job's permission yourself. What you will never see is an \"Add,\" \"Edit,\" or \"Delete\" button. If you're trying to change something and can't find the button, that's not a bug — Auditor accounts genuinely cannot change anything, anywhere."
+        },
+        "chat": {
+            "title": "Chat: news, groups and messages",
+            "blurb": "Works like Telegram: school news, class groups and private chats in one place.",
+            "diagram": {
+                "open": "Open Chat",
+                "open_sub": "the speech bubble at the top",
+                "pick": "Pick a chat",
+                "pick_sub": "a group or one person",
+                "send": "Write or record",
+                "send_sub": "text, photo, voice, file"
+            },
+            "steps_family": [
+                "\"Parents\" brings news from the school, and your child's class has its own group with the class teacher. You are added automatically.",
+                "To ask the teacher something, open the class group and tap \"Write to …\", or tap the pencil button and choose the teacher.",
+                "Hold the microphone to record a voice message. The paper clip sends photos, videos and files."
+            ],
+            "steps_staff": [
+                "The school's groups are made for you: \"Parents\" (only leaders post — this replaces announcements), \"All staff\", \"Teachers\", and one group for each class led by its class teacher.",
+                "Post news in \"Parents\" or in a class group; everyone in it sees it at once. In a class group you can let parents reply from the group info.",
+                "For anything private, tap the pencil button and choose one person."
+            ]
         }
     },
     "wizard": {
@@ -694,7 +686,9 @@
         "section_money": "Money",
         "section_history": "History",
         "section_classes": "Classes & Teaching",
-        "section_reports": "Reports"
+        "section_reports": "Reports",
+        "appearance": "Colours and look",
+        "chat": "Chat"
     },
     "home": {
         "today_line": "Today • {{weekday}}, {{date}}",
@@ -786,14 +780,6 @@
                 "title": "Notifications",
                 "desc": "News from the school"
             },
-            "complaints": {
-                "title": "Complaints",
-                "desc": "Tell the school about a problem, or follow one up"
-            },
-            "announcements": {
-                "title": "Announcements",
-                "desc": "What the school has told everyone"
-            },
             "parents": {
                 "title": "Find Parent",
                 "desc": "Look up a parent or guardian and their children"
@@ -817,6 +803,10 @@
             "record_payment": {
                 "title": "Record Payment",
                 "desc": "Find the student, then record money received"
+            },
+            "chat": {
+                "title": "Chat",
+                "desc": "School news, your class group and private chats"
             }
         },
         "greeting_morning": "Good morning, {{name}}",
@@ -2276,7 +2266,11 @@
         "purchase_threshold": "Large purchase threshold (ETB)",
         "purchase_threshold_hint": "Purchase requests above this amount need large-purchase approval, not the ordinary one. Leave blank to skip this distinction.",
         "payment_due_days": "Days to pay an invoice",
-        "payment_due_days_hint": "How many days after a billing period starts a family has to pay before it counts as overdue and whoever manages invoices is notified to follow up."
+        "payment_due_days_hint": "How many days after a billing period starts a family has to pay before it counts as overdue and whoever manages invoices is notified to follow up.",
+        "p_chat": "Chat",
+        "chat_desc": "Photos, videos, voice messages and files people send in Chat.",
+        "chat_max_upload": "Largest file people can send",
+        "chat_max_upload_hint": "In MB. This server accepts up to {{max}} MB."
     },
     "promo": {
         "page_title": "Move students up",
@@ -2513,7 +2507,13 @@
         "teacher_hint": "They will see a roster of only the students enrolled in this programme.",
         "teacher_none": "Not decided yet",
         "days_label": "Which days does it meet?",
-        "day_1": "Mon", "day_2": "Tue", "day_3": "Wed", "day_4": "Thu", "day_5": "Fri", "day_6": "Sat", "day_7": "Sun",
+        "day_1": "Mon",
+        "day_2": "Tue",
+        "day_3": "Wed",
+        "day_4": "Thu",
+        "day_5": "Fri",
+        "day_6": "Sat",
+        "day_7": "Sun",
         "r_schedule": "Schedule",
         "r_schedule_none": "Not decided yet",
         "schedule_field": "Schedule",
@@ -4882,5 +4882,127 @@
         "body_one": "Nobody has used the system for a while. You will be signed out in {{count}} second to keep your information safe.",
         "body_other": "Nobody has used the system for a while. You will be signed out in {{count}} seconds to keep your information safe.",
         "stay": "I'm still here"
+    },
+    "appearance": {
+        "title": "Colours and look",
+        "desc": "Choose the school's colours. Everyone who uses the system will see them.",
+        "ready_made": "Ready-made colours",
+        "ready_made_hint": "Tap one. The whole screen changes so you can see it.",
+        "preset_forest": "Forest",
+        "preset_navy": "Navy",
+        "preset_royal": "Royal blue",
+        "preset_maroon": "Maroon",
+        "preset_emerald": "Emerald",
+        "preset_purple": "Purple",
+        "preset_teal": "Teal",
+        "preset_charcoal": "Charcoal",
+        "own_colours": "Or choose your own colours",
+        "primary": "Main colour",
+        "primary_hint": "Used for the menu, buttons and headings.",
+        "secondary": "Second colour",
+        "secondary_hint": "Used for small highlights and the selected menu item.",
+        "readable_note": "If a colour is too light to read, the system makes it a little darker by itself so text stays easy to read.",
+        "preview": "How it looks",
+        "preview_hint": "Nothing changes for others until you press Save.",
+        "sample_tile": "Sample task",
+        "sample_tile_desc": "Home-page tiles will look like this.",
+        "sample_button": "Main button",
+        "sample_button2": "Other button",
+        "sample_accent": "Highlighted text",
+        "sample_badge": "Paid",
+        "mode": "Light or dark screen",
+        "mode_user": "Each person chooses",
+        "mode_user_hint": "People can switch light/dark in their own menu.",
+        "mode_light": "Always light",
+        "mode_light_hint": "Everyone sees a white screen.",
+        "mode_dark": "Always dark",
+        "mode_dark_hint": "Everyone sees a dark screen.",
+        "save": "Save colours",
+        "reset": "Back to the original colours"
+    },
+    "chat": {
+        "title": "Chat",
+        "add": "Add",
+        "add_class_parents": "Add all parents of a class",
+        "add_people": "Add people",
+        "admin": "Admin",
+        "attach": "Send a photo, video or file",
+        "back_to_chats": "Back to chats",
+        "cancel_recording": "Throw away the recording",
+        "cannot_post_here": "You can read this chat, but you can no longer send messages here.",
+        "choose_chat": "Choose a chat to start",
+        "choose_people": "Choose at least one person.",
+        "copy": "Copy text",
+        "create_group": "Create group",
+        "delete": "Delete",
+        "delete_confirm": "Delete this message for everyone?",
+        "delete_confirm_hint": "Everyone will see \"Message deleted\" instead.",
+        "deleted_message": "Message deleted",
+        "download": "Download",
+        "edit": "Edit",
+        "edited": "edited",
+        "editing": "Change message",
+        "empty_hint": "Tap the pencil to write to a teacher, a parent or a colleague.",
+        "empty_title": "No chats yet",
+        "file": "File",
+        "file_too_big": "This file is too big. The school allows up to {{mb}} MB.",
+        "file_too_big_named": "\"{{name}}\" is {{size}} MB. The school allows up to {{mb}} MB.",
+        "group_info": "Group",
+        "group_name": "Group name",
+        "group_name_example": "e.g. Grade 3A parents",
+        "group_name_needed": "Give the group a name.",
+        "group_parents": "Parents",
+        "group_staff": "School staff",
+        "group_teachers": "Your children's teachers",
+        "kind_file": "File",
+        "kind_photo": "Photo",
+        "kind_video": "Video",
+        "kind_voice": "Voice message",
+        "leave_confirm": "Leave this group?",
+        "leave_group": "Leave group",
+        "limit_note": "Up to {{mb}} MB each",
+        "loading": "Loading…",
+        "mic_denied": "The microphone is blocked. Allow the microphone for this app in your phone's settings, then try again.",
+        "mic_unsupported": "Voice messages do not work on this device or browser.",
+        "new_chat": "New chat",
+        "new_group": "New group",
+        "no_connection": "No internet connection. Your message was not sent.",
+        "no_messages_yet": "No messages yet",
+        "no_people": "Nobody to show. Try another name.",
+        "older_messages": "Older messages",
+        "older_messages_hint": "Messages about each child from before",
+        "only_admins_can_post": "Only the group's admins can send messages here.",
+        "only_admins_post": "Only admins can send messages",
+        "only_admins_post_hint": "Like a notice board: members can read but not reply.",
+        "parents_of_class": "Parents of {{name}}",
+        "photo_or_video": "Photo or video",
+        "record_voice": "Record a voice message",
+        "recording": "Recording… tap the arrow to send",
+        "remove": "Remove",
+        "remove_confirm": "Remove {{name}} from the group?",
+        "reply": "Reply",
+        "replying_to": "Reply to {{name}}",
+        "save_edit": "Save change",
+        "say_hello": "No messages here yet. Say hello!",
+        "search": "Search chats",
+        "search_people": "Search by name or phone",
+        "send": "Send",
+        "send_failed": "The message could not be sent. Try again.",
+        "send_voice": "Send voice message",
+        "start_chat": "Start a chat",
+        "tap_for_info": "tap for members",
+        "to_newest": "Go to newest messages",
+        "today": "Today",
+        "too_big_for_server": "This file is too big for the server.",
+        "type_message": "Message",
+        "unread_messages": "Unread messages",
+        "yesterday": "Yesterday",
+        "you": "You",
+        "write_to": "Write to {{name}}",
+        "system_about_parents": "News from the school for every parent. Only the school posts here — to ask something, write to the school privately.",
+        "system_about_class": "The class teacher and the families of this class. Everyone in the class is added automatically.",
+        "system_about_staff": "Everyone who works at the school. People join and leave this group automatically.",
+        "system_about_teachers": "All teachers, with the school leaders. People join and leave this group automatically.",
+        "open_class_group": "Open the class group"
     }
 }

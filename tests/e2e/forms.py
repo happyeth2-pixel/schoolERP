@@ -2,7 +2,6 @@
 
   * Moving a class up (promotion) as four steps - which class, what happens to EACH student (nothing decided for you),
     where they go (seat count, capacity exception), a check - then a result with counts
-  * Announcements as three steps (write / who and when / check, with a preview); nothing preselected for who and when
   * Extra services as four steps (where / what / cost / check); the list as cards, kind change and removal asking first
   * Student details in three folded groups (Main information / More details / Status) with a "you changed ..." note,
     an unsaved-changes guard and a status change that says what it does
@@ -10,7 +9,7 @@
   * Exams as one short form with the term's weight total shown live
   * people without permission; a phone layout; Amharic
 
-Uses the usability-session data and changes it (moves a class, adds announcements/services/exams, changes a student).
+Uses the usability-session data and changes it (moves a class, adds services/exams, changes a student).
 Only run it against that throwaway database:
     bash scripts/usability/prepare-session.sh --serve
     E2E_DB=<repo>/storage/app/usability/session.sqlite python tests/e2e/forms.py
@@ -162,60 +161,7 @@ with sync_playwright() as p:
     page.get_by_role("button", name="Move another class").click(); wait_text(page, "Which class is moving?")
     check("promotion: 'Move another class' starts again at step 1", "Step 1 of 4" in body(page) and nxt(page).is_disabled())
 
-    # ================================================================ 2. announcements
-    page.goto(f"{BASE}/announcements")
-    check("announcements: the list has a large 'Write an announcement' button and no inline form", page.get_by_role("link", name="Write an announcement").evaluate(H) >= 56 and page.locator("textarea").count() == 0)
-    page.get_by_role("link", name="Write an announcement").click(); wait_text(page, "What do you want to say?")
-    check("announcement step 1: 'Step 1 of 3', Next off until title and message", "Step 1 of 3" in body(page) and nxt(page).is_disabled() and "Write a title and a message" in body(page))
-    page.fill("#ann_title", "School closed on Friday"); page.fill("#ann_body", "The school is closed on Friday.\nClasses restart on Monday.")
-    nxt(page).click(); wait_text(page, "Who gets it, and when?")
-    check("announcement step 2: nothing is preselected (who, branch, when)", page.locator("[role=radio][aria-checked=true]").count() == 0 and nxt(page).is_disabled() and "Choose who it is for" in body(page))
-    check("announcement step 2: each audience is explained", "Only parents and guardians see it." in body(page))
-    page.get_by_role("radio", name=re.compile("^Parents")).click()
-    check("announcement step 2: next it asks for the branch, then the time", "Choose the branch" in body(page))
-    page.get_by_role("radio", name=re.compile("^All branches")).click()
-    page.get_by_role("radio", name=re.compile("^Today")).click()
-    check("announcement step 2: Next is on once all three are chosen", nxt(page).is_enabled())
-    nxt(page).click(); wait_text(page, "This is how it will look.")
-    prev = page.locator("[data-testid=preview]").inner_text()
-    check("announcement review: a preview of the title and message, line breaks kept", "School closed on Friday" in prev and "Classes restart on Monday." in prev)
-    check("announcement review: who, branch and when in words; the button says Publish", "parents" in body(page) and "All branches" in body(page) and "Today" in body(page) and page.get_by_role("button", name="Publish announcement").count() == 1)
-    check("announcement review: nothing is saved before the button", q("select count(*) from announcements")[0][0] == 0)
-    page.get_by_role("button", name="Publish announcement").click(); wait_text(page, "The announcement is published")
-    a = q("select title, audience, branch_id, publish_on from announcements")[0]
-    check("announcement: saved for parents, school-wide, today", a[0] == "School closed on Friday" and a[1] == "parents" and a[2] is None and abs((datetime.date.fromisoformat(str(a[3])[:10]) - TODAY).days) <= 1, str(a))
-    page.get_by_role("button", name="Write another announcement").click(); wait_text(page, "What do you want to say?")
-    check("announcement: 'Write another' starts empty", page.input_value("#ann_title") == "" and "Step 1 of 3" in body(page))
-    page.fill("#ann_title", "Fees reminder"); page.fill("#ann_body", "Please pay the term fee.")
-    nxt(page).click(); wait_text(page, "Who gets it, and when?")
-    page.get_by_role("radio", name=re.compile("^Everyone")).click(); page.get_by_role("radio", name=re.compile("^All branches")).click(); page.get_by_role("radio", name=re.compile("^On a later day")).click()
-    check("announcement step 2: choosing a later day asks for the day; Next needs a day after today", page.locator("#ann_date").count() == 1)
-    later = (TODAY + datetime.timedelta(days=4)).isoformat()
-    page.fill("#ann_date", later)
-    nxt(page).click(); wait_text(page, "This is how it will look.")
-    check("announcement review (later day): the button says Schedule and the note says it stays hidden", page.get_by_role("button", name="Schedule announcement").count() == 1 and "stays hidden until the day you chose" in body(page))
-    page.get_by_role("button", name="Schedule announcement").click(); wait_text(page, "The announcement is scheduled")
-    check("announcement: scheduled for the chosen day", str(q("select publish_on from announcements where title='Fees reminder'")[0][0]).startswith(later))
-    page.get_by_role("link", name="See all announcements").click(); page.wait_for_selector("[data-testid=announcement]")
-    sched = page.locator("[data-testid=announcement]").filter(has_text="Fees reminder")
-    check("announcements list: the scheduled one is marked 'Scheduled' for the manager", "Scheduled" in sched.inner_text())
-    sched.get_by_role("button", name="Remove").click()
-    dlg = page.get_by_role("dialog")
-    check("announcements: removing asks first, naming the outcome", "Remove \"Fees reminder\"?" in dlg.inner_text() and dlg.get_by_role("button", name="Remove announcement").count() == 1)
-    dlg.get_by_role("button", name="Cancel").click(); page.wait_for_selector("[role=dialog]", state="detached")
-    check("announcements: Cancel keeps it", q("select count(*) from announcements where title='Fees reminder' and deleted_at is null")[0][0] == 1)
-    sched.get_by_role("button", name="Remove").click(); page.get_by_role("dialog").get_by_role("button", name="Remove announcement").click()
-    check("announcements: confirming removes it (kept as archived)", until(lambda: q("select count(*) from announcements where title='Fees reminder' and deleted_at is null")[0][0] == 0))
-    pctx, pp = login(browser, "parent@demo.test")
-    pp.goto(f"{BASE}/announcements"); pp.wait_for_selector("[data-testid=announcement]")
-    check("announcements: a parent sees the published one, with no write button", "School closed on Friday" in body(pp) and pp.get_by_role("link", name="Write an announcement").count() == 0)
-    check("announcements: a parent cannot open the wizard", status_of(pctx, "/announcements/new") == 403)
-    pp.goto(f"{BASE}/notifications")
-    note = pp.locator("li").filter(has_text="School closed on Friday")
-    check("announcement: publishing notified the parent", note.count() == 1)
-    note.get_by_role("link", name="Open").click(); pp.wait_for_selector("[data-testid=announcement]")
-    check("announcement notification: clicking it opens the announcements page", "/announcements" in pp.url)
-    pctx.close()
+    # (2. announcements: replaced by the school's channels in Chat -- see tests/Feature/ChatGroupsTest.php)
 
     # ================================================================ 3. extra services
     page.goto(f"{BASE}/optional-services")
@@ -394,12 +340,12 @@ with sync_playwright() as p:
 
     # ================================================================ 7. who may not
     tctx, tp = login(browser, "teacher@demo.test")
-    check("teacher: none of the admin forms (promotion, announcement wizard, services wizard, exams)", all(status_of(tctx, u) == 403 for u in ("/promotions", "/announcements/new", "/optional-services/new", "/exams")))
+    check("teacher: none of the admin forms (promotion, services wizard, exams)", all(status_of(tctx, u) == 403 for u in ("/promotions", "/optional-services/new", "/exams")))
     tctx.close()
 
     # ================================================================ 8. phone
     mctx, mp = login(browser, "owner@demo.test", mobile=True)
-    for path, sel, name in (("/promotions", "text=Which class is moving?", "promotion"), ("/announcements/new", "#ann_title", "announcement wizard"), ("/optional-services/new", "[role=radio]", "service wizard"),
+    for path, sel, name in (("/promotions", "text=Which class is moving?", "promotion"), ("/optional-services/new", "[role=radio]", "service wizard"),
                             ("/optional-services", "h1", "services list"), ("/exams", "[data-testid=term-row]", "exams"), (f"/students/{SID}/edit", "[data-testid=details-form]", "student profile")):
         mp.goto(BASE + path); mp.wait_for_selector(sel)
         check(f"phone: {name} has no sideways scroll", overflow(mp) <= 1, str(overflow(mp)))
@@ -414,7 +360,7 @@ with sync_playwright() as p:
     # ================================================================ 9. Amharic
     q("update users set locale='am' where email='owner@demo.test'")
     actx2, ap2 = login(browser, "owner@demo.test")
-    for path, sel, name in (("/promotions", "h1", "promotion"), ("/announcements/new", "#ann_title", "announcement wizard"), ("/optional-services/new", "[role=radio]", "service wizard"), ("/exams", "[data-testid=term-row]", "exams"), (f"/students/{SID}/edit", "[data-testid=details-form]", "student profile")):
+    for path, sel, name in (("/promotions", "h1", "promotion"), ("/optional-services/new", "[role=radio]", "service wizard"), ("/exams", "[data-testid=term-row]", "exams"), (f"/students/{SID}/edit", "[data-testid=details-form]", "student profile")):
         ap2.goto(BASE + path); ap2.wait_for_selector(sel)
         h1 = ap2.locator("[data-testid=details-form]").inner_text() if "student" in name else ap2.locator("h1").first.inner_text()
         check(f"Amharic: {name} is translated (heading), no raw keys", bool(re.search(r"[ሀ-፿]", h1)) and not RAW.search(body(ap2)), f"{h1[:30]!r} {RAW.findall(body(ap2))[:3]}")

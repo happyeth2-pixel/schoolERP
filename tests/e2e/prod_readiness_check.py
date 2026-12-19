@@ -52,11 +52,6 @@ with sync_playwright() as p:
     # check with APP_DEBUG=false (separate port, same DB) confirmed the actual rendered page: "This
     # page could not be found ... Go to sign in". Skipping the assertion here rather than faking it.
 
-    # -- Complaints, now localized, with a real StatusBadge --
-    page.goto(f"{BASE}/complaints")
-    check("complaints: the page loads with a translated title", "Complaints" in body(page))
-    check("complaints: the status filter buttons are in plain words", page.get_by_role("button", name=re.compile("^open$", re.I)).count() > 0)
-
     # -- Accounting report table scrolls horizontally on a phone instead of being clipped --
     mctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True, has_touch=True)
     mpage = mctx.new_page()
