@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>School ERP — User Guide</title>
+<link rel="stylesheet" href="../../shared/doc.css">
+<style>
+  .cover { background: radial-gradient(circle at 80% 20%, rgba(176,141,87,.45), transparent 45%), linear-gradient(160deg, #143628 0%, #0d241a 55%, #2e5e47 100%); }
+  .cover-phones { position: absolute; right: 14mm; bottom: 18mm; display: flex; gap: 5mm; transform: rotate(-6deg); }
+  .cover-phones .phone { width: 46mm; }
+  .cover-phones .phone:nth-child(2) { margin-top: 14mm; }
+  .cover-inner { top: 34mm; }
+  .chapter-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4mm; margin-top: 4mm; }
+  .chapter-grid a { display: block; background: var(--sand); border-radius: 8px; padding: 4mm; color: var(--brand); border-top: 4px solid var(--gold); }
+  .chapter-grid a b { display: block; font-size: 12pt; margin-bottom: 1mm; }
+  .chapter-grid a span { font-size: 9pt; color: var(--muted); }
+  .chapter-grid a .e { font-size: 20pt; display: block; margin-bottom: 1mm; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; align-items: start; margin: 3mm 0 5mm; break-inside: avoid; }
+  .duo .phone { width: 100%; max-width: 70mm; margin: 0 auto; }
+  .caption { text-align: center; font-size: 9pt; color: var(--muted); margin-top: 2mm; }
+  .big-tip { display: flex; gap: 4mm; align-items: center; background: linear-gradient(120deg, #fff7e6, #f4efe6); border: 1px solid #ecd9b2; border-radius: 10px; padding: 4mm 5mm; margin: 4mm 0; break-inside: avoid; }
+  .big-tip .e { font-size: 22pt; }
+  .faq dt { font-weight: 700; color: var(--brand); margin-top: 3mm; }
+  .faq dd { margin: 1mm 0 0 0; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ COVER -->
+<section class="cover">
+  <div class="cover-band"></div>
+  <div class="cover-inner">
+    <p class="kicker">For parents · teachers · office · owners</p>
+    <h1>School ERP</h1>
+    <h2>User Guide</h2>
+    <p class="lead">Simple, picture-by-picture help.<br>Look at the picture, then follow the numbered steps.</p>
+  </div>
+  <div class="cover-phones">
+    <div class="phone"><img src="../images/10_parent_home.png"></div>
+    <div class="phone"><img src="../images/22_chat_class_group.png"></div>
+  </div>
+</section>
+
+<!-- ============================================================ WHAT'S INSIDE -->
+<section class="page">
+  <h2 class="no-num">What is inside</h2>
+  <p>Go straight to the part for you.</p>
+  <div class="chapter-grid">
+    <a href="#start"><span class="e">🚪</span><b>1. Getting started</b><span>Sign in, the top bar, language, Back</span></a>
+    <a href="#chat"><span class="e">💬</span><b>2. Chat</b><span>News, class groups, photos, voice</span></a>
+    <a href="#parents"><span class="e">👨‍👩‍👧</span><b>3. Parents</b><span>Attendance, fees, results</span></a>
+    <a href="#teachers"><span class="e">🧑‍🏫</span><b>4. Teachers</b><span>Attendance, marks, class group</span></a>
+    <a href="#office"><span class="e">🗂️</span><b>5. Front desk</b><span>Register, find, print ID</span></a>
+    <a href="#money"><span class="e">💵</span><b>6. Cashier and accountant</b><span>Collect, check payments, bills</span></a>
+    <a href="#owner"><span class="e">🏫</span><b>7. Owner</b><span>Colours, limits, staff, history</span></a>
+    <a href="#faq"><span class="e">❓</span><b>8. Questions and help</b><span>When something does not work</span></a>
+  </div>
+
+  <h3>Signs you will see everywhere</h3>
+  <div class="icons">
+    <div><span>💬</span><b>Chat</b><br>Messages and school news. A red number means new messages.</div>
+    <div><span>🔔</span><b>Bell</b><br>News about your child or your work: absences, bills, approvals.</div>
+    <div><span>👤</span><b>Your initials</b><br>Your profile, dark mode, language and Log out.</div>
+    <div><span>‹</span><b>Back arrow</b><br>Goes to the page before. It never logs you out.</div>
+    <div><span>✓ ✓✓</span><b>Ticks</b><br>One tick: sent. Two ticks: read.</div>
+    <div><span>📣</span><b>Megaphone</b><br>A school channel: the school writes, you read.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 1 START -->
+<section class="page" id="start">
+  <div class="role-head"><div class="icon">🚪</div><div><h2>Getting started</h2><p>For everyone</p></div></div>
+
+  <div class="step">
+    <div class="phone"><img src="../images/01_login.png"></div>
+    <div>
+      <h4><span class="num">1</span>Sign in</h4>
+      <ol>
+        <li>Choose your language at the top: <b>English, አማርኛ, Afaan Oromoo, ትግርኛ</b>.</li>
+        <li>Type your <b>phone number</b>, for example <kbd>0911 22 33 44</kbd>.</li>
+        <li>Type your <b>password</b>. Tap <b>Show password</b> to check it.</li>
+        <li>Tap the big <b>Log in</b> button.</li>
+      </ol>
+      <div class="tip"><b>First time?</b> The school sends you a link by SMS or gives you a password. Open the link and choose your own password.</div>
+      <div class="warn"><b>Forgot your password?</b> Ask the school office. They will give you a new one.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="phone"><img src="../images/11_profile_menu.png"></div>
+    <div>
+      <h4><span class="num">2</span>The top bar</h4>
+      <ul>
+        <li><b>‹ Back</b> — go to the page before.</li>
+        <li><b>💬 Chat</b> — red number = new messages.</li>
+        <li><b>🔔 Bell</b> — school news about you.</li>
+        <li><b>Your initials</b> — tap to open this menu:
+          <ul><li><b>Profile</b> — your photo and password.</li>
+          <li><b>Switch to dim mode</b> — darker screen at night.</li>
+          <li><b>Language</b> — tap a language; the tick ✓ shows the one in use.</li>
+          <li><b>Log Out</b>.</li></ul></li>
+      </ul>
+      <div class="big-tip"><span class="e">⏱️</span><div><b>You are logged out after 15 minutes of no use.</b> This keeps your child's information safe if you forget your phone somewhere. Just log in again.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 CHAT -->
+<section class="page" id="chat">
+  <div class="role-head"><div class="icon">💬</div><div><h2>Chat</h2><p>Works like Telegram. For parents, teachers and staff.</p></div></div>
+  <p>All messages from the school are in <b>Chat</b>: school news, your child's class group and private messages with the teacher. The school makes the groups for you — you do not need to join anything.</p>
+
+  <div class="step">
+    <div class="phone"><img src="../images/20_chat_list.png"></div>
+    <div>
+      <h4><span class="num">1</span>Your chats</h4>
+      <ul>
+        <li>📣 <b>Parents</b> — news from the school for every family (this replaces the old Announcements page).</li>
+        <li>🎓 <b>Grade 2 A — parents</b> — your child's class with the class teacher. One group for each child's class.</li>
+        <li>👤 <b>A name</b> — a private chat with one person.</li>
+        <li>The <b>green number</b> shows messages you have not read.</li>
+        <li>Search at the top to find a chat quickly.</li>
+      </ul>
+      <div class="tip"><b>Staff see more groups:</b> <i>All staff</i> and <i>Teachers</i> for their branch, plus their own classes.</div>
+    </div>
+  </div>
+
+  <div class="duo">
+    <div>
+      <div class="phone"><img src="../images/21_chat_parents_channel.png"></div>
+      <p class="caption">The Parents channel: read school news.</p>
+    </div>
+    <div>
+      <h4><span class="num">2</span>Read school news</h4>
+      <ol>
+        <li>Tap <b>Parents</b>.</li>
+        <li>New messages appear under <b>Unread messages</b>.</li>
+        <li>Only the school can write here. The bar at the bottom says so.</li>
+        <li>Have a question? Tap <b>Write to …</b> — it opens a private chat with the school.</li>
+      </ol>
+      <div class="big-tip"><span class="e">🔒</span><div>Other parents cannot see your name, phone or messages. Families never see each other in the member list.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="duo">
+    <div>
+      <div class="phone"><img src="../images/22_chat_class_group.png"></div>
+      <p class="caption">The class group: homework and class news from the teacher.</p>
+    </div>
+    <div>
+      <h4><span class="num">3</span>Your child's class group</h4>
+      <ol>
+        <li>Tap the group with your child's class, for example <b>Grade 2 A — parents</b>.</li>
+        <li>The class teacher posts homework, photos of the board and reminders.</li>
+        <li>Tap a photo to see it big.</li>
+        <li>To answer the teacher, tap <b>Write to [teacher's name]</b>.</li>
+      </ol>
+      <div class="tip"><b>Can I write in the group?</b> Only if the teacher allows it. Then the message box appears at the bottom instead of the green button.</div>
+    </div>
+  </div>
+
+  <div class="step">
+    <div class="phone"><img src="../images/24_chat_private.png"></div>
+    <div>
+      <h4><span class="num">4</span>Send a message, photo, file or voice</h4>
+      <ol>
+        <li>Type in the <b>Message</b> box and tap the green <b>send ➤</b> button.</li>
+        <li>📎 <b>Paper clip</b>: send a <b>photo or video</b>, or a <b>file</b> (PDF, Word…).</li>
+        <li>🎤 <b>Microphone</b>: tap to record your voice, tap <b>send</b> when finished. Good if typing is hard.</li>
+        <li>Under your message: <b>✓</b> = sent, <b>✓✓</b> = the teacher has read it.</li>
+      </ol>
+      <div class="warn"><b>File too big?</b> The school sets the largest file (for example 50 MB). A message tells you before anything is sent.</div>
+    </div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="duo">
+    <div>
+      <div class="phone"><img src="../images/23_chat_attach_menu.png"></div>
+      <p class="caption">The paper clip menu.</p>
+    </div>
+    <div>
+      <div class="phone"><img src="../images/25_chat_message_menu.png"></div>
+      <p class="caption">Press and hold a message for more.</p>
+    </div>
+  </div>
+  <h4><span class="num">5</span>Reply, copy, change or delete</h4>
+  <p><b>Press and hold</b> a message (on a computer: right-click). Choose:</p>
+  <ul>
+    <li><b>Reply</b> — your answer shows the message you are answering.</li>
+    <li><b>Copy text</b>.</li>
+    <li><b>Edit</b> — fix a mistake in your own message (up to 2 days).</li>
+    <li><b>Delete</b> — everyone sees "Message deleted". The school keeps a record.</li>
+  </ul>
+
+  <div class="duo">
+    <div>
+      <div class="phone"><img src="../images/26_chat_new.png"></div>
+      <p class="caption">Start a new chat.</p>
+    </div>
+    <div>
+      <h4><span class="num">6</span>Start a new private chat</h4>
+      <ol>
+        <li>On the chat list, tap the round <b>✏️ pencil</b> button at the bottom.</li>
+        <li>Parents see <b>your children's teachers</b> and <b>school staff</b> they can write to.</li>
+        <li>Tap a name. The chat opens.</li>
+      </ol>
+      <div class="tip"><b>Staff:</b> the same button lets you make a <b>new group</b> and add all parents of a class in one tap.</div>
+    </div>
+  </div>
+</section>
+
+<section class="page">
+  <h4><span class="num">7</span>Chat on a computer</h4>
+  <p>On a big screen the list is on the left and the open chat on the right — exactly like Telegram Desktop.</p>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/27_chat_desktop.png"></div>
+</section>
+
+<!-- ============================================================ 3 PARENTS -->
+<section class="page" id="parents">
+  <div class="role-head"><div class="icon">👨‍👩‍👧</div><div><h2>Parents</h2><p>Everything about your children, on your phone</p></div></div>
+
+  <div class="step">
+    <div class="phone"><img src="../images/10_parent_home.png"></div>
+    <div>
+      <h4><span class="num">1</span>Your home page</h4>
+      <ul>
+        <li>At the top: <b>"You have … ETB to pay"</b> if a bill is open. Tap it to pay.</li>
+        <li>Your children's names and classes.</li>
+        <li>Big buttons: <b>Chat, Report card, School fees, Attendance, Homework, Results, Timetable, Calendar, Help</b>.</li>
+      </ul>
+      <div class="tip"><b>More than one child?</b> On each page, tap the child's name at the top to switch.</div>
+    </div>
+  </div>
+
+  <div class="duo">
+    <div>
+      <div class="phone"><img src="../images/12_parent_attendance.png"></div>
+      <p class="caption">Attendance for each child.</p>
+    </div>
+    <div>
+      <h4><span class="num">2</span>Was my child at school?</h4>
+      <ol>
+        <li>Tap <b>Attendance</b>.</li>
+        <li>Choose the child.</li>
+        <li>See <b>today</b> first: Present, Absent, Late, Excused or Sick.</li>
+        <li>Below: this year's percentage and every recorded day.</li>
+      </ol>
+      <div class="big-tip"><span class="e">🔔</span><div>When your child is marked <b>absent</b>, you get a message on the bell right away.</div></div>
+    </div>
+  </div>
+</section>
+
+<section class="page">
+  <div class="duo">
+    <div>
+      <div class="phone"><img src="../images/13_parent_fees.png"></div>
+      <p class="caption">School fees.</p>
+    </div>
+    <div>
+      <h4><span class="num">3</span>Pay school fees</h4>
+      <ol>
+        <li>Tap <b>School fees</b> → <b>See bills</b>.</li>
+        <li>Open the bill. You see the amount and the school's <b>bank accounts</b>.</li>
+        <li>Pay at the bank or by mobile money.</li>
+        <li>Come back to the bill and choose <b>I paid the full amount</b> (or a different amount).</li>
+        <li><b>Add your proof</b>: a <b>photo of the slip</b> and the <b>reference number</b>. Then <b>Check and send</b> → <b>Send to school</b>.</li>
+        <li>The school checks it. You get a message when it is <b>accepted</b> and can download the <b>receipt</b>.</li>
+      </ol>
+      <div class="tip"><b>What's not paid</b> shows everything still open. <b>Payment history</b> shows what you paid and the receipts.</div>
+    </div>
+  </div>
+
+  <div class="duo">
+    <div>
+      <div class="phone"><img src="../images/14_parent_report_cards.png"></div>
+      <p class="caption">Report cards.</p>
+    </div>
+    <div>
+      <div class="phone"><img src="../images/15_parent_results.png"></div>
+      <p class="caption">Results by subject.</p>
+    </div>
+  </div>
+  <h4><span class="num">4</span>Report card and results</h4>
+  <ul>
+    <li><b>Report card</b>: tap <b>View report card</b> to read it, or <b>Download PDF</b> to keep or print it.</li>
+    <li><b>Results</b>: marks for each subject and exam, as soon as the school publishes them.</li>
+    <li><b>Homework</b>: what the teacher set and when it is due.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 4 TEACHERS -->
+<section class="page" id="teachers">
+  <div class="role-head"><div class="icon">🧑‍🏫</div><div><h2>Teachers</h2><p>Attendance, marks and your class group</p></div></div>
+
+  <div class="step">
+    <div class="phone"><img src="../images/30_teacher_home.png"></div>
+    <div>
+      <h4><span class="num">1</span>Your home page</h4>
+      <ul>
+        <li>A greeting and your classes at the top (<b>My Homeroom</b> = you are the class teacher).</li>
+        <li><b>Take Attendance — Grade …</b> for each of your homerooms.</li>
+        <li>Buttons for <b>Enter marks</b>, <b>Chat</b>, homework, your timetable and leave.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="duo">
+    <div>
+      <div class="phone"><img src="../images/31_teacher_attendance_pick.png"></div>
+      <p class="caption">Choose the class.</p>
+    </div>
+    <div>
+      <div class="phone"><img src="../images/33_teacher_attendance_marking.png"></div>
+      <p class="caption">Everyone marked — now save.</p>
+    </div>
+  </div>
+  <h4><span class="num">2</span>Take attendance (2 minutes)</h4>
+  <ol>
+    <li>Tap <b>Take attendance</b> under the class.</li>
+    <li>Today's date is already chosen.</li>
+    <li>Tap <b>Mark everyone present</b>, then change only the children who are <b>Absent, Late, Excused or Sick</b>.</li>
+    <li>The counter shows <b>5 / 5 marked</b>. Tap <b>Save attendance</b>.</li>
+  </ol>
+  <div class="big-tip"><span class="e">📩</span><div>Parents of absent children are told automatically. If you correct an absence later, they are told it was corrected.</div></div>
+</section>
+
+<section class="page">
+  <div class="duo">
+    <div>
+      <div class="phone"><img src="../images/34_teacher_marks.png"></div>
+      <p class="caption">Enter marks: choose the class.</p>
+    </div>
+    <div>
+      <h4><span class="num">3</span>Enter marks</h4>
+      <ol>
+        <li>Tap <b>Enter marks</b> and choose the class.</li>
+        <li>Choose the exam and subject.</li>
+        <li>Type each student's score. A score above the maximum is not accepted.</li>
+        <li>Tap <b>Save</b> any time; tap <b>Submit</b> when the sheet is complete.</li>
+        <li>The principal approves, then the school publishes. Parents see results only after publishing.</li>
+      </ol>
+      <div class="tip"><b>Need to fix a published mark?</b> Ask the principal to reopen the sheet. Every change is recorded.</div>
+    </div>
+  </div>
+
+  <div class="duo">
+    <div>
+      <div class="phone"><img src="../images/35_teacher_class_group.png"></div>
+      <p class="caption">Post homework to your class group.</p>
+    </div>
+    <div>
+      <div class="phone"><img src="../images/36_teacher_group_info.png"></div>
+      <p class="caption">Group info: who is in it, who can write.</p>
+    </div>
+  </div>
+  <h4><span class="num">4</span>Your class group</h4>
+  <ul>
+    <li>You are the <b>Admin</b> of your homeroom's parents group. All families of the class are in it automatically.</li>
+    <li>Write homework, send a photo of the board 📷 or record a voice message 🎤.</li>
+    <li>Tap the group name at the top → <b>Only admins can send messages</b>: tick it to keep it as a notice board, untick it to let parents reply.</li>
+    <li>From the attendance page, <b>Open the class group</b> takes you straight there.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 5 OFFICE -->
+<section class="page" id="office">
+  <div class="role-head"><div class="icon">🗂️</div><div><h2>Front desk</h2><p>Registrar and principal: students and families</p></div></div>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/40_frontdesk_home.png"></div>
+  <p class="caption">"What do you want to do today?" — the front desk home page.</p>
+
+  <h4><span class="num">1</span>Register a new student</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/41_register_step1.png"></div>
+  <ol>
+    <li>Tap <b>Register Student</b>.</li>
+    <li><b>Step 1</b>: the child's names (first, father's, grandfather's), gender, birth date.</li>
+    <li><b>Step 2</b>: branch, grade and class. Places left in the class are shown.</li>
+    <li><b>Step 3</b>: the parent. Type the phone number — if they already have an account (a brother or sister at school), it is found. Otherwise add them.</li>
+    <li><b>Step 4</b>: check everything and tap <b>Register</b>. Print the ID card or send the parent an invitation from the last screen.</li>
+  </ol>
+</section>
+
+<section class="page">
+  <h4><span class="num">2</span>Find a student</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/42_students_list.png"></div>
+  <ul>
+    <li>Type a name, student number or a parent's phone in the search box.</li>
+    <li>Filter by class or status with the buttons.</li>
+    <li><b>Open Student</b> shows the profile: details, guardians, attendance, bills, ID card and a <b>Messages</b> button that opens the chat with the parent.</li>
+  </ul>
+  <div class="tip"><b>ID cards</b> have a QR code. Anyone can scan it to check the card is real — no private details are shown.</div>
+</section>
+
+<!-- ============================================================ 6 MONEY -->
+<section class="page" id="money">
+  <div class="role-head"><div class="icon">💵</div><div><h2>Cashier and accountant</h2><p>Taking money and checking payments</p></div></div>
+  <h4><span class="num">1</span>Collect payments at the counter</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/43_collect_payment.png"></div>
+  <ol>
+    <li>Tap <b>Collect Payments by Class</b> and choose the class.</li>
+    <li>One table shows every family: fill in what each one pays today (tuition, services, books).</li>
+    <li>Save. Receipts are ready to print.</li>
+  </ol>
+</section>
+
+<section class="page">
+  <h4><span class="num">2</span>Check payments sent by parents</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/46_check_payments.png"></div>
+  <ol>
+    <li>Open <b>Check Payments</b>. Each card shows the family, amount, bank and reference.</li>
+    <li>Tap <b>Check this payment</b> and compare the slip with the bank statement.</li>
+    <li><b>Payment Received</b> → confirm <b>Yes, payment received</b>: the bill is updated, a receipt number is made and the parent is told.</li>
+    <li><b>Reject Payment</b> → choose or write the reason (for example "The amount does not match the proof."); the parent is told and can send a new proof.</li>
+    <li>A mistake after accepting is fixed with <b>Record refund</b> or <b>Record reversal</b>.</li>
+  </ol>
+  <div class="warn"><b>"This reference number was already used"</b> — the system found the same bank reference on another payment. Check the slip carefully before accepting.</div>
+  <h4><span class="num">3</span>Bills (invoices)</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/47_invoices.png"></div>
+  <ul>
+    <li>Totals at the top: billed, collected, outstanding.</li>
+    <li><b>Create bills</b> for a month, term or year in one go.</li>
+    <li>Open a bill to give a discount, waive it or refund a payment. Large discounts need the owner's permission.</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 7 OWNER -->
+<section class="page" id="owner">
+  <div class="role-head"><div class="icon">🏫</div><div><h2>Owner</h2><p>Run the whole school</p></div></div>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/50_owner_home.png"></div>
+  <p class="caption">Your home: daily tasks, then "How the school is doing".</p>
+  <h4><span class="num">1</span>Post school news</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/52_owner_chat_desktop.png"></div>
+  <p>Open <b>Chat → Parents</b> and write. Every parent of that branch gets it at once. Use <b>All staff</b> or <b>Teachers</b> for staff news.</p>
+</section>
+
+<section class="page">
+  <h4><span class="num">2</span>Choose the school's colours</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/53_owner_appearance.png"></div>
+  <ol>
+    <li>Menu → <b>Settings → Colours and look</b>.</li>
+    <li>Tap a <b>ready-made pair</b>, or pick your own <b>main colour</b> and <b>second colour</b>.</li>
+    <li>The whole screen changes so you can <b>see it before saving</b>.</li>
+    <li>Choose <b>Light, Dark or Let each person choose</b>, then <b>Save</b>. Everyone sees the new colours, even on the login page.</li>
+  </ol>
+  <div class="tip"><b>Colour too light to read?</b> The system makes it a little darker automatically so text stays readable.</div>
+  <h4><span class="num">3</span>Set the largest file for Chat</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/54_owner_chat_limit.png"></div>
+  <p><b>Settings → School details → Chat</b>: type the largest file in MB, or tap 10 / 25 / 50 / 100 / 200. The server's own limit is shown; you cannot go above it.</p>
+</section>
+
+<section class="page">
+  <h4><span class="num">4</span>Staff and invitations</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/56_owner_staff.png"></div>
+  <p><b>Add a staff member</b>, choose what they may do (teacher, accountant, principal…), and send them an invitation. You can reset a password or switch an account off here.</p>
+  <h4><span class="num">5</span>Activity history — who did what</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/55_owner_activity.png"></div>
+  <p>Every important change is recorded: who, when, and what it was before and after. Search by person, kind of record or date, and export to Excel.</p>
+</section>
+
+<section class="page">
+  <h4><span class="num">6</span>Reports</h4>
+  <div class="desktop"><div class="bar"><i></i><i></i><i></i></div><img src="../images/57_owner_reports.png"></div>
+  <p>Attendance, money, top students and the accounting statements (trial balance, income statement, balance sheet) — each one tap away, ready to download.</p>
+
+  <!-- ============================================================ 8 FAQ -->
+  <h2 id="faq" style="margin-top:8mm">Questions and help</h2>
+  <dl class="faq">
+    <dt>I was logged out. Did I lose anything?</dt>
+    <dd>No. After 15 minutes without use you are logged out for safety. Saved work stays. Log in again.</dd>
+    <dt>Where are Announcements, Complaints and the old Messages?</dt>
+    <dd>They are all in <b>Chat</b> now: news in the <b>Parents</b> channel, questions and complaints in a private chat with the teacher or the school, and your old messages are already in your chats.</dd>
+    <dt>I do not see my child's class group.</dt>
+    <dd>Your child must be in a class for this year and linked to your account. Ask the front desk to check.</dd>
+    <dt>My voice message does not record.</dt>
+    <dd>Allow the microphone when your phone asks. In the Android app: Settings → Apps → School ERP → Permissions → Microphone.</dd>
+    <dt>My payment is still "waiting".</dt>
+    <dd>The accountant checks slips during office hours. You get a bell message when it is accepted or rejected.</dd>
+    <dt>The page is in the wrong language.</dt>
+    <dd>Tap your initials (top right) → choose your language.</dd>
+    <dt>Who do I ask for help?</dt>
+    <dd>Open <b>Help</b> from the menu for short guides, or write to the school office in Chat.</dd>
+  </dl>
+  <p class="end">— School ERP User Guide —</p>
+</section>
+
+</body>
+</html>

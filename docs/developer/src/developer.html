@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>School ERP — Developer Documentation</title>
+<link rel="stylesheet" href="../../shared/doc.css">
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+</head>
+<body>
+
+<!-- ============================================================ COVER -->
+<section class="cover">
+  <div class="cover-band"></div>
+  <div class="cover-inner">
+    <p class="kicker">Technical reference · Version 2026.12</p>
+    <h1>School ERP</h1>
+    <h2>Developer Documentation</h2>
+    <p class="lead">Architecture, requirements, UML diagrams, database design and normalization, workflows, security and deployment for the Laravel + React school management system.</p>
+    <div class="cover-meta">
+      <div><span>Stack</span>Laravel 12 · Inertia 2 · React 18 · Tailwind 3 · MySQL 8</div>
+      <div><span>Scope</span>99 models · 97 controllers · 468 routes · 186 migrations</div>
+      <div><span>Languages</span>English · Amharic · Afaan Oromo · Tigrinya</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ TOC -->
+<section class="page toc">
+  <h2 class="no-num">Contents</h2>
+  <ol>
+    <li><a href="#intro">Introduction</a></li>
+    <li><a href="#overview">System overview</a></li>
+    <li><a href="#arch">Architecture</a></li>
+    <li><a href="#fr">Functional requirements</a></li>
+    <li><a href="#nfr">Non-functional requirements</a></li>
+    <li><a href="#usecase">Use case model</a></li>
+    <li><a href="#class">Class diagrams</a></li>
+    <li><a href="#erd">Database design (ERD)</a></li>
+    <li><a href="#norm">Normalization</a></li>
+    <li><a href="#activity">Activity diagrams</a></li>
+    <li><a href="#sequence">Sequence diagrams</a></li>
+    <li><a href="#state">State machines</a></li>
+    <li><a href="#security">Security and authorization</a></li>
+    <li><a href="#i18n">Localization and theming</a></li>
+    <li><a href="#deploy">Deployment and operations</a></li>
+    <li><a href="#testing">Testing strategy</a></li>
+    <li><a href="#conventions">Conventions for contributors</a></li>
+  </ol>
+</section>
+
+<!-- ============================================================ 1 -->
+<section class="page" id="intro">
+  <h2>Introduction</h2>
+  <h3>Purpose</h3>
+  <p>This document is the technical reference for engineers who build, review, deploy or extend the School ERP. It explains <em>what</em> the system must do (requirements), <em>how</em> it is put together (architecture, classes, database) and <em>why</em> key decisions were made (normalization, authorization, audit).</p>
+  <h3>Audience</h3>
+  <ul>
+    <li><b>Backend developers</b> — Laravel controllers, policies, models, migrations, jobs.</li>
+    <li><b>Frontend developers</b> — Inertia pages, the shared UI kit, translations, theming.</li>
+    <li><b>DevOps</b> — Docker image, Render deployment, environment variables, backups.</li>
+    <li><b>QA</b> — PHPUnit feature tests, Playwright end-to-end suites, the translation parity check.</li>
+  </ul>
+  <h3>Product principles</h3>
+  <div class="cards">
+    <div class="card"><b>Built for first-time computer users.</b> One task per screen, large buttons, plain words, icons with labels, guided step-by-step forms.</div>
+    <div class="card"><b>Never trade away the rules.</b> Permissions, validation, branch scoping, audit trail and financial rules are enforced on the server for every action.</div>
+    <div class="card"><b>Mobile first.</b> Most parents and teachers use phones; every page works at 360&nbsp;px wide and in the Android app.</div>
+    <div class="card"><b>Four languages.</b> Every user-visible string is translated in en / am / om / ti, checked automatically.</div>
+  </div>
+  <h3>Glossary</h3>
+  <table>
+    <tr><th>Term</th><th>Meaning</th></tr>
+    <tr><td>School</td><td>The tenant. Every record belongs to exactly one school.</td></tr>
+    <tr><td>Branch</td><td>A campus of a school. Most staff are scoped to one branch; org-wide staff have <code>branch_id = NULL</code>.</td></tr>
+    <tr><td>Grade / Section</td><td>A grade level (e.g. Grade 5) and a class within it for one academic year (e.g. Grade 5 A).</td></tr>
+    <tr><td>Enrollment</td><td>A student's membership of a section; attendance and marks hang off the enrollment.</td></tr>
+    <tr><td>Homeroom (class) teacher</td><td><code>sections.class_teacher_id</code>; owns attendance and the class chat group.</td></tr>
+    <tr><td>Mark batch</td><td>One exam × section × subject sheet of marks with an approval workflow.</td></tr>
+    <tr><td>School group</td><td>A chat group the system creates and keeps in sync (Parents, All staff, Teachers, each class).</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="page" id="overview">
+  <h2>System overview</h2>
+  <p>The ERP covers the full life of a private school: admissions to graduation, fees to the general ledger, staff contracts to payroll, and communication with families.</p>
+  <div class="mermaid">
+mindmap
+  root((School ERP))
+    People
+      Students and guardians
+      Staff and invitations
+      ID cards with QR
+    Academics
+      Years, terms, grades, sections
+      Attendance by day and period
+      Exams, marks, approval, report cards
+      Timetable and rooms
+      Homework
+    Money
+      Fee structures and services
+      Invoices and payments
+      Refunds, discounts, waivers
+      Bank accounts and receipts
+    Accounting
+      Chart of accounts
+      Journals and periods
+      Financial statements
+    HR and payroll
+      Employees and contracts
+      Leave and staff attendance
+      Performance reviews
+      Payroll with tax and pension
+    Operations
+      Inventory and stock
+      Procurement
+      Assets
+      Library
+    Communication
+      Chat and school groups
+      Notifications
+      Calendar
+      Public website and CMS
+    Oversight
+      Activity history audit
+      Security log
+      Reports center
+  </div>
+  <h3>Roles</h3>
+  <table>
+    <tr><th>Role</th><th>Scope</th><th>Typical work</th></tr>
+    <tr><td><b>Owner</b></td><td>Whole school</td><td>Everything; settings, colours, approvals, finance, staff.</td></tr>
+    <tr><td><b>Branch admin</b></td><td>One branch (or org-wide)</td><td>Principal, registrar or front desk; the exact permission set decides which.</td></tr>
+    <tr><td><b>Teacher</b></td><td>Own classes</td><td>Attendance, marks, homework, class chat group.</td></tr>
+    <tr><td><b>Accountant</b></td><td>Branch or school</td><td>Invoices, payment verification, refunds, accounting.</td></tr>
+    <tr><td><b>Auditor</b></td><td>Read-only</td><td>Sees everything in scope, changes nothing.</td></tr>
+    <tr><td><b>Parent</b></td><td>Own children</td><td>Attendance, results, fees and payments, chat with the class teacher.</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="page" id="arch">
+  <h2>Architecture</h2>
+  <p>A server-rendered single-page application: Laravel owns routing, authorization and data; Inertia hands each page's props to a React component, so there is no separate public JSON API to secure for the main UI.</p>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart LR
+  subgraph Clients
+    B[Web browser]:::c
+    A[Android app<br/>Capacitor WebView]:::c
+  end
+  subgraph Server["Docker container (Render)"]
+    N[Nginx / PHP-FPM]:::s
+    L[Laravel 12<br/>routes · middleware · policies]:::s
+    I[Inertia responses<br/>React pages]:::s
+    Q[Queue worker<br/>notifications, jobs]:::s
+    S[Scheduler<br/>overdue, contracts, due-soon]:::s
+  end
+  R[(Reverb WebSocket<br/>live chat and bell)]:::x
+  DB[(MySQL 8<br/>SQLite in tests)]:::d
+  F[(Storage<br/>public + private disks)]:::d
+  B -- HTTPS --> N
+  A -- HTTPS --> N
+  N --> L --> I
+  L --> DB
+  L --> F
+  L -- broadcast --> R
+  R -- private channel --> B
+  Q --> DB
+  S --> Q
+  classDef c fill:#f4efe6,stroke:#B08D57,color:#143628
+  classDef s fill:#143628,stroke:#0b2118,color:#fff
+  classDef d fill:#e8f0ec,stroke:#143628,color:#143628
+  classDef x fill:#fff7e6,stroke:#B08D57,color:#5a4524
+  </div>
+  <h3>Technology stack</h3>
+  <table>
+    <tr><th>Layer</th><th>Technology</th><th>Notes</th></tr>
+    <tr><td>Backend</td><td>PHP 8.2+, Laravel 12</td><td>Eloquent ORM, form validation, policies, queues, scheduler.</td></tr>
+    <tr><td>Bridge</td><td>Inertia.js 2</td><td>Server routes render React pages; partial reloads with <code>only:</code>.</td></tr>
+    <tr><td>Frontend</td><td>React 18, Vite 7, Tailwind 3</td><td>Shared UI kit in <code>resources/js/Components/ui</code>.</td></tr>
+    <tr><td>Permissions</td><td>spatie/laravel-permission 6</td><td>Roles = tiers; ~90 granular permissions.</td></tr>
+    <tr><td>Real time</td><td>Laravel Reverb + Echo</td><td>Private channel <code>App.Models.User.{id}</code>; falls back to polling.</td></tr>
+    <tr><td>PDF</td><td>barryvdh/laravel-dompdf</td><td>Report cards, receipts, statements, payslips.</td></tr>
+    <tr><td>i18n</td><td>i18next (client), Laravel lang files (server)</td><td>en, am, om, ti; Ethiopian calendar option.</td></tr>
+    <tr><td>Mobile</td><td>Capacitor (Android)</td><td>Wraps the same web app; microphone permission for voice notes.</td></tr>
+  </table>
+  <h3>Request lifecycle</h3>
+  <div class="mermaid">
+sequenceDiagram
+  autonumber
+  participant U as Browser
+  participant M as Middleware
+  participant C as Controller
+  participant P as Policy / Gate
+  participant D as Database
+  participant V as React page
+  U->>M: GET /students/42 (session cookie)
+  M->>M: auth, locale, idle sign-out, throttle
+  M->>C: StudentController@show
+  C->>P: authorize('view', student)
+  P-->>C: allow (same school and branch)
+  C->>D: load student, guardians, enrollment
+  C-->>U: Inertia response (component + props)
+  U->>V: render Students/Show with props
+  </div>
+  <h3>Source layout</h3>
+  <pre>app/
+  Http/Controllers/     97 controllers, one per area (thin; rules live in models/policies/support)
+  Http/Middleware/      HandleInertiaRequests (shared props), locale, idle logout
+  Models/               99 Eloquent models; Concerns/Audited writes the activity history
+  Policies/             StudentPolicy, InvoicePolicy, PaymentPolicy, MarkBatchPolicy …
+  Support/              domain services: ChatContacts, ChatGroups, ThemePalette, UploadLimit, SchoolCalendar …
+  Notifications/ Events/ Console/Commands/
+database/migrations/    186 migrations (schema history)
+resources/js/
+  Pages/                one React page per screen (Inertia component name = path)
+  Components/ui/        Button, Card, Field, ChoiceGroup, StatusBadge, useConfirm …
+  lang/                 en.json am.json om.json ti.json
+lang/                   server-side translations (validation, notifications, chat)
+tests/Feature  tests/Unit  tests/e2e (Playwright)  tests/js (i18n parity)</pre>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="page" id="fr">
+  <h2>Functional requirements</h2>
+  <p>Each requirement has an ID used in tests and change requests. <span class="pill must">Must</span> = required for operation; <span class="pill should">Should</span> = expected.</p>
+
+  <h3>FR-AUTH · Accounts and access</h3>
+  <table class="fr">
+    <tr><td>FR-AUTH-01</td><td>Users sign in with phone number (or email) and password; Ethiopian numbers are accepted in any common format.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-AUTH-02</td><td>New staff and parents join via a one-time invitation link and set their own password.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-AUTH-03</td><td>A session signs out automatically after an idle period (default 15 minutes, <code>SESSION_IDLE_LOGOUT_MINUTES</code>).</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-AUTH-04</td><td>Each user sees only the menu items and data their role, permissions and branch allow.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-AUTH-05</td><td>Users choose their language; the owner may limit which languages the school offers.</td><td><span class="pill should">Should</span></td></tr>
+  </table>
+
+  <h3>FR-STU · Students and families</h3>
+  <table class="fr">
+    <tr><td>FR-STU-01</td><td>Register a student with guardians in a guided wizard; generate a unique student ID number.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-STU-02</td><td>Link one or more guardians to a student; a guardian may have several children.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-STU-03</td><td>Transfer, withdraw or graduate a student, closing the active enrollment.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-STU-04</td><td>Print ID cards with a QR code that can be verified publicly.</td><td><span class="pill should">Should</span></td></tr>
+    <tr><td>FR-STU-05</td><td>Promote a whole class to the next grade at year end, respecting section capacity.</td><td><span class="pill must">Must</span></td></tr>
+  </table>
+
+  <h3>FR-ACA · Academics</h3>
+  <table class="fr">
+    <tr><td>FR-ACA-01</td><td>Configure academic years, terms, grades, sections, subjects and teaching assignments.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-ACA-02</td><td>Homeroom teachers take daily attendance (present, absent, late, excused, sick); marking absent notifies guardians.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-ACA-03</td><td>Teachers enter marks per exam, section and subject; batches move draft → submitted → approved → published.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-ACA-04</td><td>Report cards are computed from published marks using exam weights and the grading scale; downloadable as PDF.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-ACA-05</td><td>Build a weekly timetable without teacher, room or class clashes (override needs permission and reason).</td><td><span class="pill should">Should</span></td></tr>
+    <tr><td>FR-ACA-06</td><td>Teachers post homework; parents see it per child.</td><td><span class="pill should">Should</span></td></tr>
+  </table>
+
+  <h3>FR-FIN · Fees and payments</h3>
+  <table class="fr">
+    <tr><td>FR-FIN-01</td><td>Define fee structures per branch, grade and year with a frequency (monthly, term, yearly, one-off).</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-FIN-02</td><td>Generate invoices in bulk per period; each invoice has items, discount and waiver fields.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-FIN-03</td><td>Parents upload a bank-slip proof; the counter records cash; accountants verify or reject with a reason.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-FIN-04</td><td>Duplicate bank reference numbers are detected before acceptance.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-FIN-05</td><td>Discounts and waivers above the school's limits need the large-discount permission.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-FIN-06</td><td>Refunds are recorded against a verified payment and posted to the ledger.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-FIN-07</td><td>Overdue invoices notify guardians once; statements and receipts print as PDF.</td><td><span class="pill should">Should</span></td></tr>
+  </table>
+
+  <h3>FR-ACC · Accounting</h3>
+  <table class="fr">
+    <tr><td>FR-ACC-01</td><td>Maintain a hierarchical chart of accounts with system accounts that cannot be deleted.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-ACC-02</td><td>Every financial event (payment, refund, payroll, supplier bill) posts a balanced journal entry (Σdebit = Σcredit).</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-ACC-03</td><td>Closed accounting periods reject postings; reopening needs a separate permission.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-ACC-04</td><td>Trial balance, income statement and balance sheet are produced from posted entries.</td><td><span class="pill must">Must</span></td></tr>
+  </table>
+
+  <h3>FR-HR · People, payroll, operations</h3>
+  <table class="fr">
+    <tr><td>FR-HR-01</td><td>Employee records, contracts with expiry reminders, leave allocation and approval, staff attendance.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-HR-02</td><td>Monthly payroll computes gross, Ethiopian income tax brackets, employee and employer pension, and net pay.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-OPS-01</td><td>Inventory by store with receipts, issues, transfers, adjustments, stocktakes and low-stock alerts.</td><td><span class="pill should">Should</span></td></tr>
+    <tr><td>FR-OPS-02</td><td>Procurement: purchase request → approval (large amounts need a second permission) → quotation → PO → goods receipt → supplier bill → payment.</td><td><span class="pill should">Should</span></td></tr>
+    <tr><td>FR-OPS-03</td><td>Library catalogue, loans, renewals, overdue fines; fixed assets with assignment and repair history.</td><td><span class="pill should">Should</span></td></tr>
+  </table>
+
+  <h3>FR-COM · Communication</h3>
+  <table class="fr">
+    <tr><td>FR-COM-01</td><td>Chat with one-to-one and group conversations; text, photos, videos, voice notes and files.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-COM-02</td><td>Who may chat with whom follows one rule (<code>ChatContacts::canContact</code>): staff within branch, staff ↔ parent only through a child they serve, never parent ↔ parent.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-COM-03</td><td>School groups are created and kept in sync automatically: Parents channel per branch, All staff, Teachers, and one parents group per class.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-COM-04</td><td>The owner sets the maximum file size (default 50 MB), capped by the server limit.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-COM-05</td><td>Unread counts, read ticks, reply, edit (2 days), delete (kept for audit as "Message deleted").</td><td><span class="pill should">Should</span></td></tr>
+    <tr><td>FR-COM-06</td><td>In-app notifications for absences, invoices, payments, approvals; school calendar; public website with CMS.</td><td><span class="pill should">Should</span></td></tr>
+  </table>
+
+  <h3>FR-ADM · Administration and oversight</h3>
+  <table class="fr">
+    <tr><td>FR-ADM-01</td><td>Every create/update/delete of audited models is recorded with who, when, before and after values.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-ADM-02</td><td>The owner chooses primary/secondary colours and forces light, dark or per-user mode.</td><td><span class="pill should">Should</span></td></tr>
+    <tr><td>FR-ADM-03</td><td>Security events (failed logins, lockouts) are logged and viewable by authorized staff.</td><td><span class="pill must">Must</span></td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="page" id="nfr">
+  <h2>Non-functional requirements</h2>
+  <table>
+    <tr><th>ID</th><th>Quality</th><th>Requirement</th><th>How it is met</th></tr>
+    <tr><td>NFR-01</td><td>Usability</td><td>A first-time user completes core tasks without training.</td><td>Task-first home tiles, wizards, plain-language labels, 44&nbsp;px+ targets, usability test scripts.</td></tr>
+    <tr><td>NFR-02</td><td>Responsiveness</td><td>Every page works at 360&nbsp;px width with no sideways scroll.</td><td>Mobile-first Tailwind layouts; e2e overflow checks.</td></tr>
+    <tr><td>NFR-03</td><td>Security</td><td>No action without server-side authorization.</td><td>Policies/Gates; <code>ControllerAuthorizationAuditTest</code> fails the build if an action has no check.</td></tr>
+    <tr><td>NFR-04</td><td>Privacy</td><td>Families never see other families' data.</td><td>Guardian-link scoping; uniform 404s for unlinked IDs; member lists hide parents.</td></tr>
+    <tr><td>NFR-05</td><td>Integrity</td><td>Money and marks cannot be silently changed.</td><td>Audit trail, balanced journals, period locks, published-batch locks, soft deletes.</td></tr>
+    <tr><td>NFR-06</td><td>Abuse protection</td><td>Brute force and scraping are throttled.</td><td>Named rate limiters (login, search, export, pdf, invitation, report-card lookup).</td></tr>
+    <tr><td>NFR-07</td><td>Localization</td><td>All UI text in 4 languages.</td><td><code>tests/js/i18n-parity.mjs</code> fails on any missing key.</td></tr>
+    <tr><td>NFR-08</td><td>Availability</td><td>Real-time failure never blocks the action.</td><td>RealtimeBroadcast circuit breaker; chat falls back to 4-second polling.</td></tr>
+    <tr><td>NFR-09</td><td>Performance</td><td>Lists paginate; large groups do not load every member on each poll.</td><td>Pagination, <code>withCount</code>/<code>withMax</code>, indexed foreign keys.</td></tr>
+    <tr><td>NFR-10</td><td>Maintainability</td><td>Changes are covered by tests.</td><td>~1,400 PHPUnit tests, Playwright suites per role.</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="page" id="usecase">
+  <h2>Use case model</h2>
+  <p>Actors on the left and right; use cases in the centre. Lines show who may perform each use case (authorization is enforced by permission, not by role name alone).</p>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart LR
+  OW(("👤 Owner")):::actor
+  BA(("👤 Branch admin")):::actor
+  TE(("👤 Teacher")):::actor
+  AC(("👤 Accountant")):::actor
+  PA(("👤 Parent")):::actor
+  AU(("👤 Auditor")):::actor
+  subgraph SYS["School ERP"]
+    UC1([Register student]):::uc
+    UC2([Take attendance]):::uc
+    UC3([Enter and submit marks]):::uc
+    UC4([Approve and publish results]):::uc
+    UC5([Generate invoices]):::uc
+    UC6([Pay a bill / upload slip]):::uc
+    UC7([Verify payment]):::uc
+    UC8([Chat and school groups]):::uc
+    UC9([Run payroll]):::uc
+    UC10([View activity history]):::uc
+    UC11([Set colours and limits]):::uc
+    UC12([View child's results]):::uc
+  end
+  BA --- UC1
+  TE --- UC2
+  TE --- UC3
+  BA --- UC4
+  OW --- UC4
+  AC --- UC5
+  PA --- UC6
+  AC --- UC7
+  PA --- UC8
+  TE --- UC8
+  OW --- UC8
+  OW --- UC9
+  AU --- UC10
+  OW --- UC10
+  OW --- UC11
+  PA --- UC12
+  classDef actor fill:#fff,stroke:#143628,stroke-width:2px,color:#143628
+  classDef uc fill:#f4efe6,stroke:#B08D57,color:#143628
+  </div>
+  <h3>Use case specification: UC7 Verify payment</h3>
+  <table>
+    <tr><th>Field</th><th>Description</th></tr>
+    <tr><td>Primary actor</td><td>Accountant (permission <code>verify-payments</code>)</td></tr>
+    <tr><td>Precondition</td><td>A payment with status <code>pending</code> exists for an invoice in the actor's branch.</td></tr>
+    <tr><td>Main flow</td><td>1. Open "Check payments". 2. Open the proof image. 3. Compare amount and reference with the bank. 4. Press Accept. 5. System marks verified, issues receipt number, posts journal entry, notifies guardian.</td></tr>
+    <tr><td>Alternative</td><td>4a. Reject with a reason → status <code>rejected</code>, guardian notified. 4b. Reference already used → warning; acceptance requires explicit confirmation.</td></tr>
+    <tr><td>Postcondition</td><td>Invoice balance reduced; audit entry <code>payment.verified</code>; journal balanced.</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="page" id="class">
+  <h2>Class diagrams</h2>
+  <p>Eloquent models are the domain classes. Only the most important attributes and methods are shown. Arrows follow foreign keys (multiplicity on each end).</p>
+  <h3>Core: organisation, people and academics</h3>
+  <div class="mermaid">
+classDiagram
+  direction LR
+  class School {
+    +int id
+    +string name
+    +string theme_primary
+    +string theme_secondary
+    +int chat_max_upload_mb
+    +branches()
+  }
+  class Branch {
+    +int id
+    +string name
+    +bool is_main
+  }
+  class User {
+    +int id
+    +int? branch_id
+    +string name
+    +string phone
+    +string locale
+    +string status
+    +isOrgWide() bool
+    +children() Student[]
+    +isGuardianOf(Student) bool
+  }
+  class Student {
+    +string student_id_number
+    +string first_name
+    +string father_name
+    +string status
+    +guardians() User[]
+    +currentEnrollment() Enrollment
+    +fullName() string
+  }
+  class AcademicYear {
+    +string name
+    +bool is_current
+  }
+  class Term
+  class Grade {
+    +string name
+    +int sort_order
+  }
+  class Section {
+    +string name
+    +int capacity
+    +int? class_teacher_id
+    +canManageSubjectsBy(User) bool
+  }
+  class Enrollment {
+    +date enrolled_on
+    +string status
+  }
+  class Subject
+  class TeachingAssignment
+  class AttendanceRecord {
+    +date date
+    +string status
+  }
+  School "1" --> "*" Branch
+  School "1" --> "*" User
+  School "1" --> "*" AcademicYear
+  AcademicYear "1" --> "*" Term
+  Branch "1" --> "*" Section
+  Grade "1" --> "*" Section
+  AcademicYear "1" --> "*" Section
+  User "0..1" <-- "*" Section : class teacher
+  Student "1" --> "*" Enrollment
+  Section "1" --> "*" Enrollment
+  User "*" -- "*" Student : parent_student
+  Section "1" --> "*" TeachingAssignment
+  Subject "1" --> "*" TeachingAssignment
+  User "1" --> "*" TeachingAssignment : teacher
+  Enrollment "1" --> "*" AttendanceRecord
+  </div>
+</section>
+
+<section class="page">
+  <h3>Assessment and results</h3>
+  <div class="mermaid">
+classDiagram
+  direction LR
+  class Exam {
+    +string name
+    +string type
+    +decimal weight_percent
+  }
+  class MarkBatch {
+    +string status
+    +datetime submitted_at
+    +datetime approved_at
+    +datetime published_at
+    +submit()
+    +approve(User)
+    +publish()
+    +reopen()
+  }
+  class Mark {
+    +decimal score
+    +decimal max_score
+  }
+  class GradeBand {
+    +decimal min_percent
+    +string letter
+  }
+  class ReportCardSnapshot {
+    +json data
+  }
+  Term "1" --> "*" Exam
+  Exam "1" --> "*" MarkBatch
+  Section "1" --> "*" MarkBatch
+  Subject "1" --> "*" MarkBatch
+  MarkBatch "1" --> "*" Mark
+  Enrollment "1" --> "*" Mark
+  Student "1" --> "*" ReportCardSnapshot
+  </div>
+  <h3>Fees, payments and ledger</h3>
+  <div class="mermaid">
+classDiagram
+  direction LR
+  class FeeStructure {
+    +decimal amount
+    +string frequency
+  }
+  class Invoice {
+    +string invoice_number
+    +decimal discount_amount
+    +bool is_waived
+    +balance() decimal
+    +isOverdue() bool
+    +statusLabel() string
+  }
+  class InvoiceItem {
+    +string description
+    +int quantity
+    +decimal unit_amount
+    +decimal amount
+  }
+  class Payment {
+    +decimal amount
+    +string method
+    +string channel
+    +string reference_number
+    +string status
+    +string receipt_number
+  }
+  class PaymentRefund {
+    +decimal amount
+    +string kind
+  }
+  class JournalEntry {
+    +string entry_number
+    +date entry_date
+    +string status
+    +string source_type
+  }
+  class JournalEntryLine {
+    +decimal debit
+    +decimal credit
+  }
+  class Account {
+    +string code
+    +string type
+    +string normal_balance
+  }
+  Student "1" --> "*" Invoice
+  Invoice "1" --> "*" InvoiceItem
+  FeeStructure "0..1" <-- "*" InvoiceItem
+  Invoice "1" --> "*" Payment
+  Payment "1" --> "*" PaymentRefund
+  Payment ..> JournalEntry : posts
+  JournalEntry "1" --> "2..*" JournalEntryLine
+  Account "1" --> "*" JournalEntryLine
+  Account "0..1" <-- "*" Account : parent
+  </div>
+</section>
+
+<section class="page">
+  <h3>Chat</h3>
+  <div class="mermaid">
+classDiagram
+  direction LR
+  class Conversation {
+    +string type  direct|group
+    +string? system_key
+    +string title
+    +bool only_admins_post
+    +datetime last_message_at
+    +canPost(User) bool
+    +participantFor(User)
+  }
+  class ConversationParticipant {
+    +bool is_admin
+    +int last_read_message_id
+  }
+  class ChatMessage {
+    +string kind  text|image|video|audio|file
+    +string body
+    +string file_path
+    +int file_size
+    +int duration
+    +datetime edited_at
+    +datetime deleted_at
+  }
+  class ChatContacts {
+    &lt;&lt;service&gt;&gt;
+    +canContact(User a, User b)$ bool
+    +for(User, search)$ Collection
+    +canCreateGroups(User)$ bool
+  }
+  class ChatGroups {
+    &lt;&lt;service&gt;&gt;
+    +members(school, key)$ Builder
+    +admins(school, key)$ Builder
+    +syncUser(User)$
+    +syncConversation(Conversation)$
+    +title(Conversation)$ string
+  }
+  Conversation "1" --> "*" ConversationParticipant
+  User "1" --> "*" ConversationParticipant
+  Conversation "1" --> "*" ChatMessage
+  User "1" --> "*" ChatMessage : sender
+  ChatMessage "0..1" <-- "*" ChatMessage : reply_to
+  ChatGroups ..> Conversation : creates and syncs
+  ChatContacts ..> User : decides reach
+  </div>
+  <h3>Cross-cutting</h3>
+  <div class="mermaid">
+classDiagram
+  class Audited {
+    &lt;&lt;trait&gt;&gt;
+    +bootAudited()
+    +auditLabel() string
+    +auditAction(changed) string
+  }
+  class AuditLog {
+    +string action
+    +json before
+    +json after
+    +string ip_address
+    +record(actor, action, subject, before, after, note)$
+  }
+  class ThemePalette {
+    &lt;&lt;service&gt;&gt;
+    +forSchool(School)$ array
+    +vars(primary, secondary)$ array
+    +css(vars)$ string
+  }
+  class UploadLimit {
+    &lt;&lt;service&gt;&gt;
+    +serverMaxMb()$ int
+    +chatMaxMb(School)$ int
+  }
+  Audited ..> AuditLog : writes
+  </div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="page" id="erd">
+  <h2>Database design (ERD)</h2>
+  <p>MySQL 8 in production, SQLite in tests. All tables use surrogate <code>BIGINT</code> keys, <code>created_at/updated_at</code>, and foreign keys with explicit <code>ON DELETE</code> behaviour. The diagrams group the 180+ tables by area.</p>
+  <h3>Academic core</h3>
+  <div class="mermaid">
+erDiagram
+  SCHOOLS ||--o{ BRANCHES : has
+  SCHOOLS ||--o{ USERS : employs
+  SCHOOLS ||--o{ ACADEMIC_YEARS : runs
+  ACADEMIC_YEARS ||--o{ TERMS : splits
+  BRANCHES ||--o{ SECTIONS : hosts
+  GRADES ||--o{ SECTIONS : levels
+  ACADEMIC_YEARS ||--o{ SECTIONS : "for year"
+  USERS |o--o{ SECTIONS : "class teacher"
+  STUDENTS ||--o{ ENROLLMENTS : has
+  SECTIONS ||--o{ ENROLLMENTS : contains
+  USERS ||--o{ PARENT_STUDENT : guardian
+  STUDENTS ||--o{ PARENT_STUDENT : child
+  ENROLLMENTS ||--o{ ATTENDANCE_RECORDS : marked
+  SECTIONS ||--o{ TEACHING_ASSIGNMENTS : taught
+  SUBJECTS ||--o{ TEACHING_ASSIGNMENTS : subject
+  TERMS ||--o{ EXAMS : holds
+  EXAMS ||--o{ MARK_BATCHES : sheets
+  MARK_BATCHES ||--o{ MARKS : rows
+  ENROLLMENTS ||--o{ MARKS : scored
+  STUDENTS {
+    bigint id PK
+    bigint school_id FK
+    bigint branch_id FK
+    string student_id_number UK
+    string first_name
+    string father_name
+    string status
+  }
+  ENROLLMENTS {
+    bigint id PK
+    bigint student_id FK
+    bigint section_id FK
+    date enrolled_on
+    string status
+  }
+  ATTENDANCE_RECORDS {
+    bigint id PK
+    bigint enrollment_id FK
+    date date
+    string status
+    bigint marked_by FK
+  }
+  MARKS {
+    bigint id PK
+    bigint mark_batch_id FK
+    bigint enrollment_id FK
+    decimal score
+    decimal max_score
+  }
+  </div>
+</section>
+
+<section class="page">
+  <h3>Finance and ledger</h3>
+  <div class="mermaid">
+erDiagram
+  STUDENTS ||--o{ INVOICES : billed
+  ACADEMIC_YEARS ||--o{ INVOICES : year
+  TERMS |o--o{ INVOICES : term
+  INVOICES ||--|{ INVOICE_ITEMS : lines
+  FEE_STRUCTURES |o--o{ INVOICE_ITEMS : from
+  INVOICES ||--o{ PAYMENTS : paid
+  PAYMENTS ||--o{ PAYMENT_REFUNDS : refunded
+  ACCOUNTS ||--o{ JOURNAL_ENTRY_LINES : posted
+  JOURNAL_ENTRIES ||--|{ JOURNAL_ENTRY_LINES : lines
+  ACCOUNTING_PERIODS ||--o{ JOURNAL_ENTRIES : period
+  ACCOUNTS |o--o{ ACCOUNTS : parent
+  INVOICES {
+    bigint id PK
+    bigint student_id FK
+    string invoice_number UK
+    decimal discount_amount
+    bool is_waived
+    date period_start
+  }
+  PAYMENTS {
+    bigint id PK
+    bigint invoice_id FK
+    decimal amount
+    string reference_number
+    string status
+    bigint verified_by FK
+    string receipt_number UK
+  }
+  JOURNAL_ENTRY_LINES {
+    bigint id PK
+    bigint journal_entry_id FK
+    bigint account_id FK
+    decimal debit
+    decimal credit
+  }
+  </div>
+  <h3>Chat</h3>
+  <div class="mermaid">
+erDiagram
+  SCHOOLS ||--o{ CONVERSATIONS : owns
+  CONVERSATIONS ||--|{ CONVERSATION_PARTICIPANTS : members
+  USERS ||--o{ CONVERSATION_PARTICIPANTS : joins
+  CONVERSATIONS ||--o{ CHAT_MESSAGES : contains
+  USERS |o--o{ CHAT_MESSAGES : sends
+  CHAT_MESSAGES |o--o{ CHAT_MESSAGES : "reply to"
+  CONVERSATIONS {
+    bigint id PK
+    bigint school_id FK
+    string type
+    string system_key "UK with school_id"
+    bool only_admins_post
+    timestamp last_message_at
+  }
+  CONVERSATION_PARTICIPANTS {
+    bigint conversation_id FK
+    bigint user_id FK
+    bool is_admin
+    bigint last_read_message_id
+  }
+  CHAT_MESSAGES {
+    bigint id PK
+    bigint conversation_id FK
+    bigint user_id FK
+    string kind
+    text body
+    string file_path
+    timestamp deleted_at
+  }
+  </div>
+</section>
+
+<section class="page">
+  <h3>HR, payroll and operations</h3>
+  <div class="mermaid">
+erDiagram
+  EMPLOYEES ||--o{ EMPLOYMENT_CONTRACTS : signs
+  EMPLOYEES ||--o{ LEAVE_REQUESTS : requests
+  LEAVE_TYPES ||--o{ LEAVE_REQUESTS : type
+  PAYROLL_RUNS ||--|{ PAYSLIPS : produces
+  EMPLOYEES ||--o{ PAYSLIPS : paid
+  PAYROLL_RUNS |o--o| JOURNAL_ENTRIES : posts
+  INVENTORY_ITEMS ||--o{ STOCK_MOVEMENTS : moves
+  INVENTORY_STORES ||--o{ STOCK_MOVEMENTS : at
+  PURCHASE_REQUESTS ||--o{ QUOTATIONS : quoted
+  QUOTATIONS ||--o| PURCHASE_ORDERS : awarded
+  PURCHASE_ORDERS ||--o{ GOODS_RECEIPTS : received
+  SUPPLIERS ||--o{ SUPPLIER_BILLS : bills
+  SUPPLIER_BILLS ||--o{ SUPPLIER_PAYMENTS : paid
+  BOOKS ||--o{ BOOK_COPIES : copies
+  BOOK_COPIES ||--o{ LIBRARY_LOANS : lent
+  </div>
+  <h3>Key constraints</h3>
+  <table>
+    <tr><th>Table</th><th>Constraint</th><th>Why</th></tr>
+    <tr><td>teaching_assignments</td><td>UNIQUE(section_id, subject_id)</td><td>One teacher per subject per class.</td></tr>
+    <tr><td>conversation_participants</td><td>UNIQUE(conversation_id, user_id)</td><td>A person is in a chat once.</td></tr>
+    <tr><td>conversations</td><td>UNIQUE(school_id, system_key)</td><td>Exactly one of each automatic school group.</td></tr>
+    <tr><td>attendance_records</td><td>UNIQUE(enrollment_id, date)</td><td>One record per student per day.</td></tr>
+    <tr><td>parent_messages, payments …</td><td><code>restrictOnDelete</code> on senders/verifiers</td><td>Financial and message history cannot lose its author.</td></tr>
+    <tr><td>Most business tables</td><td>Soft deletes (<code>deleted_at</code>)</td><td>Removal archives instead of erasing; audit stays meaningful.</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="page" id="norm">
+  <h2>Normalization</h2>
+  <p>The schema is designed to <b>Third Normal Form (3NF)</b>, and to <b>BCNF</b> for the transactional core. Below, the student registration paper form is normalized step by step, followed by the invoice. Deliberate, documented denormalizations are listed at the end.</p>
+
+  <h3>Step 0 — Unnormalized form (UNF): the paper registration form</h3>
+  <table class="small">
+    <tr><th>StudentNo</th><th>Name</th><th>Branch</th><th>BranchAddress</th><th>Guardians</th><th>Grade/Section/Year</th><th>ClassTeacher</th></tr>
+    <tr><td>STU-001</td><td>Rahel Kebede</td><td>Main</td><td>Bole Rd</td><td>Kebede (father, 0911…), Almaz (mother, 0922…)</td><td>G2 A 2026; G3 A 2027</td><td>Yared</td></tr>
+  </table>
+  <p class="note">Problems: repeating groups (several guardians, several years in one cell), branch address repeated for every student, teacher name stored as text.</p>
+
+  <h3>Step 1 — First Normal Form (1NF): atomic values, no repeating groups</h3>
+  <p>Split names into parts; give each guardian and each year its own row.</p>
+  <table class="small">
+    <tr><th>StudentNo</th><th>FirstName</th><th>FatherName</th><th>Branch</th><th>BranchAddress</th><th>GuardianPhone</th><th>GuardianName</th><th>Relationship</th><th>Year</th><th>Grade</th><th>Section</th><th>ClassTeacher</th></tr>
+    <tr><td>STU-001</td><td>Rahel</td><td>Kebede</td><td>Main</td><td>Bole Rd</td><td>0911…</td><td>Kebede</td><td>father</td><td>2026</td><td>G2</td><td>A</td><td>Yared</td></tr>
+    <tr><td>STU-001</td><td>Rahel</td><td>Kebede</td><td>Main</td><td>Bole Rd</td><td>0922…</td><td>Almaz</td><td>mother</td><td>2026</td><td>G2</td><td>A</td><td>Yared</td></tr>
+  </table>
+  <p>Composite key: (StudentNo, GuardianPhone, Year).</p>
+
+  <h3>Step 2 — Second Normal Form (2NF): remove partial dependencies</h3>
+  <p>Attributes that depend on only part of the key move to their own tables:</p>
+  <ul>
+    <li>StudentNo → FirstName, FatherName, Branch → <b>students</b></li>
+    <li>GuardianPhone → GuardianName → <b>users</b> (guardians are user accounts)</li>
+    <li>(StudentNo, GuardianPhone) → Relationship → <b>parent_student</b></li>
+    <li>(StudentNo, Year) → Grade, Section → <b>enrollments</b></li>
+  </ul>
+
+  <h3>Step 3 — Third Normal Form (3NF): remove transitive dependencies</h3>
+  <ul>
+    <li>students.Branch → BranchAddress is transitive → <b>branches</b>(id, name, address); students keep <code>branch_id</code>.</li>
+    <li>enrollments.(Grade, Section, Year) → ClassTeacher is transitive → <b>sections</b>(id, branch_id, grade_id, academic_year_id, name, class_teacher_id); enrollments keep <code>section_id</code>.</li>
+    <li>Grade name and order → <b>grades</b>; year dates → <b>academic_years</b>.</li>
+  </ul>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart LR
+  U[UNF<br/>one wide form]:::a --> N1[1NF<br/>atomic rows]:::b --> N2[2NF<br/>students · users ·<br/>parent_student · enrollments]:::c --> N3[3NF / BCNF<br/>+ branches · sections ·<br/>grades · academic_years]:::d
+  classDef a fill:#fde8e8,stroke:#c0392b
+  classDef b fill:#fff4e0,stroke:#B08D57
+  classDef c fill:#eef6f0,stroke:#2e7d4f
+  classDef d fill:#143628,stroke:#143628,color:#fff
+  </div>
+
+  <h3>Second example — invoice</h3>
+  <table class="small">
+    <tr><th>Form</th><th>Relation</th><th>Dependency removed</th></tr>
+    <tr><td>UNF</td><td>Invoice(No, Student, Items[desc, qty, price], Payments[ref, amount])</td><td>—</td></tr>
+    <tr><td>1NF</td><td>One row per item and per payment</td><td>Repeating groups</td></tr>
+    <tr><td>2NF</td><td>invoices(No → student, period, discount) · invoice_items(id → invoice_id, desc, qty, unit_amount) · payments(id → invoice_id, amount, ref, status)</td><td>Item and payment attributes depend on their own key, not the invoice number</td></tr>
+    <tr><td>3NF</td><td>Fee price lives in fee_structures; item copies <code>unit_amount</code> at billing time (historical fact, see below)</td><td>Item price no longer depends on the fee name</td></tr>
+  </table>
+
+  <h3>Deliberate denormalizations (and why they are safe)</h3>
+  <table>
+    <tr><th>Column / table</th><th>Derived from</th><th>Reason</th><th>Kept correct by</th></tr>
+    <tr><td>invoice_items.unit_amount, amount</td><td>fee_structures.amount</td><td>An invoice must not change when next year's fee changes.</td><td>Copied once at generation; fee edits never touch old invoices.</td></tr>
+    <tr><td>students.branch_id</td><td>current enrollment → section → branch</td><td>Fast branch scoping for every query and policy.</td><td>Updated by transfer/enrollment actions.</td></tr>
+    <tr><td>conversations.last_message_at</td><td>MAX(chat_messages.created_at)</td><td>Sort the chat list without aggregation.</td><td>Set in the same request that inserts the message.</td></tr>
+    <tr><td>conversation_participants.last_read_message_id</td><td>read events</td><td>Unread counts with one indexed comparison.</td><td>Only moves forward.</td></tr>
+    <tr><td>report_card_snapshots.data</td><td>marks, weights, grade bands</td><td>A published report card is a document; it must reproduce exactly.</td><td>Written at publish; regenerated only by re-publishing.</td></tr>
+    <tr><td>audit_logs.subject_label</td><td>the subject's name</td><td>History stays readable after the subject is renamed or deleted.</td><td>Written once; never updated.</td></tr>
+  </table>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="page" id="activity">
+  <h2>Activity diagrams</h2>
+  <h3>A1 · Sign in, idle sign-out and Back button</h3>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart TD
+  S([Start]) --> O[Open the app]
+  O --> L{Signed in?}
+  L -- no --> F[Login page: phone + password]
+  F --> V{Valid and not throttled?}
+  V -- no --> E[Show plain error / wait] --> F
+  V -- yes --> M{Must change password?}
+  M -- yes --> P[Set new password] --> H
+  M -- no --> H[Home: task tiles for this role]
+  L -- yes --> H
+  H --> W[Use the system]
+  W --> I{Idle for 15 min?}
+  I -- yes --> X[Sign out automatically<br/>back to login] --> Z([End])
+  I -- no --> B{Header Back pressed?}
+  B -- yes --> BK[Go to previous page in the app<br/>or Home — never leaves the session] --> W
+  B -- no --> W
+  </div>
+</section>
+
+<section class="page">
+  <h3>A2 · Take daily attendance</h3>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart TD
+  S([Teacher opens Attendance]) --> C[Choose class<br/>only homerooms listed]
+  C --> D[Today's date preselected]
+  D --> R[Roster: each student UNMARKED]
+  R --> K[Tap a status for each student]
+  K --> U{All marked?}
+  U -- no --> N[Counter shows how many left] --> K
+  U -- yes --> SV[Save]
+  SV --> DB[(Upsert one record<br/>per student per day)]
+  DB --> AB{Any newly ABSENT?}
+  AB -- yes --> NT[Notify linked guardians]
+  AB -- no --> CH{Absence corrected?}
+  NT --> CH
+  CH -- yes --> NC[Notify 'corrected']
+  CH -- no --> OK
+  NC --> OK[Success panel] --> E([Done])
+  </div>
+  <h3>A3 · Marks: entry to publication</h3>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart TD
+  T([Teacher]) --> O[Open marks sheet<br/>exam × class × subject]
+  O --> E[Enter scores for whole class]
+  E --> V{Each score ≤ max?}
+  V -- no --> E
+  V -- yes --> SB[Submit batch]
+  SB --> A{Approver reviews}
+  A -- send back --> E
+  A -- approve --> PB{Publisher publishes}
+  PB -- yes --> PU[Published:<br/>locked, report cards update,<br/>parents can see results]
+  PU --> RO{Correction needed?}
+  RO -- yes --> RE[Reopen → draft<br/>audited] --> E
+  RO -- no --> END([End])
+  </div>
+</section>
+
+<section class="page">
+  <h3>A4 · Parent pays a bill and the accountant verifies</h3>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart TD
+  subgraph Parent
+    P1([Open Fees]) --> P2[Pick child's bill]
+    P2 --> P3[See school bank accounts]
+    P3 --> P4[Pay at bank / mobile money]
+    P4 --> P5[Upload slip photo + reference]
+  end
+  subgraph System
+    S1[Payment saved as PENDING] --> S2{Reference used before?}
+    S2 -- yes --> S3[Warn accountant]
+    S2 -- no --> S4[Queue in 'Check payments']
+    S3 --> S4
+  end
+  subgraph Accountant
+    A1[Open proof] --> A2{Matches bank?}
+    A2 -- yes --> A3[Accept]
+    A2 -- no --> A4[Reject with reason]
+  end
+  P5 --> S1
+  S4 --> A1
+  A3 --> R1[VERIFIED · receipt number ·<br/>journal entry · guardian notified]
+  A4 --> R2[REJECTED · guardian notified]
+  </div>
+  <h3>A5 · Posting in a school group</h3>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart TD
+  A([Member opens a school group]) --> SY[Sync membership<br/>from school records]
+  SY --> M{Still a member?}
+  M -- no --> F[403]
+  M -- yes --> C{Channel and not admin?}
+  C -- yes --> RO[Read-only bar +<br/>'Write to teacher' button]
+  C -- no --> W[Write text / attach / record voice]
+  W --> SZ{File within owner's limit?}
+  SZ -- no --> ER[Plain error before upload]
+  SZ -- yes --> SV[Store on private disk,<br/>insert message]
+  SV --> BR[Push live event<br/>or polling picks it up]
+  BR --> UN[Unread badges update<br/>for every member]
+  </div>
+</section>
+
+<section class="page">
+  <h3>A6 · Register a student (wizard)</h3>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart TD
+  S([Front desk: Register student]) --> S1[Step 1: child's names, gender, birth date]
+  S1 --> S2[Step 2: branch, grade, class<br/>capacity shown]
+  S2 --> CAP{Class full?}
+  CAP -- yes, no override --> S2
+  CAP -- no / override --> S3[Step 3: guardian<br/>find by phone or add new]
+  S3 --> S4[Step 4: review everything]
+  S4 --> SV[Save in one transaction:<br/>student, enrollment, guardian link,<br/>ID number, invitation]
+  SV --> D[Done panel: print ID card,<br/>send invitation, register another]
+  </div>
+  <h3>A7 · Monthly payroll</h3>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart LR
+  G[Generate run<br/>year + month] --> C[Compute each payslip<br/>gross → tax brackets → pension → net]
+  C --> R{Review OK?}
+  R -- no --> FX[Fix employee data] --> G
+  R -- yes --> FN[Finalize]
+  FN --> JE[Post journal:<br/>salary expense / payables]
+  JE --> PS[Payslips PDF]
+  </div>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="page" id="sequence">
+  <h2>Sequence diagrams</h2>
+  <h3>Verify a payment</h3>
+  <div class="mermaid">
+sequenceDiagram
+  autonumber
+  actor Acc as Accountant
+  participant UI as Payments page
+  participant PC as PaymentController
+  participant PP as PaymentPolicy
+  participant DB as Database
+  participant GL as Ledger poster
+  participant N as Notification
+  Acc->>UI: Accept payment #88
+  UI->>PC: POST /payments/88/verify
+  PC->>PP: verify(user, payment)
+  PP-->>PC: allowed (branch, permission)
+  PC->>DB: BEGIN
+  PC->>DB: status=verified, receipt_number, verified_by
+  PC->>GL: post Dr Cash / Cr Receivable
+  GL->>DB: journal_entry + lines (balanced)
+  PC->>DB: audit_logs payment.verified
+  PC->>DB: COMMIT
+  PC->>N: PaymentVerified → guardians
+  PC-->>UI: redirect with success flash
+  </div>
+  <h3>Send a chat message</h3>
+  <div class="mermaid">
+sequenceDiagram
+  autonumber
+  actor T as Teacher
+  participant C as Chat page
+  participant CC as ChatController@send
+  participant G as ChatGroups
+  participant DB as Database
+  participant R as Reverb
+  actor P as Parent
+  T->>C: type + press Send
+  C->>C: show message optimistically (clock icon)
+  C->>CC: POST /chat/12/messages
+  CC->>G: syncConversation(class:5)
+  G->>DB: add/remove participants to match records
+  CC->>CC: member? canPost? file size?
+  CC->>DB: insert chat_message, last_message_at
+  CC->>R: ChatEvent .chat.message to all members
+  CC-->>C: message JSON (✓)
+  R-->>P: live event → bubble + unread badge
+  Note over P,C: Without Reverb the page polls every 4 s
+  P->>CC: POST /chat/12/read up_to=…
+  CC->>R: .chat.read → teacher sees ✓✓
+  </div>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="page" id="state">
+  <h2>State machines</h2>
+  <div class="two">
+    <div>
+      <h3>Mark batch</h3>
+      <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+stateDiagram-v2
+  [*] --> draft
+  draft --> submitted: teacher submits
+  submitted --> approved: approver
+  submitted --> draft: sent back
+  approved --> published: publisher
+  approved --> draft: sent back
+  published --> draft: reopen (audited)
+      </div>
+    </div>
+    <div>
+      <h3>Payment</h3>
+      <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+stateDiagram-v2
+  [*] --> pending: slip uploaded
+  [*] --> verified: counter cash
+  pending --> verified: accept
+  pending --> rejected: reject + reason
+  verified --> verified: refunds recorded as PaymentRefund rows
+  rejected --> [*]
+      </div>
+    </div>
+  </div>
+  <div class="two">
+    <div>
+      <h3>Invoice (computed by Services/Finance)</h3>
+      <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+stateDiagram-v2
+  [*] --> unpaid
+  unpaid --> partially_paid: payment verified
+  partially_paid --> paid: outstanding = 0
+  unpaid --> paid: full payment
+  paid --> partially_paid: refund
+  unpaid --> waived: waiver
+  partially_paid --> waived: waiver
+  note right of unpaid
+    isOverdue() is a flag, not a state
+  end note
+      </div>
+    </div>
+    <div>
+      <h3>Leave request</h3>
+      <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+stateDiagram-v2
+  [*] --> draft
+  draft --> submitted
+  submitted --> approved: leave-approve
+  submitted --> rejected: with reason
+  approved --> [*]
+  rejected --> [*]
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="page" id="security">
+  <h2>Security and authorization</h2>
+  <h3>Layers</h3>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart LR
+  R[Request] --> A[auth + idle sign-out]
+  A --> T[Rate limiter]
+  T --> P[Permission gate<br/>spatie 'can']
+  P --> S[Scope check<br/>school · branch · guardian link]
+  S --> V[Validation]
+  V --> D[Domain rule<br/>e.g. closed period, published lock]
+  D --> AU[Audit log]
+  classDef x fill:#143628,color:#fff,stroke:#143628
+  class P,S x
+  </div>
+  <h3>Permission groups</h3>
+  <table class="small">
+    <tr><th>Group</th><th>Permissions</th></tr>
+    <tr><td>school</td><td>manage-branches, manage-school-settings, manage-grading-scale, manage-staff</td></tr>
+    <tr><td>people</td><td>manage-students, manage-parents, manage-teachers, manage-classes, override-section-capacity</td></tr>
+    <tr><td>academics</td><td>mark-attendance, view-attendance-reports, enter-marks, approve-results, publish-results, manage-assignments</td></tr>
+    <tr><td>money</td><td>manage-fee-structures, manage-invoices, verify-payments, view-financial-reports, refund-payments, approve-large-discounts</td></tr>
+    <tr><td>messages</td><td>manage-announcements (posts in Parents channel), manage-calendar, parent-messages</td></tr>
+    <tr><td>oversight</td><td>view-audit-log, view-security-log</td></tr>
+    <tr><td>accounting</td><td>accounting-view, accounting-manage, accounting-period-manage, accounting-period-reopen</td></tr>
+    <tr><td>hr</td><td>employee-*, contract-*, staff-attendance-*, leave-*, performance-*, payroll-*</td></tr>
+    <tr><td>inventory / procurement</td><td>inventory-*, stock-*, requisition-*, asset-*, supplier-*, purchase-*, quotation-*, goods-receipt-*</td></tr>
+    <tr><td>timetable / library / discipline / medical</td><td>timetable-view/manage/override, library-view/manage, discipline-view/manage, medical-records-view/manage</td></tr>
+  </table>
+  <h3>Rules every contributor must keep</h3>
+  <ul>
+    <li><b>Every controller action authorizes.</b> <code>tests/Unit/ControllerAuthorizationAuditTest</code> scans all actions; anything without a recognised check must be whitelisted with a written reason.</li>
+    <li><b>Unlinked IDs look like missing IDs.</b> A parent probing another child's invoice gets the same 404 as for a non-existent one.</li>
+    <li><b>Private files</b> (payment proofs, contracts, chat files) live on the private disk and are streamed through an authorized route with <code>nosniff</code> and a sandbox CSP; dangerous extensions are refused.</li>
+    <li><b>Message text never enters the audit log</b> (the audit viewer permission is broader than message access); structural chat events are audited.</li>
+    <li><b>Throttles:</b> login, password reset, search, export, PDF, invitation, ID verification, report-card lookup, contact form, chat send (60/min).</li>
+  </ul>
+</section>
+
+<!-- ============================================================ 14 -->
+<section class="page" id="i18n">
+  <h2>Localization and theming</h2>
+  <h3>Languages</h3>
+  <p>Client strings live in <code>resources/js/lang/{en,am,om,ti}.json</code> (≈4,700 keys) and are read with <code>useTranslation()</code>. Server strings (validation, notifications, chat group names) live in <code>lang/{locale}/*.php</code>. Notifications are rendered in the <em>recipient's</em> language (<code>NotificationLocale</code>). Dates can display in the Ethiopian calendar.</p>
+  <pre>// add a string
+t('chat.write_to', { name })          // en: "Write to {{name}}"
+node tests/js/i18n-parity.mjs         // fails if any language misses a key</pre>
+  <h3>School colours</h3>
+  <p>The owner picks a primary and secondary colour (Settings → Colours and look). <code>ThemePalette</code> turns each into an 11-step scale of <code>R G B</code> triplets, darkening colours that would be unreadable on white. The blade layout inlines them as CSS variables; Tailwind's <code>brand-*</code> and <code>gold-*</code> utilities read them with <code>rgb(var(--c-brand-600) / &lt;alpha&gt;)</code>, so every existing class re-colours without code changes.</p>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart LR
+  O[Owner picks #143628 + #B08D57] --> TP[ThemePalette::vars]
+  TP --> CSS[":root { --c-brand-50 … --c-brand-900; --c-gold-50 … }"]
+  CSS --> TW[Tailwind classes<br/>bg-brand-600, text-gold-500]
+  TP --> JS[applySchoolTheme on<br/>Inertia navigate/success]
+  </div>
+</section>
+
+<!-- ============================================================ 15 -->
+<section class="page" id="deploy">
+  <h2>Deployment and operations</h2>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart LR
+  DEV[Developer] -- git push main --> GH1[(GitHub origin)]
+  DEV -- git push render-deploy main --> GH2[(GitHub deploy repo)]
+  GH2 -- webhook --> RB[Render build<br/>Dockerfile]
+  RB --> IMG[Image: PHP 8.2 + extensions<br/>composer install, npm build,<br/>uploads.ini 200 MB]
+  IMG --> RUN[Start: migrate --force,<br/>config/route/view cache,<br/>serve + queue + scheduler]
+  RUN --> DB[(MySQL)]
+  </div>
+  <h3>Environment variables</h3>
+  <table class="small">
+    <tr><th>Variable</th><th>Purpose</th></tr>
+    <tr><td>APP_KEY, APP_URL, APP_ENV, APP_DEBUG</td><td>Laravel basics; <code>APP_DEBUG=false</code> in production.</td></tr>
+    <tr><td>DB_CONNECTION, DB_HOST, DB_DATABASE, DB_USERNAME, DB_PASSWORD</td><td>MySQL connection.</td></tr>
+    <tr><td>SESSION_DRIVER, SESSION_LIFETIME, SESSION_IDLE_LOGOUT_MINUTES</td><td>Sessions and automatic sign-out.</td></tr>
+    <tr><td>BROADCAST_CONNECTION, REVERB_*, VITE_REVERB_*</td><td>Live chat and notifications; optional (polling fallback).</td></tr>
+    <tr><td>QUEUE_CONNECTION, CACHE_STORE</td><td>Background jobs and cache.</td></tr>
+    <tr><td>MAIL_*</td><td>Outgoing mail for invitations and resets.</td></tr>
+    <tr><td>FILESYSTEM_DISK, AWS_*</td><td>Use S3-compatible storage in production — Render's free disk is wiped on redeploy.</td></tr>
+  </table>
+  <h3>Scheduled jobs</h3>
+  <table class="small">
+    <tr><th>Command</th><th>When</th><th>Does</th></tr>
+    <tr><td><code>invoices:check-overdue</code></td><td>daily 07:00</td><td>Notifies guardians of newly overdue bills once.</td></tr>
+    <tr><td><code>hr:check-contract-expiry</code></td><td>daily 06:15</td><td>Warns HR before employment contracts end.</td></tr>
+    <tr><td><code>assignments:notify-due-soon</code></td><td>daily 06:30</td><td>Reminds families of homework due soon.</td></tr>
+    <tr><td><code>library:check-overdue-loans</code></td><td>daily 06:45</td><td>Flags overdue library loans.</td></tr>
+    <tr><td><code>security:prune</code></td><td>daily 23:00</td><td>Trims old security-log rows.</td></tr>
+  </table>
+  <h3>Local development</h3>
+  <pre>composer install && npm install
+cp .env.example .env && php artisan key:generate
+php artisan migrate --seed          # demo school: owner@demo.test / password
+composer run dev                    # server + queue + logs + vite</pre>
+  <p class="note">Every new migration must also be run on the developer's local MySQL (<code>php artisan migrate</code>), otherwise shared props such as the chat unread count fail on the next page load.</p>
+</section>
+
+<!-- ============================================================ 16 -->
+<section class="page" id="testing">
+  <h2>Testing strategy</h2>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
+flowchart TB
+  E2E["Playwright e2e per role<br/>(real browser, phone size, 4 languages)"]:::t1
+  F["PHPUnit feature tests ≈1,400<br/>(HTTP + DB, permissions, money rules)"]:::t2
+  U["Unit + static checks<br/>authorization audit · i18n parity"]:::t3
+  E2E --- F --- U
+  classDef t1 fill:#B08D57,color:#fff,stroke:#B08D57
+  classDef t2 fill:#2e5e47,color:#fff,stroke:#2e5e47
+  classDef t3 fill:#143628,color:#fff,stroke:#143628
+  </div>
+  <table class="small">
+    <tr><th>Suite</th><th>Command</th><th>Covers</th></tr>
+    <tr><td>All PHP tests</td><td><code>php artisan test</code></td><td>Policies, workflows, finance math, chat rules, privacy.</td></tr>
+    <tr><td>One area</td><td><code>php artisan test tests/Feature/ChatGroupsTest.php</code></td><td>Fast feedback while developing.</td></tr>
+    <tr><td>Translations</td><td><code>node tests/js/i18n-parity.mjs</code></td><td>Same keys in all four languages.</td></tr>
+    <tr><td>End to end</td><td><code>bash scripts/usability/prepare-session.sh</code> then serve on :8011 and run <code>E2E_DB=… python tests/e2e/role_home.py</code></td><td>Home tiles per role, forms, phone layout, Amharic.</td></tr>
+  </table>
+  <p>Run <code>npm run build</code> before e2e suites so the browser loads current assets.</p>
+</section>
+
+<!-- ============================================================ 17 -->
+<section class="page" id="conventions">
+  <h2>Conventions for contributors</h2>
+  <div class="cards">
+    <div class="card"><b>Thin controllers.</b> Rules belong in policies, models or <code>app/Support</code> services so tests and other controllers reuse them.</div>
+    <div class="card"><b>Use the UI kit.</b> <code>Button</code>, <code>Field</code>, <code>ChoiceGroup</code>, <code>useConfirm</code> — never <code>window.confirm</code> or ad-hoc colours; use <code>brand-*</code>/<code>gold-*</code> so school colours apply.</div>
+    <div class="card"><b>One task per screen.</b> Long forms become wizards with a review step; nothing preselected where a wrong default costs money.</div>
+    <div class="card"><b>Every string translated.</b> Add keys to all four JSON files in the same change.</div>
+    <div class="card"><b>Audit by default.</b> New business models use the <code>Audited</code> trait; sensitive text (messages, medical notes) is never copied into audit logs.</div>
+    <div class="card"><b>Branch scope everywhere.</b> Queries for branch staff filter by <code>branch_id</code>; org-wide users have <code>branch_id = NULL</code>.</div>
+  </div>
+  <h3>Adding a feature — checklist</h3>
+  <ol>
+    <li>Migration (+ run it locally), model with relations and <code>Audited</code>.</li>
+    <li>Permission in <code>RolesAndPermissionsSeeder</code> if new; policy or gate check in every action.</li>
+    <li>Routes with throttles where public or expensive.</li>
+    <li>Inertia page using the UI kit; translations in en/am/om/ti.</li>
+    <li>Menu entry in <code>navigation.jsx</code> (gated by permission) and, if it is a daily task, a home tile in <code>homeTasks.js</code>.</li>
+    <li>Feature tests for allowed, denied and edge cases; run the full suite and the parity check.</li>
+  </ol>
+  <p class="end">— End of developer documentation —</p>
+</section>
+
+<script>
+  mermaid.initialize({ startOnLoad: true, theme: 'base', securityLevel: 'loose',
+    themeVariables: { primaryColor: '#e8f0ec', primaryBorderColor: '#143628', primaryTextColor: '#143628',
+      lineColor: '#5b6b62', secondaryColor: '#f4efe6', tertiaryColor: '#fff', fontFamily: 'Segoe UI, Arial, sans-serif', fontSize: '14px' },
+    flowchart: { curve: 'basis', htmlLabels: true }, er: { layoutDirection: 'LR' } });
+</script>
+</body>
+</html>
