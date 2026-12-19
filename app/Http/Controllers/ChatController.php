@@ -356,11 +356,14 @@ class ChatController extends Controller
     {
         $user = $request->user();
         $conversation = $message->conversation;
+        $this->member($user, $conversation);
+        abort_if($message->trashed(), 404);
         $mine = $message->user_id === $user->id;
-        // your own message, or -- in a group -- a group admin tidying up
-        abort_unless($mine || ($conversation->isGroup() && $conversation->participantFor($user)?->is_admin), 403);
+        // your own message; in a private chat either person may remove any message (like WhatsApp/Telegram);
+        // in a group, a group admin tidying up
+        abort_unless($mine || ! $conversation->isGroup() || $conversation->participantFor($user)?->is_admin, 403);
 
-        $message->delete();
+        $message->purge($user);
         AuditLog::record($user, 'chat.message_deleted', $conversation, null, ['message_id' => $message->id, 'by_sender' => $mine]);
         $message->load(['sender:id,name,profile_photo_path']);
         $presented = $this->presentMessage($message);
@@ -519,6 +522,7 @@ class ChatController extends Controller
             'kind' => $m->kind,
             'body' => $deleted ? null : $m->body,
             'deleted' => $deleted,
+            'deleted_by' => $deleted ? $m->deleted_by_id : null,
             'edited' => (bool) $m->edited_at,
             'at' => $m->created_at->toIso8601String(),
             'sender' => $m->sender ? ['id' => $m->sender->id, 'name' => $m->sender->name, 'photo' => $m->sender->profile_photo_url] : null,

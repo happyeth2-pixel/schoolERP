@@ -9,4 +9,5 @@ return [
     'time_seconds' => '{1} 1 second|[2,*] :count seconds',
     'time_minutes' => '{1} 1 minute|[2,*] :count minutes',
     'idle_signed_out' => 'You were signed out because nobody used the system for :minutes minutes. Please sign in again.',
+    'page_expired' => 'This page was open for a long time, so it was refreshed to keep you safe. Please try again.',
 ];

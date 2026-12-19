@@ -19,6 +19,7 @@ import {
     ChevronLeftIcon,
     ChevronRightIcon,
     GlobeAltIcon,
+    HomeIcon,
     MagnifyingGlassIcon,
     MoonIcon,
     SunIcon,
@@ -658,6 +659,17 @@ export default function AuthenticatedLayout({ header, children }) {
                             icon row on the right genuinely do not all fit a small phone at once -- back is
                             the one people actually reach for, so it alone stays on every width. */}
                         <IconButton icon={ChevronRightIcon} label={t('layout.go_forward')} className="hidden shrink-0 sm:inline-flex" onClick={() => window.history.forward()} />
+                        {/* Parents and teachers have no menu, so their way home is this house icon (shown everywhere
+                            except on the home page itself) -- e.g. from inside a chat straight back to their buttons. */}
+                        {noSidebar && !onHome && (
+                            <IconButton
+                                icon={HomeIcon}
+                                label={t('layout.back_home')}
+                                className="shrink-0"
+                                onClick={() => router.visit(route('dashboard'))}
+                                data-testid="header-home"
+                            />
+                        )}
                         {!noSidebar && (
                             <IconButton
                                 icon={Bars3Icon}

@@ -3,6 +3,18 @@ window.axios = axios;
 
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
+// A background call (chat, autosave, read receipts) answered 419 means the page's session is gone -- usually
+// the idle sign-out happened in another tab. Reload once: the server then shows the login page (with its
+// "please try again" note) instead of the call silently failing over and over.
+let reloadingForExpiry = false;
+window.axios.interceptors.response.use(undefined, (error) => {
+    if (error?.response?.status === 419 && !reloadingForExpiry) {
+        reloadingForExpiry = true;
+        window.location.reload();
+    }
+    return Promise.reject(error);
+});
+
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 

@@ -4936,8 +4936,8 @@
         "create_group": "Create group",
         "delete": "Delete",
         "delete_confirm": "Delete this message for everyone?",
-        "delete_confirm_hint": "Everyone will see \"Message deleted\" instead.",
-        "deleted_message": "Message deleted",
+        "delete_confirm_hint": "It disappears for everyone, and any photo or file in it is erased for good.",
+        "deleted_message": "This message was deleted",
         "download": "Download",
         "edit": "Edit",
         "edited": "edited",
@@ -5003,6 +5003,9 @@
         "system_about_class": "The class teacher and the families of this class. Everyone in the class is added automatically.",
         "system_about_staff": "Everyone who works at the school. People join and leave this group automatically.",
         "system_about_teachers": "All teachers, with the school leaders. People join and leave this group automatically.",
-        "open_class_group": "Open the class group"
+        "open_class_group": "Open the class group",
+        "you_deleted": "You deleted this message",
+        "tap_to_download": "Tap to download",
+        "more_actions": "More"
     }
 }

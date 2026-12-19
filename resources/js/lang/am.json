@@ -4936,8 +4936,8 @@
         "create_group": "ቡድን ፍጠር",
         "delete": "ሰርዝ",
         "delete_confirm": "ይህ መልእክት ለሁሉም ይሰረዝ?",
-        "delete_confirm_hint": "ሁሉም በምትኩ «መልእክቱ ተሰርዟል» ያያሉ።",
-        "deleted_message": "መልእክቱ ተሰርዟል",
+        "delete_confirm_hint": "ለሁሉም ይጠፋል፤ በውስጡ ያለ ፎቶ ወይም ፋይልም ለዘለቄታው ይደመሰሳል።",
+        "deleted_message": "ይህ መልእክት ተሰርዟል",
         "download": "አውርድ",
         "edit": "አስተካክል",
         "edited": "ተስተካክሏል",
@@ -5003,6 +5003,9 @@
         "system_about_class": "የክፍሉ መምህር እና የዚህ ክፍል ቤተሰቦች። በክፍሉ ያለ ሁሉ በራሱ ይጨመራል።",
         "system_about_staff": "በትምህርት ቤቱ የሚሠሩ ሁሉ። ሰዎች ወደዚህ ቡድን በራሳቸው ይገባሉ፣ ይወጣሉ።",
         "system_about_teachers": "ሁሉም መምህራን ከትምህርት ቤቱ መሪዎች ጋር። ሰዎች ወደዚህ ቡድን በራሳቸው ይገባሉ፣ ይወጣሉ።",
-        "open_class_group": "የክፍሉን ቡድን ይክፈቱ"
+        "open_class_group": "የክፍሉን ቡድን ይክፈቱ",
+        "you_deleted": "ይህን መልእክት ሰርዘውታል",
+        "tap_to_download": "ለማውረድ ይንኩ",
+        "more_actions": "ተጨማሪ"
     }
 }

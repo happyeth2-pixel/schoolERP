@@ -17,6 +17,31 @@ class FriendlyErrorPagesTest extends TestCase
     use BuildsSchool;
     use RefreshDatabase;
 
+    private function expiringRoute(): void
+    {
+        \Illuminate\Support\Facades\Route::middleware('web')->post('/__expired-form', fn () => throw new \Illuminate\Session\TokenMismatchException('CSRF token mismatch.'));
+    }
+
+    public function test_an_expired_form_takes_a_signed_in_person_back_with_a_try_again_note_even_in_debug(): void
+    {
+        config(['app.debug' => true]);
+        $this->buildSchool();
+        $this->expiringRoute();
+        $user = $this->makeUser('teacher', $this->branchA->id);
+
+        $this->actingAs($user)->from('/students')->post('/__expired-form')
+            ->assertRedirect('/students')->assertSessionHas('warning', __('auth.page_expired'));
+    }
+
+    public function test_an_expired_form_with_no_session_goes_to_the_login_page(): void
+    {
+        $this->expiringRoute();
+
+        $this->from('/login')->post('/__expired-form')->assertRedirect(route('login'))->assertSessionHas('status', __('auth.page_expired'));
+        // background (JSON) calls keep the plain 419 so their own code can react
+        $this->postJson('/__expired-form')->assertStatus(419);
+    }
+
     public function test_a_route_that_does_not_exist_renders_the_friendly_error_page(): void
     {
         config(['app.debug' => false]); // a real production deployment always has this off

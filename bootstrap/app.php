@@ -85,6 +85,21 @@ return Application::configure(basePath: dirname(__DIR__))
                 \App\Support\RateLimitLog::record($request);
             }
 
+            // 419 "Page Expired": a form left open too long (or opened before the idle sign-out). Never show an
+            // error screen for it -- in debug mode too, since its stack trace says nothing useful. Take the person
+            // straight back to where they were (or to the login page if their session is gone) with a plain
+            // "please try again"; the page they land on carries a fresh token, so the next try just works.
+            // JSON calls (chat, autosave) keep the bare 419 so their own code can react.
+            if ($response->getStatusCode() === 419 && ! $request->expectsJson()) {
+                $message = __('auth.page_expired');
+                if (! $request->user()) {
+                    return redirect()->route('login')->with('status', $message);
+                }
+                $back = url()->previous();
+
+                return redirect()->to($back && $back !== $request->fullUrl() ? $back : route('dashboard'))->with('warning', $message);
+            }
+
             // Production-readiness audit finding: this app is 100% Inertia (no server-rendered Blade
             // screens except PDFs/print), but nothing here ever rendered an Inertia-aware error page --
             // a 403/404/419/500/503 fell through to Laravel's own bare default error view instead of

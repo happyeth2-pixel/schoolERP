@@ -1,5 +1,5 @@
 import Composer from '@/Components/chat/Composer';
-import MessageBubble from '@/Components/chat/MessageBubble';
+import MessageBubble, { rememberLocal } from '@/Components/chat/MessageBubble';
 import { GroupInfoSheet, NewChatSheet } from '@/Components/chat/Sheets';
 import { ChatAvatar, Ticks, dayLabel, isSameDay, listTime, preview } from '@/Components/chat/util';
 import { useConfirm } from '@/Components/ui';
@@ -153,9 +153,10 @@ function MessageMenu({ menu, onClose, onReply, onEdit, onDelete, canEdit, canDel
     );
 }
 
-function ImageViewer({ m, onClose }) {
+function ImageViewer({ view, onClose }) {
     const { t } = useTranslation();
-    if (!m) return null;
+    if (!view) return null;
+    const { m, src } = view;
     return (
         <div className="fixed inset-0 z-50 flex flex-col bg-black/95" role="dialog" aria-modal="true" aria-label={t('chat.kind_photo')} onClick={onClose}>
             <div className="flex items-center justify-between p-2 text-white" onClick={(e) => e.stopPropagation()}>
@@ -164,7 +165,7 @@ function ImageViewer({ m, onClose }) {
                 <a href={m.file.download} download className="flex h-12 w-12 items-center justify-center rounded-full hover:bg-white/10" aria-label={t('chat.download')}><ArrowDownTrayIcon className="h-7 w-7" /></a>
             </div>
             <div className="flex min-h-0 flex-1 items-center justify-center p-2">
-                <img src={m.file.url} alt="" className="max-h-full max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
+                <img src={src || m.file.url} alt="" className="max-h-full max-w-full object-contain" onClick={(e) => e.stopPropagation()} />
             </div>
         </div>
     );
@@ -365,8 +366,8 @@ function Conversation({ active, initial, me, maxUploadMb, onBack, onListRefresh,
         uploads.current[tmp.id] = ctrl;
         window.axios.post(route('chat.send', active.id), form, {
             signal: ctrl.signal,
-            onUploadProgress: (p) => p.total && setMessages((list) => list.map((m) => (m.id === tmp.id ? { ...m, progress: Math.round((p.loaded / p.total) * 100) } : m))),
-        }).then((r) => { upsert(r.data.message, tmp.id); onListRefresh(); URL.revokeObjectURL(url); })
+            onUploadProgress: (p) => p.total && setMessages((list) => list.map((m) => (m.id === tmp.id ? { ...m, progress: Math.min(99, Math.round((p.loaded / p.total) * 100)), sent: Math.min(file.size, p.loaded) } : m))),
+        }).then((r) => { rememberLocal(r.data.message.id, url); upsert(r.data.message, tmp.id); onListRefresh(); })
             .catch((e) => {
                 if (e?.name === 'CanceledError') { setMessages((list) => list.filter((m) => m.id !== tmp.id)); return; }
                 upsert({ ...tmp, pending: false, failed: true, progress: null });
@@ -387,7 +388,8 @@ function Conversation({ active, initial, me, maxUploadMb, onBack, onListRefresh,
     };
 
     const canEdit = (m) => m.sender?.id === me && m.kind === 'text' && !m.deleted && typeof m.id === 'number' && Date.now() - new Date(m.at) < 2 * 86400000;
-    const canDelete = (m) => !m.deleted && (m.sender?.id === me || (isGroup && active.is_admin));
+    // my own messages anywhere; in a private chat any message (either person can remove it); in a group, admins
+    const canDelete = (m) => !m.deleted && (m.sender?.id === me || !isGroup || active.is_admin);
 
     const jumpTo = (id) => {
         const el = scroller.current?.querySelector(`[data-message-id="${id}"]`);
@@ -410,9 +412,9 @@ function Conversation({ active, initial, me, maxUploadMb, onBack, onListRefresh,
         const showName = isGroup && !isMine && (!prev || prev.sender?.id !== m.sender?.id || !isSameDay(prev.at, m.at));
         rows.push(
             <div key={m.id} className={prev && prev.sender?.id === m.sender?.id && isSameDay(prev.at, m.at) ? 'mt-0.5' : 'mt-2'}>
-                <MessageBubble m={m} mine={isMine} showName={showName} read={typeof m.id === 'number' && othersRead >= m.id} highlight={highlight === m.id}
+                <MessageBubble m={m} mine={isMine} deletedByMe={m.deleted_by === me} showName={showName} read={typeof m.id === 'number' && othersRead >= m.id} highlight={highlight === m.id}
                     onMenu={(msg, el) => setMenu({ m: msg, rect: el.getBoundingClientRect(), mine: isMine })}
-                    onOpenImage={setViewer} onJumpTo={jumpTo} />
+                    onOpenImage={(msg, src) => setViewer({ m: msg, src })} onJumpTo={jumpTo} onCancelUpload={remove} />
             </div>,
         );
     });
@@ -472,7 +474,7 @@ function Conversation({ active, initial, me, maxUploadMb, onBack, onListRefresh,
             />
 
             <MessageMenu menu={menu} onClose={() => setMenu(null)} onReply={(m) => { setEditing(null); setReplyTo(m); }} onEdit={(m) => { setReplyTo(null); setEditing(m); }} onDelete={remove} canEdit={canEdit} canDelete={canDelete} />
-            <ImageViewer m={viewer} onClose={() => setViewer(null)} />
+            <ImageViewer view={viewer} onClose={() => setViewer(null)} />
             {isGroup && <GroupInfoSheet open={infoOpen} onClose={() => setInfoOpen(false)} conversation={active} me={me} />}
             {confirmDialog}
         </div>

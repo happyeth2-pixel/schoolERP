@@ -4936,8 +4936,8 @@
         "create_group": "ጉጅለ ፍጠር",
         "delete": "ደምስስ",
         "delete_confirm": "እዚ መልእኽቲ ንኹሉ ይደምሰስ?",
-        "delete_confirm_hint": "ኩሉ ሰብ ኣብ ክንዲኡ \"መልእኽቲ ተደምሲሱ\" ክርኢ እዩ።",
-        "deleted_message": "መልእኽቲ ተደምሲሱ",
+        "delete_confirm_hint": "ንኹሉ ይጠፍእ፤ ኣብኡ ዘሎ ስእሊ ወይ ፋይል እውን ንሓዋሩ ይድምሰስ።",
+        "deleted_message": "እዚ መልእኽቲ ተደምሲሱ",
         "download": "ኣውርድ",
         "edit": "ኣርም",
         "edited": "ተኣሪሙ",
@@ -5003,6 +5003,9 @@
         "system_about_class": "መምህር ክፍሊ ከምኡ'ውን ስድራቤታት ናይዚ ክፍሊ። ኩሉ ኣብቲ ክፍሊ ዘሎ ባዕሉ ይውሰኽ።",
         "system_about_staff": "ኣብ ቤት ትምህርቲ ዝሰርሑ ኩሎም። ሰባት ናብዚ ጉጅለ ባዕሎም ይኣትዉን ይወጹን።",
         "system_about_teachers": "ኩሎም መምህራን ምስ መራሕቲ ቤት ትምህርቲ። ሰባት ናብዚ ጉጅለ ባዕሎም ይኣትዉን ይወጹን።",
-        "open_class_group": "ጉጅለ ክፍሊ ክፈቱ"
+        "open_class_group": "ጉጅለ ክፍሊ ክፈቱ",
+        "you_deleted": "ነዚ መልእኽቲ ደምሲስኩሞ",
+        "tap_to_download": "ንምውራድ ጠውቑ",
+        "more_actions": "ተወሳኺ"
     }
 }

@@ -130,18 +130,50 @@ class ChatTest extends TestCase
         $this->assertSame($id + 1, $this->actingAs($this->parentA)->getJson("/chat/{$c->id}/messages")->json('others_read_up_to'));
     }
 
-    public function test_only_the_sender_edits_and_deleted_messages_are_hidden_but_kept(): void
+    public function test_only_the_sender_edits_but_either_person_deletes_and_the_content_is_erased(): void
     {
         $c = $this->direct($this->parentA, $this->teacher);
         $id = $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['body' => 'secret'])->json('message.id');
 
         $this->actingAs($this->teacher)->patchJson("/chat/messages/{$id}", ['body' => 'changed'])->assertForbidden();
-        $this->actingAs($this->teacher)->deleteJson("/chat/messages/{$id}")->assertForbidden();
         $this->actingAs($this->parentA)->patchJson("/chat/messages/{$id}", ['body' => 'fixed'])->assertOk()->assertJsonPath('message.edited', true);
-        $this->actingAs($this->parentA)->deleteJson("/chat/messages/{$id}")->assertOk()->assertJsonPath('message.body', null);
+        // someone outside the chat cannot touch it
+        $this->actingAs($this->otherTeacher)->deleteJson("/chat/messages/{$id}")->assertForbidden();
+        // the receiver can remove it, like WhatsApp/Telegram
+        $this->actingAs($this->teacher)->deleteJson("/chat/messages/{$id}")->assertOk()
+            ->assertJsonPath('message.body', null)->assertJsonPath('message.deleted', true)->assertJsonPath('message.deleted_by', $this->teacher->id);
 
-        $this->assertSoftDeleted('chat_messages', ['id' => $id]);
+        $this->assertSoftDeleted('chat_messages', ['id' => $id, 'body' => null, 'deleted_by_id' => $this->teacher->id]);
         $this->assertDatabaseHas('audit_logs', ['action' => 'chat.message_deleted']);
+        $this->actingAs($this->parentA)->deleteJson("/chat/messages/{$id}")->assertNotFound();
+    }
+
+    public function test_deleting_a_file_message_erases_the_file_from_storage(): void
+    {
+        $c = $this->direct($this->parentA, $this->teacher);
+        $id = $this->actingAs($this->teacher)->post("/chat/{$c->id}/messages", ['file' => UploadedFile::fake()->create('report.pdf', 200, 'application/pdf')], ['Accept' => 'application/json'])
+            ->assertOk()->json('message.id');
+        $path = ChatMessage::findOrFail($id)->file_path;
+        Storage::disk('local')->assertExists($path);
+
+        $this->actingAs($this->teacher)->deleteJson("/chat/messages/{$id}")->assertOk()->assertJsonPath('message.file', null);
+
+        Storage::disk('local')->assertMissing($path);
+        $row = ChatMessage::withTrashed()->findOrFail($id);
+        $this->assertNull($row->file_path);
+        $this->assertNull($row->file_name);
+        $this->actingAs($this->parentA)->get("/chat/files/{$id}")->assertNotFound();
+    }
+
+    public function test_in_a_group_only_the_sender_or_an_admin_deletes(): void
+    {
+        $this->actingAs($this->teacher)->post('/chat/groups', ['title' => 'Class A', 'section_ids' => [$this->sectionA->id]])->assertRedirect();
+        $g = Conversation::where('type', 'group')->firstOrFail();
+        $parentMsg = $this->actingAs($this->parentA)->postJson("/chat/{$g->id}/messages", ['body' => 'hello'])->json('message.id');
+        $teacherMsg = $this->actingAs($this->teacher)->postJson("/chat/{$g->id}/messages", ['body' => 'welcome'])->json('message.id');
+
+        $this->actingAs($this->parentA)->deleteJson("/chat/messages/{$teacherMsg}")->assertForbidden();
+        $this->actingAs($this->teacher)->deleteJson("/chat/messages/{$parentMsg}")->assertOk(); // the group's admin
     }
 
     public function test_a_teacher_makes_a_class_parents_group_and_a_notice_board_group_blocks_replies(): void

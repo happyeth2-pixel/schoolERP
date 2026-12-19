@@ -4936,8 +4936,8 @@
         "create_group": "Garee uumi",
         "delete": "Haqi",
         "delete_confirm": "Ergaan kun namoota hundaaf haa haqamu?",
-        "delete_confirm_hint": "Namni hundi bakka isaa \"Ergaan haqameera\" arga.",
-        "deleted_message": "Ergaan haqameera",
+        "delete_confirm_hint": "Nama hundaaf ni bada; suuraan ykn faayilli keessa jiru guutumaan guutuutti ni haqama.",
+        "deleted_message": "Ergaan kun haqameera",
         "download": "Buufadhu",
         "edit": "Gulaali",
         "edited": "gulaalame",
@@ -5003,6 +5003,9 @@
         "system_about_class": "Barsiisaa kutaa fi maatii kutaa kanaa. Namni kutaa keessa jiru hundi ofumaan ida'ama.",
         "system_about_staff": "Namoota mana barumsaa keessa hojjetan hunda. Namoonni garee kana ofumaan seenu, ba'u.",
         "system_about_teachers": "Barsiisota hunda, hoggantoota mana barumsaa wajjin. Namoonni garee kana ofumaan seenu, ba'u.",
-        "open_class_group": "Garee kutaa bani"
+        "open_class_group": "Garee kutaa bani",
+        "you_deleted": "Ergaa kana haqxaniittu",
+        "tap_to_download": "Buufachuuf tuqi",
+        "more_actions": "Dabalata"
     }
 }
