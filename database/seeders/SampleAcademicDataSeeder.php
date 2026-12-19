@@ -212,7 +212,7 @@ class SampleAcademicDataSeeder extends Seeder
         );
 
         $registrar->assignTier('branch_admin', 'Registrar');
-        $registrar->syncPermissions(['manage-students', 'manage-parents', 'manage-classes']);
+        $registrar->syncPermissions(['manage-students', 'manage-parents', 'manage-classes', 'verify-payments']);
 
         return $registrar;
     }

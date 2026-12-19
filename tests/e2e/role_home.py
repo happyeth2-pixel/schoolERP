@@ -57,7 +57,7 @@ def tile_titles(page, scope="[data-testid=main-tiles]"):
 EXPECT = {  # account -> ordered tile titles the person should see as the big tiles
     "owner@demo.test": ["Students", "Staff", "Classes", "School fees", "Check payments", "Attendance report"],
     "principal@demo.test": ["Students", "Staff", "Classes", "School fees", "Check payments", "Attendance report"],
-    "registrar@demo.test": ["Register Student", "Find Student", "Print Student Card", "Find Parent", "More"],
+    "registrar@demo.test": ["Register Student", "Find Student", "Record Payment", "Print Student Card", "Find Parent", "More"],
     "teacher@demo.test": ["Chat", "Enter marks", "Notifications"],
     "accountant@demo.test": ["Check payments", "Invoices and reports", "School fees", "Chat", "Notifications"],
     "cashier@demo.test": ["Check payments", "Invoices and reports", "Chat", "Notifications"],
@@ -67,7 +67,7 @@ EXPECT = {  # account -> ordered tile titles the person should see as the big ti
 
 # pages that must stay closed to each account (the backend is unchanged; this proves the new home did not open anything)
 FORBIDDEN = {
-    "registrar@demo.test": ["/staff", "/fee-structures", "/payments/pending", "/audit-log"],
+    "registrar@demo.test": ["/staff", "/fee-structures", "/audit-log"],  # registrars check parents' payment slips too
     "teacher@demo.test": ["/students", "/invoices", "/staff", "/payments/pending"],
     "accountant@demo.test": ["/staff", "/students", "/attendance", "/marks"],
     "cashier@demo.test": ["/fee-structures", "/staff", "/students"],
