@@ -130,7 +130,7 @@ mindmap
   <table>
     <tr><th>Role</th><th>Scope</th><th>Typical work</th></tr>
     <tr><td><b>Owner</b></td><td>Whole school</td><td>Everything; settings, colours, approvals, finance, staff.</td></tr>
-    <tr><td><b>Branch admin</b></td><td>One branch (or org-wide)</td><td>Principal, registrar or front desk; the exact permission set decides which.</td></tr>
+    <tr><td><b>Branch admin</b></td><td>One branch (or org-wide)</td><td>Principal, registrar or front desk; the exact permission set decides which. Accounts titled "Registrar" also hold <code>verify-payments</code> and check parents' payment slips.</td></tr>
     <tr><td><b>Teacher</b></td><td>Own classes</td><td>Attendance, marks, homework, class chat group.</td></tr>
     <tr><td><b>Accountant</b></td><td>Branch or school</td><td>Invoices, payment verification, refunds, accounting.</td></tr>
     <tr><td><b>Auditor</b></td><td>Read-only</td><td>Sees everything in scope, changes nothing.</td></tr>
@@ -178,7 +178,7 @@ flowchart LR
     <tr><th>Layer</th><th>Technology</th><th>Notes</th></tr>
     <tr><td>Backend</td><td>PHP 8.2+, Laravel 12</td><td>Eloquent ORM, form validation, policies, queues, scheduler.</td></tr>
     <tr><td>Bridge</td><td>Inertia.js 2</td><td>Server routes render React pages; partial reloads with <code>only:</code>.</td></tr>
-    <tr><td>Frontend</td><td>React 18, Vite 7, Tailwind 3</td><td>Shared UI kit in <code>resources/js/Components/ui</code>.</td></tr>
+    <tr><td>Frontend</td><td>React 18, Vite 7, Tailwind 3</td><td>Shared UI kit in <code>resources/js/Components/ui</code>. Fonts are self-hosted via <code>@fontsource</code> (no font CDN).</td></tr>
     <tr><td>Permissions</td><td>spatie/laravel-permission 6</td><td>Roles = tiers; ~90 granular permissions.</td></tr>
     <tr><td>Real time</td><td>Laravel Reverb + Echo</td><td>Private channel <code>App.Models.User.{id}</code>; falls back to polling.</td></tr>
     <tr><td>PDF</td><td>barryvdh/laravel-dompdf</td><td>Report cards, receipts, statements, payslips.</td></tr>
@@ -258,7 +258,7 @@ tests/Feature  tests/Unit  tests/e2e (Playwright)  tests/js (i18n parity)</pre>
   <table class="fr">
     <tr><td>FR-FIN-01</td><td>Define fee structures per branch, grade and year with a frequency (monthly, term, yearly, one-off).</td><td><span class="pill must">Must</span></td></tr>
     <tr><td>FR-FIN-02</td><td>Generate invoices in bulk per period; each invoice has items, discount and waiver fields.</td><td><span class="pill must">Must</span></td></tr>
-    <tr><td>FR-FIN-03</td><td>Parents upload a bank-slip proof; the counter records cash; accountants verify or reject with a reason.</td><td><span class="pill must">Must</span></td></tr>
+    <tr><td>FR-FIN-03</td><td>Parents upload a bank-slip proof; the counter records cash; accountants and registrars verify or reject with a reason.</td><td><span class="pill must">Must</span></td></tr>
     <tr><td>FR-FIN-04</td><td>Duplicate bank reference numbers are detected before acceptance.</td><td><span class="pill must">Must</span></td></tr>
     <tr><td>FR-FIN-05</td><td>Discounts and waivers above the school's limits need the large-discount permission.</td><td><span class="pill must">Must</span></td></tr>
     <tr><td>FR-FIN-06</td><td>Refunds are recorded against a verified payment and posted to the ledger.</td><td><span class="pill must">Must</span></td></tr>
@@ -288,7 +288,8 @@ tests/Feature  tests/Unit  tests/e2e (Playwright)  tests/js (i18n parity)</pre>
     <tr><td>FR-COM-02</td><td>Who may chat with whom follows one rule (<code>ChatContacts::canContact</code>): staff within branch, staff ↔ parent only through a child they serve, never parent ↔ parent.</td><td><span class="pill must">Must</span></td></tr>
     <tr><td>FR-COM-03</td><td>School groups are created and kept in sync automatically: Parents channel per branch, All staff, Teachers, and one parents group per class.</td><td><span class="pill must">Must</span></td></tr>
     <tr><td>FR-COM-04</td><td>The owner sets the maximum file size (default 50 MB), capped by the server limit.</td><td><span class="pill must">Must</span></td></tr>
-    <tr><td>FR-COM-05</td><td>Unread counts, read ticks, reply, edit (2 days), delete (kept for audit as "Message deleted").</td><td><span class="pill should">Should</span></td></tr>
+    <tr><td>FR-COM-05</td><td>Unread counts, read ticks, reply, edit (2 days), delete. Deleting erases the text and the stored file (saving disk space); the sender sees "You deleted this message", others see "This message was deleted". In a private chat either person may delete; in groups the sender or a group admin.</td><td><span class="pill should">Should</span></td></tr>
+    <tr><td>FR-COM-07</td><td>Media works like Telegram: the sender sees an upload progress ring; the receiver sees a blurred preview / file card and taps the centre button to download; the ⋮ menu saves the file to the device.</td><td><span class="pill should">Should</span></td></tr>
     <tr><td>FR-COM-06</td><td>In-app notifications for absences, invoices, payments, approvals; school calendar; public website with CMS.</td><td><span class="pill should">Should</span></td></tr>
   </table>
 
@@ -315,6 +316,8 @@ tests/Feature  tests/Unit  tests/e2e (Playwright)  tests/js (i18n parity)</pre>
     <tr><td>NFR-08</td><td>Availability</td><td>Real-time failure never blocks the action.</td><td>RealtimeBroadcast circuit breaker; chat falls back to 4-second polling.</td></tr>
     <tr><td>NFR-09</td><td>Performance</td><td>Lists paginate; large groups do not load every member on each poll.</td><td>Pagination, <code>withCount</code>/<code>withMax</code>, indexed foreign keys.</td></tr>
     <tr><td>NFR-10</td><td>Maintainability</td><td>Changes are covered by tests.</td><td>~1,400 PHPUnit tests, Playwright suites per role.</td></tr>
+    <tr><td>NFR-11</td><td>Weak networks</td><td>No page waits on an outside website before it can draw.</td><td>Fonts (Inter, Noto Sans Ethiopic, Playfair Display) are bundled by Vite through <code>@fontsource</code> packages in <code>resources/js/app.jsx</code>; <code>app.blade.php</code> loads nothing from other hosts.</td></tr>
+    <tr><td>NFR-12</td><td>Session safety</td><td>An expired form never shows an error page.</td><td>A 419 (CSRF token expired) redirects back to the same page with a "page expired, please try again" note (<code>bootstrap/app.php</code>).</td></tr>
   </table>
 </section>
 
@@ -367,7 +370,7 @@ flowchart LR
   <h3>Use case specification: UC7 Verify payment</h3>
   <table>
     <tr><th>Field</th><th>Description</th></tr>
-    <tr><td>Primary actor</td><td>Accountant (permission <code>verify-payments</code>)</td></tr>
+    <tr><td>Primary actor</td><td>Accountant or registrar (permission <code>verify-payments</code>)</td></tr>
     <tr><td>Precondition</td><td>A payment with status <code>pending</code> exists for an invoice in the actor's branch.</td></tr>
     <tr><td>Main flow</td><td>1. Open "Check payments". 2. Open the proof image. 3. Compare amount and reference with the bank. 4. Press Accept. 5. System marks verified, issues receipt number, posts journal entry, notifies guardian.</td></tr>
     <tr><td>Alternative</td><td>4a. Reject with a reason → status <code>rejected</code>, guardian notified. 4b. Reference already used → warning; acceptance requires explicit confirmation.</td></tr>
@@ -585,6 +588,8 @@ classDiagram
     +int duration
     +datetime edited_at
     +datetime deleted_at
+    +int? deleted_by_id
+    +purge() erases text and file
   }
   class ChatContacts {
     &lt;&lt;service&gt;&gt;
@@ -769,6 +774,7 @@ erDiagram
     text body
     string file_path
     timestamp deleted_at
+    bigint deleted_by_id FK
   }
   </div>
 </section>
@@ -889,6 +895,9 @@ flowchart TD
   M -- no --> H[Home: task tiles for this role]
   L -- yes --> H
   H --> W[Use the system]
+  W --> T{Form sent after the page expired?}
+  T -- yes --> TE[Back to the same page with<br/>'page expired, try again' note] --> W
+  W --> HI[Home icon in the top bar<br/>parents and teachers] --> H
   W --> I{Idle for 15 min?}
   I -- yes --> X[Sign out automatically<br/>back to login] --> Z([End])
   I -- no --> B{Header Back pressed?}
@@ -938,7 +947,7 @@ flowchart TD
 </section>
 
 <section class="page">
-  <h3>A4 · Parent pays a bill and the accountant verifies</h3>
+  <h3>A4 · Parent pays a bill and the accountant or registrar verifies</h3>
   <div class="mermaid">
 %%{init: {"themeVariables": {"fontSize": "17px"}, "flowchart": {"nodeSpacing": 22, "rankSpacing": 28}}}%%
 flowchart TD
@@ -954,7 +963,7 @@ flowchart TD
     S2 -- no --> S4[Queue in 'Check payments']
     S3 --> S4
   end
-  subgraph Accountant
+  subgraph Accountant or registrar
     A1[Open proof] --> A2{Matches bank?}
     A2 -- yes --> A3[Accept]
     A2 -- no --> A4[Reject with reason]

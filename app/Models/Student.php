@@ -224,7 +224,7 @@ class Student extends Model
             return null;   // asked about a day before they were born
         }
 
-        return $born->diffInYears($on);
+        return (int) floor($born->diffInYears($on));   // Carbon 3 gives fractional years: 13.9 is still 13
     }
 
     public function age(): ?int
