@@ -1,4 +1,6 @@
-import * as Sentry from '@sentry/react';
+// Sentry is only downloaded when monitoring is switched on (a DSN is set): most visitors never pay for it.
+let Sentry = null;
+let pendingUser = null;
 
 /**
  * Mirrors App\Support\Monitoring\SentryScrubber's policy on the backend: personal information,
@@ -61,63 +63,71 @@ export function initMonitoring() {
         return;
     }
 
-    Sentry.init({
-        dsn: config.dsn,
-        environment: config.environment,
-        release: config.release,
-        tracesSampleRate: 0,
-        integrations: [],
-        ignoreErrors: [
-            // Browser/extension noise that is never an actionable bug in this app's own code.
-            'ResizeObserver loop limit exceeded',
-            'ResizeObserver loop completed with undelivered notifications',
-            'Non-Error promise rejection captured',
-            'Network request failed',
-        ],
-        beforeBreadcrumb(breadcrumb) {
-            if (breadcrumb.data) {
-                breadcrumb.data = scrub(breadcrumb.data);
-                if (typeof breadcrumb.data.url === 'string') {
-                    breadcrumb.data.url = scrubUrl(breadcrumb.data.url);
+    import('@sentry/react').then((S) => {
+        Sentry = S;
+        Sentry.init({
+            dsn: config.dsn,
+            environment: config.environment,
+            release: config.release,
+            tracesSampleRate: 0,
+            integrations: [],
+            ignoreErrors: [
+                // Browser/extension noise that is never an actionable bug in this app's own code.
+                'ResizeObserver loop limit exceeded',
+                'ResizeObserver loop completed with undelivered notifications',
+                'Non-Error promise rejection captured',
+                'Network request failed',
+            ],
+            beforeBreadcrumb(breadcrumb) {
+                if (breadcrumb.data) {
+                    breadcrumb.data = scrub(breadcrumb.data);
+                    if (typeof breadcrumb.data.url === 'string') {
+                        breadcrumb.data.url = scrubUrl(breadcrumb.data.url);
+                    }
                 }
-            }
-            // A DOM breadcrumb's `message` can carry visible text for some element types; the
-            // element selector Sentry also records is enough to know what was interacted with.
-            if (breadcrumb.category === 'ui.click' || breadcrumb.category === 'ui.input') {
-                delete breadcrumb.message;
-            }
+                // A DOM breadcrumb's `message` can carry visible text for some element types; the
+                // element selector Sentry also records is enough to know what was interacted with.
+                if (breadcrumb.category === 'ui.click' || breadcrumb.category === 'ui.input') {
+                    delete breadcrumb.message;
+                }
 
-            return breadcrumb;
-        },
-        beforeSend(event) {
-            if (event.request) {
-                if (event.request.url) {
-                    event.request.url = scrubUrl(event.request.url);
+                return breadcrumb;
+            },
+            beforeSend(event) {
+                if (event.request) {
+                    if (event.request.url) {
+                        event.request.url = scrubUrl(event.request.url);
+                    }
+                    delete event.request.cookies;
+                    delete event.request.query_string;
+                    if (event.request.headers) {
+                        delete event.request.headers.Authorization;
+                        delete event.request.headers.Cookie;
+                    }
                 }
-                delete event.request.cookies;
-                delete event.request.query_string;
-                if (event.request.headers) {
-                    delete event.request.headers.Authorization;
-                    delete event.request.headers.Cookie;
+                if (event.extra) {
+                    event.extra = scrub(event.extra);
                 }
-            }
-            if (event.extra) {
-                event.extra = scrub(event.extra);
-            }
-            // Whatever set the user (syncMonitoringUser, normally) is trusted to have already used
-            // only a pseudonymous id -- this just enforces that nothing else ever rides along on it.
-            if (event.user) {
-                event.user = event.user.id ? { id: event.user.id } : undefined;
-            }
+                // Whatever set the user (syncMonitoringUser, normally) is trusted to have already used
+                // only a pseudonymous id -- this just enforces that nothing else ever rides along on it.
+                if (event.user) {
+                    event.user = event.user.id ? { id: event.user.id } : undefined;
+                }
 
-            return event;
-        },
-    });
+                return event;
+            },
+        });
+        Sentry.setUser(pendingUser ? { id: pendingUser } : null);
+    }).catch(() => {});
+}
+
+/** Report a crash caught by the app's error screen (no-op when monitoring is off). */
+export function captureError(error, info) {
+    Sentry?.captureException(error, { extra: { componentStack: info?.componentStack } });
 }
 
 /** Keeps Sentry's user context (a pseudonymous id only -- see the module docblock) current as Inertia navigates; a safe no-op when Sentry was never initialized. */
 export function syncMonitoringUser(pseudonym) {
-    Sentry.setUser(pseudonym ? { id: pseudonym } : null);
+    pendingUser = pseudonym || null;
+    Sentry?.setUser(pendingUser ? { id: pendingUser } : null);
 }
-
-export { Sentry };

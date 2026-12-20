@@ -15,6 +15,7 @@ export default function ActionTile({ icon: Icon, title, description, href, badge
         <Tag
             href={href}
             onClick={onClick}
+            {...(Tag === Link ? { prefetch: ['hover', 'click'], cacheFor: '30s' } : {})}
             {...rest}
             className={`group relative flex min-h-[112px] items-center gap-4 rounded-2xl border border-white/80 bg-white/85 p-4 shadow-[0_1px_3px_rgba(20,54,40,0.07)] backdrop-blur-md transition hover:border-brand-600 active:bg-brand-50 dark:border-stone-700 dark:bg-stone-800/85 sm:p-5 dark:hover:border-brand-400 dark:active:bg-brand-900/30 ${FOCUS} ${className}`}
         >

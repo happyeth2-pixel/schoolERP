@@ -10,6 +10,8 @@ import ExecutiveTopBar from '@/Components/owner/ExecutiveTopBar';
 import KpiCard from '@/Components/owner/KpiCard';
 import { ProgressBar, RingGauge, Sparkline } from '@/Components/owner/KpiVisuals';
 import RevenueExpenseChart from '@/Components/owner/RevenueExpenseChart';
+import PercentTrend from '@/Components/charts/PercentTrend';
+import { dayLong, dayShort } from '@/Components/charts/chartLabels';
 import {
     AccountingWidget,
     AuditCategoryWidget,
@@ -36,7 +38,7 @@ import {
     UserGroupIcon,
     UserPlusIcon,
 } from '@heroicons/react/24/outline';
-import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Deferred, Head, Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -56,7 +58,8 @@ import { useTranslation } from 'react-i18next';
  */
 function OwnerExecutiveDashboard({ stats }) {
     const { auth, today } = usePage().props;
-    const { t } = useTranslation();
+    const { t, i18n } = useTranslation();
+    const calendarPref = auth.school?.calendar_preference ?? 'both';
     const exec = stats.executive ?? {};
     const capacity = exec.enrollment_capacity;
     const has = (p) => (auth.permissions ?? []).includes(p);
@@ -209,6 +212,18 @@ function OwnerExecutiveDashboard({ stats }) {
                             </section>
                         )}
 
+                        {exec.attendance_trend?.length >= 2 && (
+                            <section id="exec-attendance" className="rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-surface)] p-5 shadow-[0_1px_2px_rgba(20,54,40,0.06)] backdrop-blur-md" data-testid="exec-attendance-trend">
+                                <h2 className="font-display text-lg font-semibold text-[var(--glass-ink)]">{t('charts.att_two_weeks')}</h2>
+                                <p className="mb-4 text-sm text-[var(--glass-ink-muted)]">{t('charts.school_att_desc')}</p>
+                                <PercentTrend
+                                    testId="school-trend"
+                                    ariaLabel={t('charts.att_two_weeks')}
+                                    points={exec.attendance_trend.map((d) => ({ key: d.date, short: dayShort(d.date, calendarPref), label: dayLong(d.date, calendarPref, i18n.language), value: d.rate, note: t('charts.marks_count', { count: d.marked }) }))}
+                                />
+                            </section>
+                        )}
+
                         {(exec.actions?.length > 0 || exec.overdue_invoices?.length > 0 || exec.activity) && (
                             <div className="grid gap-6 lg:grid-cols-2">
                                 {(exec.actions?.length > 0 || exec.overdue_invoices?.length > 0) && (
@@ -255,7 +270,23 @@ function OwnerExecutiveDashboard({ stats }) {
     );
 }
 
-export default function Dashboard({ stats }) {
+/** Grey shapes in the overview's place while its figures load (a second after the tiles). */
+function OverviewSkeleton() {
+    const block = 'animate-pulse rounded-2xl bg-white/60 dark:bg-stone-800/60';
+    return (
+        <div className="space-y-4" aria-busy="true" data-testid="overview-loading">
+            <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {[0, 1, 2, 3].map((i) => <div key={i} className={`${block} h-28`} />)}
+            </div>
+            <div className="grid gap-4 lg:grid-cols-3">
+                <div className={`${block} h-72 lg:col-span-2`} />
+                <div className={`${block} h-72`} />
+            </div>
+        </div>
+    );
+}
+
+export default function Dashboard({ stats, home }) {
     const { auth } = usePage().props;
     const { t } = useTranslation();
 
@@ -303,8 +334,12 @@ export default function Dashboard({ stats }) {
             <div className="relative w-full overflow-x-hidden px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
                 <div className="mx-auto max-w-7xl space-y-8">
                     <FlashMessages />
-                    <HomeTasks stats={stats} />
-                    {persona !== 'frontdesk' && <OwnerExecutiveDashboard stats={stats} />}
+                    <HomeTasks stats={home ?? stats} />
+                    {persona !== 'frontdesk' && (
+                        <Deferred data="stats" fallback={<OverviewSkeleton />}>
+                            <OwnerExecutiveDashboard stats={stats} />
+                        </Deferred>
+                    )}
                 </div>
             </div>
         </AuthenticatedLayout>

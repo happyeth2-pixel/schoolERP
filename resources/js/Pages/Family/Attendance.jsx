@@ -1,5 +1,7 @@
 import { STATUSES, statusLabelKey } from '@/Components/AttendanceParts';
 import DateText from '@/Components/DateText';
+import PercentBars from '@/Components/charts/PercentBars';
+import { monthLabels } from '@/Components/charts/chartLabels';
 import { ChildSwitcher, TodayStatus } from '@/Components/ParentParts';
 import { BackLink, Button, Card, EmptyState, Field, Page, Select } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
@@ -13,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 const monthLabel = (ym, locale) => new Date(`${ym}-01T00:00:00`).toLocaleDateString(locale ?? undefined, { month: 'long', year: 'numeric' });
 const weekday = (iso, locale) => new Date(`${iso}T00:00:00`).toLocaleDateString(locale ?? undefined, { weekday: 'long' });
 
-export default function Attendance({ children, student, months, period, records, totals, rate, today }) {
+export default function Attendance({ children, student, months, period, records, totals, rate, today, by_month: byMonth = [] }) {
     const { t } = useTranslation();
     const { locale } = usePage().props;
     const go = (params) => router.get(route('family.attendance'), params, { preserveScroll: true });
@@ -57,6 +59,21 @@ export default function Attendance({ children, student, months, period, records,
                                 ))}
                             </ul>
                         </Card>
+
+                        {byMonth.length >= 2 && (
+                            <Card as="section" aria-label={t('charts.att_by_month')} data-testid="attendance-chart-card">
+                                <p className="text-lg font-bold text-stone-900 dark:text-stone-100">{t('charts.att_by_month')}</p>
+                                <p className="mb-3 text-sm text-stone-600 dark:text-stone-400">{t('charts.att_by_month_desc')}</p>
+                                <PercentBars
+                                    testId="attendance-chart"
+                                    ariaLabel={t('charts.att_by_month')}
+                                    items={byMonth.map((m) => {
+                                        const l = monthLabels(m.month, locale);
+                                        return { key: m.month, short: l.short, label: l.long, value: m.rate, note: t('charts.days_marked', { count: m.marked }) };
+                                    })}
+                                />
+                            </Card>
+                        )}
 
                         {months.length > 0 && (
                             <Card>

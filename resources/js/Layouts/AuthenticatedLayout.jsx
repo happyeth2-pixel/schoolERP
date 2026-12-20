@@ -1,5 +1,6 @@
 import Avatar from '@/Components/Avatar';
 import IdleLogout from '@/Components/IdleLogout';
+import OfflineBar, { shareLanguageWithWorker } from '@/Components/OfflineBar';
 import InvitationNotice from '@/Components/InvitationNotice';
 import Dropdown from '@/Components/Dropdown';
 import { ActionTile, IconButton } from '@/Components/ui';
@@ -228,6 +229,8 @@ function SidebarLink({ item, collapsed }) {
     return (
         <Link
             href={route(item.route, item.params)}
+            prefetch
+            cacheFor="30s"
             title={collapsed ? item.label : undefined}
             className={`${base} relative ${
                 active ? 'bg-[var(--glass-active-bg)] font-semibold text-white' : 'text-[var(--glass-ink-body)] hover:bg-[var(--glass-hover)]'
@@ -265,6 +268,8 @@ function MobileNavTile({ item }) {
     return (
         <Link
             href={route(item.route, item.params)}
+            prefetch="click"
+            cacheFor="30s"
             className={`relative flex min-h-[88px] flex-col items-center justify-center gap-1.5 rounded-xl border p-3 text-center text-sm font-semibold leading-tight backdrop-blur-md ${
                 active ? 'border-[var(--glass-active-bg)] bg-[var(--glass-active-bg)] text-white' : 'border-[var(--glass-border)] bg-[var(--glass-surface)] text-[var(--glass-ink-body)]'
             }`}
@@ -622,6 +627,7 @@ export default function AuthenticatedLayout({ header, children }) {
         if (locale && i18n.language !== locale) {
             i18n.changeLanguage(locale);
         }
+        if (locale) shareLanguageWithWorker(locale);
     }, [locale]);
 
     return (
@@ -738,6 +744,7 @@ export default function AuthenticatedLayout({ header, children }) {
 
                 <InvitationNotice />
                 <IdleLogout />
+                <OfflineBar />
                 <main className="flex-1">{children}</main>
             </div>
         </div>

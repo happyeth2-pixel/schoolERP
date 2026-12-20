@@ -29,6 +29,16 @@ class DashboardController extends Controller
         $user = $request->user();
         $role = $user->getRoleNames()->first();
 
+        // Office homes: the task tiles need one number, so it comes with the page and the tiles draw at once;
+        // the overview (charts, money, every module) is a deferred prop the page fetches right after, behind
+        // a placeholder -- the slowest queries never hold the first paint.
+        if (! in_array($role, ['teacher', 'parent'], true)) {
+            return Inertia::render('Dashboard', [
+                'home' => ['pending_payments_count' => $user->can('verify-payments') ? $this->pendingPaymentsCount($user) : null],
+                'stats' => Inertia::defer(fn () => [...$this->orgStats($user), 'executive' => $this->executiveStats($user)]),
+            ]);
+        }
+
         return Inertia::render('Dashboard', [
             'stats' => match ($role) {
                 // Teacher/parent keep their own separate, giant-button home page (see the two early
@@ -118,6 +128,15 @@ class DashboardController extends Controller
             $totalCapacity = (int) $sections->sum('capacity');
             $enrolled = \App\Models\Enrollment::active()->whereIn('section_id', $sections->pluck('id'))->count();
             $capacity = $totalCapacity > 0 ? ['enrolled' => $enrolled, 'capacity' => $totalCapacity, 'pct' => round(min($enrolled, $totalCapacity) / $totalCapacity * 100, 1)] : null;
+        }
+
+        // Attendance, the last two weeks, for the overview's trend chart (same permission as the attendance KPI).
+        $attendanceTrend = null;
+        if ($this->canActOnAttendance($user)) {
+            $sectionIds = $this->scopedSectionIds($user);
+            $attendanceTrend = \App\Support\AttendanceTrend::daily(
+                fn ($q) => $q->whereHas('enrollment', fn ($e) => $e->whereIn('section_id', $sectionIds))
+            );
         }
 
         // Tuition revenue vs. operating expenses, the last 6 calendar months, oldest first. Revenue is
@@ -232,6 +251,7 @@ class DashboardController extends Controller
             'collected_this_month' => $collectedMonth['net'] ?? null,
             'enrollment_capacity' => $capacity,
             'revenue_expense_series' => $canFinance ? $series : null,
+            'attendance_trend' => $attendanceTrend,
             'actions' => $actions,
             'overdue_invoices' => $overdueInvoices,
             'activity' => $activity,
@@ -698,6 +718,10 @@ class DashboardController extends Controller
                     'attendance_status' => $rosterCount === 0
                         ? 'empty'
                         : ($markedCount === 0 ? 'none' : ($markedCount < $rosterCount ? 'partial' : 'complete')),
+                    // the class's attendance, last two weeks (the home page's small trend chart)
+                    'trend' => \App\Support\AttendanceTrend::daily(
+                        fn ($q) => $q->whereHas('enrollment', fn ($e) => $e->where('section_id', $s->id))
+                    ),
                 ];
             }),
             // classes they teach a subject in but are NOT class teacher of: their attendance belongs to that class's own teacher

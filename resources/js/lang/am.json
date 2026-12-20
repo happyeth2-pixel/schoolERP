@@ -5007,5 +5007,25 @@
         "you_deleted": "ይህን መልእክት ሰርዘውታል",
         "tap_to_download": "ለማውረድ ይንኩ",
         "more_actions": "ተጨማሪ"
+    },
+    "charts": {
+        "att_by_month": "የወር በወር መገኘት",
+        "att_by_month_desc": "ልጅዎ በየወሩ ስንት የትምህርት ቀን እንደተገኘ። ዝርዝሩን ለማየት አምዱን ይንኩ።",
+        "results_by_exam": "የፈተና በፈተና ውጤት",
+        "results_by_exam_desc": "የልጅዎ አማካይ ውጤት በእያንዳንዱ ፈተና። ዝርዝሩን ለማየት አምዱን ይንኩ።",
+        "att_two_weeks": "መገኘት — ያለፉት ሁለት ሳምንታት",
+        "att_two_weeks_desc": "በየቀኑ ከተመዘገቡት ተማሪዎች የተገኙ ወይም ያረፈዱ። ቀኑን ለማየት ነጥቡን ይንኩ።",
+        "school_att_desc": "በሚቆጣጠሯቸው ክፍሎች በሙሉ፦ በየቀኑ ከተመዘገቡት ተማሪዎች የተገኙ ወይም ያረፈዱ።",
+        "days_marked_one": "{{count}} ቀን ተመዝግቧል",
+        "days_marked_other": "{{count}} ቀናት ተመዝግበዋል",
+        "subjects_count_one": "{{count}} ትምህርት",
+        "subjects_count_other": "{{count}} ትምህርቶች",
+        "marks_count_one": "{{count}} ተማሪ ተመዝግቧል",
+        "marks_count_other": "{{count}} ተማሪዎች ተመዝግበዋል"
+    },
+    "offline": {
+        "offline": "ኢንተርኔት የለም። ከዚህ በፊት በዚህ ስልክ የከፈቷቸውን ገጾች አሁንም መክፈት ይችላሉ።",
+        "saved_copy": "ኢንተርኔት የለም — ይህ በዚህ ስልክ የተቀመጠ ቅጂ ነው። ያረጀ ሊሆን ይችላል።",
+        "not_sent": "አልተላከም — ኢንተርኔት የለም። ምንም አልተቀመጠም። ኢንተርኔት ሲመለስ እንደገና ይሞክሩ።"
     }
 }

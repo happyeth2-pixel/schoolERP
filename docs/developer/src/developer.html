@@ -40,6 +40,7 @@
     <li><a href="#activity">Activity diagrams</a></li>
     <li><a href="#sequence">Sequence diagrams</a></li>
     <li><a href="#state">State machines</a></li>
+    <li><a href="#perf">Speed, charts and offline mode</a></li>
     <li><a href="#security">Security and authorization</a></li>
     <li><a href="#i18n">Localization and theming</a></li>
     <li><a href="#deploy">Deployment and operations</a></li>
@@ -290,6 +291,7 @@ tests/Feature  tests/Unit  tests/e2e (Playwright)  tests/js (i18n parity)</pre>
     <tr><td>FR-COM-04</td><td>The owner sets the maximum file size (default 50 MB), capped by the server limit.</td><td><span class="pill must">Must</span></td></tr>
     <tr><td>FR-COM-05</td><td>Unread counts, read ticks, reply, edit (2 days), delete. Deleting erases the text and the stored file (saving disk space); the sender sees "You deleted this message", others see "This message was deleted". In a private chat either person may delete; in groups the sender or a group admin.</td><td><span class="pill should">Should</span></td></tr>
     <tr><td>FR-COM-07</td><td>Media works like Telegram: the sender sees an upload progress ring; the receiver sees a blurred preview / file card and taps the centre button to download; the ⋮ menu saves the file to the device.</td><td><span class="pill should">Should</span></td></tr>
+    <tr><td>FR-DASH-01</td><td>Charts: school attendance (14 days) on the office overview, class attendance (14 days) on the teacher home, attendance month by month and results exam by exam for parents. Tap or hover shows the exact figure.</td><td><span class="pill should">Should</span></td></tr>
     <tr><td>FR-COM-06</td><td>In-app notifications for absences, invoices, payments, approvals; school calendar; public website with CMS.</td><td><span class="pill should">Should</span></td></tr>
   </table>
 
@@ -314,9 +316,10 @@ tests/Feature  tests/Unit  tests/e2e (Playwright)  tests/js (i18n parity)</pre>
     <tr><td>NFR-06</td><td>Abuse protection</td><td>Brute force and scraping are throttled.</td><td>Named rate limiters (login, search, export, pdf, invitation, report-card lookup).</td></tr>
     <tr><td>NFR-07</td><td>Localization</td><td>All UI text in 4 languages.</td><td><code>tests/js/i18n-parity.mjs</code> fails on any missing key.</td></tr>
     <tr><td>NFR-08</td><td>Availability</td><td>Real-time failure never blocks the action.</td><td>RealtimeBroadcast circuit breaker; chat falls back to 4-second polling.</td></tr>
-    <tr><td>NFR-09</td><td>Performance</td><td>Lists paginate; large groups do not load every member on each poll.</td><td>Pagination, <code>withCount</code>/<code>withMax</code>, indexed foreign keys.</td></tr>
+    <tr><td>NFR-09</td><td>Performance</td><td>Lists paginate; large groups do not load every member on each poll. The first screen draws without waiting for slow figures.</td><td>Pagination, <code>withCount</code>/<code>withMax</code>, indexed foreign keys; main bundle ≈ 810 KB (255 KB gzip, was 1.7 MB); languages and Sentry load on demand; deferred dashboard overview; link prefetch. See <a href="#perf">Speed, charts and offline mode</a>.</td></tr>
     <tr><td>NFR-10</td><td>Maintainability</td><td>Changes are covered by tests.</td><td>~1,400 PHPUnit tests, Playwright suites per role.</td></tr>
     <tr><td>NFR-11</td><td>Weak networks</td><td>No page waits on an outside website before it can draw.</td><td>Fonts (Inter, Noto Sans Ethiopic, Playfair Display) are bundled by Vite through <code>@fontsource</code> packages in <code>resources/js/app.jsx</code>; <code>app.blade.php</code> loads nothing from other hosts.</td></tr>
+    <tr><td>NFR-13</td><td>Offline</td><td>Pages opened before still open without internet; nothing is written offline; nothing is left behind after sign-out.</td><td>Service worker <code>public/sw.js</code> (network-first pages, cache-first assets, wiped on sign-in/out); <code>OfflineBar</code> explains the state.</td></tr>
     <tr><td>NFR-12</td><td>Session safety</td><td>An expired form never shows an error page.</td><td>A 419 (CSRF token expired) redirects back to the same page with a "page expired, please try again" note (<code>bootstrap/app.php</code>).</td></tr>
   </table>
 </section>
@@ -1139,6 +1142,66 @@ stateDiagram-v2
 </section>
 
 <!-- ============================================================ 13 -->
+<!-- ============================================================ PERF -->
+<section class="page" id="perf">
+  <h2>Speed, charts and offline mode</h2>
+  <h3>What makes the first screen fast</h3>
+  <table>
+    <tr><th>Technique</th><th>Where</th><th>Effect</th></tr>
+    <tr><td>Bundled fonts</td><td><code>@fontsource/*</code> imported in <code>resources/js/app.jsx</code></td><td>No request to a font website blocks rendering.</td></tr>
+    <tr><td>Languages on demand</td><td><code>resources/js/i18n.js</code>: English is bundled; <code>am</code>/<code>om</code>/<code>ti</code> are dynamic imports. <code>i18n.changeLanguage()</code> is wrapped to load the file first; <code>app.jsx</code> waits for it before the first render.</td><td>Main bundle 1.72 MB → 0.81 MB.</td></tr>
+    <tr><td>Error monitoring on demand</td><td><code>resources/js/monitoring.js</code> imports <code>@sentry/react</code> only when a DSN is configured; <code>CrashGuard</code> (in <code>app.jsx</code>) replaces <code>Sentry.ErrorBoundary</code>.</td><td>Visitors without monitoring never download it.</td></tr>
+    <tr><td>Deferred dashboard</td><td><code>DashboardController@index</code>: office homes get <code>home</code> (one count for the task tiles) at once and <code>stats</code> via <code>Inertia::defer</code>; <code>Dashboard.jsx</code> wraps the overview in <code>&lt;Deferred&gt;</code> with a skeleton.</td><td>Task tiles appear before the slow queries finish.</td></tr>
+    <tr><td>Prefetch</td><td>Sidebar items (<code>prefetch</code>, hover), drawer tiles (<code>prefetch="click"</code>, on press), home <code>ActionTile</code>s (hover + press); <code>cacheFor="30s"</code>. Any non-GET visit calls <code>router.flushAll()</code> (<code>app.jsx</code>).</td><td>Pages open almost instantly; never stale after a save.</td></tr>
+  </table>
+  <div class="note"><b>Tests:</b> <code>tests/Concerns/BuildsSchool::props()</code> fetches deferred props the way the browser does (a partial reload) so existing assertions on <code>props['stats']</code> keep working.</div>
+
+  <h3>Charts</h3>
+  <p>Plain inline SVG, no chart library: <code>Components/charts/PercentTrend.jsx</code> (line, 0–100%) and <code>PercentBars.jsx</code> (bars, 0–100%), with <code>chartLabels.js</code> for school-calendar labels. One series each (the card title names it, so no legend), 2 px line / thin rounded bars, hairline grid, tap or hover tooltip with large hit areas, a hidden table for screen readers, colour from <code>--glass-chart-revenue</code> (validated for light and dark).</p>
+  <table>
+    <tr><th>Chart</th><th>Data</th></tr>
+    <tr><td>Office overview — attendance, last two weeks</td><td><code>executive.attendance_trend</code> = <code>AttendanceTrend::daily()</code> over the actor's sections</td></tr>
+    <tr><td>Teacher home — class attendance, last two weeks</td><td><code>homerooms[].trend</code> = <code>AttendanceTrend::daily()</code> per homeroom</td></tr>
+    <tr><td>Parent attendance — month by month</td><td><code>by_month</code> = <code>AttendanceTrend::monthly()</code> for the child</td></tr>
+    <tr><td>Parent results — exam by exam</td><td>computed in <code>Family/Results.jsx</code> from the published marks already on the page</td></tr>
+  </table>
+  <p><code>App\Support\AttendanceTrend</code> uses the school-wide formula (present + late ÷ marked) and leaves out days or months with no marks — "not taken" is not "0%".</p>
+</section>
+
+<section class="page">
+  <h3>Offline mode (service worker)</h3>
+  <p><code>public/sw.js</code>, registered from <code>app.jsx</code> in production builds. Service workers run only on HTTPS or <code>localhost</code>; on a plain-HTTP LAN address the app works normally, just without offline copies.</p>
+  <div class="mermaid">
+%%{init: {"themeVariables": {"fontSize": "16px"}, "flowchart": {"nodeSpacing": 20, "rankSpacing": 26}}}%%
+flowchart TD
+  R([Request from the page]) --> M{GET?}
+  M -- "no: POST /login or /logout" --> W[Wipe saved pages] --> N[Send to server]
+  M -- "no: any other write" --> N
+  M -- yes --> X{Download, PDF, chat file,<br/>storage, broadcasting?}
+  X -- yes --> N
+  X -- no --> A{/build or /images?}
+  A -- yes --> C1[Cache first:<br/>saved copy, else network and save]
+  A -- no --> P{Page or Inertia visit?}
+  P -- no --> N
+  P -- yes --> F{Network answers<br/>within 4 s?<br/>0 s if device offline}
+  F -- yes --> S[Show it; save a copy<br/>unless redirect or login]
+  F -- no --> H{Saved copy?}
+  H -- yes --> SC[Show saved copy +<br/>tell tabs: yellow bar]
+  H -- no --> I{Inertia visit?}
+  I -- prefetch --> FL[Fail quietly]
+  I -- visit --> L[409 X-Inertia-Location<br/>→ full page load]
+  I -- "full page load" --> OP[Friendly 'not saved on this phone'<br/>page in the user's language]
+  </div>
+  <table>
+    <tr><th>Rule</th><th>Why</th></tr>
+    <tr><td>Saved pages keyed by URL + kind (HTML, Inertia JSON, each partial reload)</td><td>The same address answers differently to a full load and to an Inertia visit.</td></tr>
+    <tr><td>Wiped on POST <code>/login</code>, POST <code>/logout</code> (incl. idle sign-out) and any answer that lands on <code>/login</code></td><td>No one sees the previous user's pages on a shared phone.</td></tr>
+    <tr><td>At most 60 pages; bump <code>VERSION</code> to drop all caches</td><td>Bounded storage; clean upgrades.</td></tr>
+    <tr><td>Writes are never queued</td><td>Money and marks must reach the server exactly once; the bar says "Not sent".</td></tr>
+  </table>
+  <p><code>Components/OfflineBar.jsx</code> keeps its state at module level (each page draws its own layout) and listens to <code>online</code>/<code>offline</code>, the worker's <code>offline-copy</code> messages and Inertia's <code>exception</code> event. The layout posts the user's language to the worker for its offline page.</p>
+</section>
+
 <section class="page" id="security">
   <h2>Security and authorization</h2>
   <h3>Layers</h3>

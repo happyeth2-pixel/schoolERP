@@ -5007,5 +5007,25 @@
         "you_deleted": "Ergaa kana haqxaniittu",
         "tap_to_download": "Buufachuuf tuqi",
         "more_actions": "Dabalata"
+    },
+    "charts": {
+        "att_by_month": "Argamuu ji'a ji'aan",
+        "att_by_month_desc": "Daa'imni keessan ji'a tokkoon tokkoon guyyoota barnootaa meeqa akka argame. Bal'ina isaa ilaaluuf utubaa tuqaa.",
+        "results_by_exam": "Bu'aa qormaata qormaataan",
+        "results_by_exam_desc": "Qabxii giddugaleessaa daa'ima keessanii qormaata tokkoon tokkoon. Bal'ina isaa ilaaluuf utubaa tuqaa.",
+        "att_two_weeks": "Argamuu — torban lamaan darban",
+        "att_two_weeks_desc": "Barattoota guyyaa guyyaan galmaa'an keessaa kan argaman ykn turan. Guyyaa ilaaluuf tuqaa.",
+        "school_att_desc": "Kutaalee isin to'attan hunda keessatti: barattoota guyyaa guyyaan galmaa'an keessaa kan argaman ykn turan.",
+        "days_marked_one": "Guyyaa {{count}} galmaa'e",
+        "days_marked_other": "Guyyoota {{count}} galmaa'an",
+        "subjects_count_one": "Gosa barnootaa {{count}}",
+        "subjects_count_other": "Gosoota barnootaa {{count}}",
+        "marks_count_one": "Barataa {{count}} galmaa'e",
+        "marks_count_other": "Barattoota {{count}} galmaa'an"
+    },
+    "offline": {
+        "offline": "Interneetiin hin jiru. Fuulota kanaan dura bilbila kana irratti banattan ammas banuu dandeessu.",
+        "saved_copy": "Interneetiin hin jiru — kun garagalcha bilbila kana irratti olkaa'ameedha. Kan durii ta'uu danda'a.",
+        "not_sent": "Hin ergamne — interneetiin hin jiru. Wanti tokkollee hin olkaa'amne. Yeroo interneetiin deebi'u irra deebi'aa yaalaa."
     }
 }

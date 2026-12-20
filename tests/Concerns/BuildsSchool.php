@@ -71,8 +71,25 @@ trait BuildsSchool
         return $p;
     }
 
+    /** The page's props, with any deferred props (Inertia::defer) fetched the way the browser does it. */
     protected function props($response): array
     {
-        return $response->original->getData()['page']['props'];
+        $page = $response->original->getData()['page'];
+        $props = $page['props'];
+
+        if (! empty($page['deferredProps'])) {
+            $partial = $this->get($page['url'], [
+                'X-Inertia' => 'true',
+                'X-Inertia-Version' => (string) $page['version'],
+                'X-Inertia-Partial-Component' => $page['component'],
+                'X-Inertia-Partial-Data' => collect($page['deferredProps'])->flatten()->implode(','),
+            ])->assertOk();
+            // the response's own array, not its JSON (JSON would turn 100.0 into 100)
+            $original = $partial->baseResponse->original ?? null;
+            $more = is_array($original) ? $original['props'] : $partial->json('props');
+            $props = array_merge($props, $more);
+        }
+
+        return $props;
     }
 }

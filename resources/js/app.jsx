@@ -21,12 +21,21 @@ import { createRoot } from 'react-dom/client';
 import { resetIdleClock } from './Components/IdleLogout';
 import i18n from './i18n';
 import { initNavHistory } from './navHistory';
-import { initMonitoring, syncMonitoringUser, Sentry } from './monitoring';
+import { initMonitoring, syncMonitoringUser, captureError } from './monitoring';
+import { Component } from 'react';
 import { applySchoolTheme, initTheme } from './theme';
 
 initMonitoring();
 initTheme();
 initNavHistory();
+
+// Offline mode (public/sw.js): pages opened before still show without internet. Service workers only run on
+// https or localhost; anywhere else this is simply skipped. Not in `npm run dev`, where files change constantly.
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+    window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js').catch(() => {});
+    });
+}
 
 // Inertia navigations after login never re-render app.blade.php's inline script (that only
 // reflects who was signed in at the last FULL page load), so the pseudonymous actor Sentry
@@ -38,6 +47,14 @@ router.on('navigate', (event) => {
 // a form that saves and comes back to the same page (Settings > Appearance) fires no 'navigate', so keep the
 // school's colours and light/dark rule current after every successful visit too
 router.on('success', (event) => applySchoolTheme(event.detail.page.props.theme));
+
+// Menu links preload their page on hover / press (Inertia prefetch). After anything is saved
+// (any non-GET visit), drop those preloaded copies so no page ever shows figures from before the save.
+router.on('before', (event) => {
+    if (event.detail.visit.method !== 'get' && !event.detail.visit.prefetch) {
+        router.flushAll();
+    }
+});
 
 // Back/forward never asks the server: Inertia re-shows its saved copy of the page. So going Back from Home
 // onto the sign-in page used to SHOW the sign-in form to someone who was still signed in -- it looked like
@@ -59,7 +76,24 @@ router.on('navigate', (event) => {
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
-/** Shown instead of a blank white screen if a page genuinely crashes; Sentry.ErrorBoundary reports the error and renders this. */
+/** Catches a page crash, reports it (when monitoring is on) and shows CrashFallback instead of a blank screen. */
+class CrashGuard extends Component {
+    state = { crashed: false };
+
+    static getDerivedStateFromError() {
+        return { crashed: true };
+    }
+
+    componentDidCatch(error, info) {
+        captureError(error, info);
+    }
+
+    render() {
+        return this.state.crashed ? <CrashFallback /> : this.props.children;
+    }
+}
+
+/** Shown instead of a blank white screen if a page genuinely crashes. */
 function CrashFallback() {
     return (
         <div className="flex min-h-screen items-center justify-center bg-stone-50 px-4 dark:bg-stone-900">
@@ -89,18 +123,21 @@ createInertiaApp({
         ),
     setup({ el, App, props }) {
         const initialLocale = props.initialPage?.props?.locale;
-        if (initialLocale) {
-            i18n.changeLanguage(initialLocale);
-        }
         syncMonitoringUser(props.initialPage?.props?.monitoringUserPseudonym);
 
         const root = createRoot(el);
-
-        root.render(
-            <Sentry.ErrorBoundary fallback={<CrashFallback />}>
+        const draw = () => root.render(
+            <CrashGuard>
                 <App {...props} />
-            </Sentry.ErrorBoundary>,
+            </CrashGuard>,
         );
+
+        // Draw once the person's language is ready (instant for English; one small download otherwise).
+        if (initialLocale && initialLocale !== 'en') {
+            i18n.changeLanguage(initialLocale).finally(draw);
+        } else {
+            draw();
+        }
     },
     progress: {
         color: '#4B5563',

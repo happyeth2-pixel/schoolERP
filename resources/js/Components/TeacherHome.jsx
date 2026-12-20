@@ -14,6 +14,8 @@ import {
     UserGroupIcon,
 } from '@heroicons/react/24/outline';
 import { greetingKey } from '@/greeting';
+import PercentTrend from '@/Components/charts/PercentTrend';
+import { dayLong, dayShort } from '@/Components/charts/chartLabels';
 import { usePage } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
 
@@ -27,7 +29,8 @@ const ATTENDANCE_LABEL_KEY = { none: 'attendance.home_take', partial: 'attendanc
 
 export default function TeacherHome({ stats }) {
     const { t } = useTranslation();
-    const { auth, today, chatUnread = 0 } = usePage().props;
+    const { auth, today, chatUnread = 0, locale } = usePage().props;
+    const calendar = auth.school?.calendar_preference ?? 'both';
     // the teacher's own page heading: a plain greeting by name, on the school's clock (see greeting.js)
     const greeting = <h1 className="font-display text-2xl font-bold text-brand-700 dark:text-stone-100 sm:text-3xl" data-testid="greeting">{t(greetingKey(today?.hour ?? 12), { name: auth.user.name })}</h1>;
     const has = (p) => (auth.permissions ?? []).includes(p);
@@ -108,6 +111,18 @@ export default function TeacherHome({ stats }) {
                 <ActionTile icon={BookOpenIcon} title={t('nav.my_library_loans')} href={route('library.mine')} />
                 <ActionTile icon={QuestionMarkCircleIcon} title={t('nav.help')} href={route('help.index')} />
             </div>
+
+            {homerooms.filter((h) => (h.trend ?? []).length >= 2).map((h) => (
+                <Card key={`trend-${h.id}`} as="section" aria-label={`${t('charts.att_two_weeks')} — ${h.label}`} data-testid="class-trend-card">
+                    <p className="text-lg font-bold text-stone-900 dark:text-stone-100">{t('charts.att_two_weeks')} — {h.label}</p>
+                    <p className="mb-3 text-sm text-stone-600 dark:text-stone-400">{t('charts.att_two_weeks_desc')}</p>
+                    <PercentTrend
+                        testId="class-trend"
+                        ariaLabel={`${t('charts.att_two_weeks')} — ${h.label}`}
+                        points={h.trend.map((d) => ({ key: d.date, short: dayShort(d.date, calendar), label: dayLong(d.date, calendar, locale), value: d.rate, note: t('charts.marks_count', { count: d.marked }) }))}
+                    />
+                </Card>
+            ))}
 
             {subjectClasses.length > 0 && (
                 <div data-testid="taught-only-note">

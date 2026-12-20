@@ -5007,5 +5007,25 @@
         "you_deleted": "You deleted this message",
         "tap_to_download": "Tap to download",
         "more_actions": "More"
+    },
+    "charts": {
+        "att_by_month": "Attendance month by month",
+        "att_by_month_desc": "How many school days your child was present each month. Tap a bar to see the details.",
+        "results_by_exam": "Results exam by exam",
+        "results_by_exam_desc": "Your child's average mark in each exam. Tap a bar to see the details.",
+        "att_two_weeks": "Attendance — last two weeks",
+        "att_two_weeks_desc": "Present or late, out of the students marked each day. Tap a point to see the day.",
+        "school_att_desc": "Across all classes you look after: present or late, out of the students marked each day.",
+        "days_marked_one": "{{count}} day marked",
+        "days_marked_other": "{{count}} days marked",
+        "subjects_count_one": "{{count}} subject",
+        "subjects_count_other": "{{count}} subjects",
+        "marks_count_one": "{{count}} student marked",
+        "marks_count_other": "{{count}} students marked"
+    },
+    "offline": {
+        "offline": "No internet. You can still open pages you opened before on this phone.",
+        "saved_copy": "No internet — this is the copy saved on this phone. It may be out of date.",
+        "not_sent": "Not sent — no internet. Nothing was saved. Try again when you are back online."
     }
 }

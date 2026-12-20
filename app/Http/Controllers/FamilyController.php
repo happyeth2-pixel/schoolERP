@@ -85,6 +85,10 @@ class FamilyController extends Controller
                     'remarks' => $r->remarks,
                 ])->values(),
                 'totals' => $totals + ['marked' => $marked],
+                // month by month, the last 12 months with marks (the page's bar chart)
+                'by_month' => \App\Support\AttendanceTrend::monthly(
+                    fn ($q) => $q->whereIn('enrollment_id', $student->enrollments()->pluck('enrollments.id'))
+                ),
                 // same formula as the school's attendance report: present + late, out of all recorded days
                 'rate' => $marked > 0 ? round(($totals['present'] + $totals['late']) / $marked * 100, 1) : null,
             ];
