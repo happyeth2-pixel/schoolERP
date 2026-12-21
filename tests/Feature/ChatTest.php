@@ -44,14 +44,12 @@ class ChatTest extends TestCase
         return Conversation::where('type', 'direct')->latest('id')->firstOrFail();
     }
 
-    public function test_a_parent_can_chat_with_their_childs_class_teacher_but_not_other_teachers_or_parents(): void
+    public function test_a_parent_chats_with_their_childs_class_teacher_and_never_with_other_parents(): void
     {
         $c = $this->direct($this->parentA, $this->teacher);
         $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['body' => 'Hello teacher'])->assertOk();
 
-        $this->actingAs($this->parentA)->post('/chat/direct', ['user_id' => $this->otherTeacher->id])->assertForbidden();
         $this->actingAs($this->parentA)->post('/chat/direct', ['user_id' => $this->parentB->id])->assertForbidden();
-        $this->actingAs($this->teacher)->post('/chat/direct', ['user_id' => $this->parentB->id])->assertForbidden();
 
         $names = collect($this->actingAs($this->parentA)->getJson('/chat/contacts')->json('contacts'))->pluck('id');
         $this->assertTrue($names->contains($this->teacher->id));
@@ -59,12 +57,69 @@ class ChatTest extends TestCase
         $this->assertFalse($names->contains($this->parentB->id));
     }
 
-    public function test_staff_in_other_branches_cannot_reach_each_other_but_the_owner_reaches_everyone(): void
+    public function test_all_staff_of_a_school_can_chat_with_each_other_across_branches(): void
     {
         $teacherB = $this->makeUser('teacher', $this->branchB->id);
-        $this->actingAs($this->teacher)->post('/chat/direct', ['user_id' => $teacherB->id])->assertForbidden();
+        $accountantB = $this->makeUser('accountant', $this->branchB->id);
+        $secondOwner = $this->makeUser('owner', null);
+
+        // teacher <-> teacher on another campus, staff <-> staff, owner <-> owner
+        $this->actingAs($this->teacher)->post('/chat/direct', ['user_id' => $teacherB->id])->assertRedirect();
+        $this->actingAs($accountantB)->post('/chat/direct', ['user_id' => $this->teacher->id])->assertRedirect();
+        $this->actingAs($this->owner)->post('/chat/direct', ['user_id' => $secondOwner->id])->assertRedirect();
         $this->actingAs($this->owner)->post('/chat/direct', ['user_id' => $teacherB->id])->assertRedirect();
         $this->actingAs($this->owner)->post('/chat/direct', ['user_id' => $this->parentB->id])->assertRedirect();
+
+        // the new-chat list shows them, with the other campus named
+        $row = collect($this->actingAs($this->teacher)->getJson('/chat/contacts')->json('contacts'))->firstWhere('id', $teacherB->id);
+        $this->assertNotNull($row, 'a teacher on another campus is in the list');
+        $this->assertStringContainsString($this->branchB->name, $row['subtitle']);
+
+        // still never: another school
+        $otherSchool = $this->school->replicate();
+        $otherSchool->name = 'Elsewhere Academy';
+        foreach (['slug', 'code', 'subdomain'] as $unique) {
+            if (array_key_exists($unique, $otherSchool->getAttributes())) {
+                $otherSchool->{$unique} = 'elsewhere-'.\Illuminate\Support\Str::random(5);
+            }
+        }
+        $otherSchool->save();
+        $stranger = $this->makeUser('teacher', null);
+        $stranger->update(['school_id' => $otherSchool->id]);
+        $this->actingAs($this->teacher)->post('/chat/direct', ['user_id' => $stranger->id])->assertForbidden();
+    }
+
+    public function test_staff_who_message_families_reach_any_parent_and_find_them_by_search(): void
+    {
+        // a teacher reaches a parent of another class and another branch; the list finds them by name or child
+        $this->actingAs($this->teacher)->post('/chat/direct', ['user_id' => $this->parentB->id])->assertRedirect();
+        $found = collect($this->actingAs($this->teacher)->getJson('/chat/contacts?q='.urlencode($this->parentB->name))->json('contacts'))->pluck('id');
+        $this->assertTrue($found->contains($this->parentB->id), 'search finds any parent of the school');
+        $unsearched = collect($this->actingAs($this->teacher)->getJson('/chat/contacts')->json('contacts'))->pluck('id');
+        $this->assertFalse($unsearched->contains($this->parentB->id), 'without a search, the list starts with their own families');
+
+        // the parent can answer, and finds that teacher by name
+        $this->actingAs($this->parentB)->post('/chat/direct', ['user_id' => $this->teacher->id])->assertRedirect();
+
+        // staff without the permission, and parent <-> parent, stay closed
+        $cashier = $this->makeUser('accountant', $this->branchA->id);
+        $cashier->revokePermissionTo('parent-messages');
+        $this->actingAs($cashier->fresh())->post('/chat/direct', ['user_id' => $this->parentA->id])->assertForbidden();
+        $this->actingAs($this->parentA)->post('/chat/direct', ['user_id' => $this->parentB->id])->assertForbidden();
+    }
+
+    public function test_group_members_can_be_messaged_where_the_rule_allows(): void
+    {
+        $this->actingAs($this->owner)->post('/chat/groups', ['title' => 'Mixed', 'user_ids' => [$this->teacher->id, $this->parentA->id]]);
+        $group = Conversation::where('title', 'Mixed')->firstOrFail();
+
+        $members = collect($this->actingAs($this->teacher)->get("/chat/{$group->id}")->original->getData()['page']['props']['active']['members'])->keyBy('id');
+        $this->assertTrue($members[$this->parentA->id]['can_message'], 'a teacher may message a parent from the member list');
+        $this->assertTrue($members[$this->owner->id]['can_message'], 'and a colleague');
+        $this->assertFalse($members[$this->teacher->id]['can_message'], 'never yourself');
+
+        $seen = collect($this->actingAs($this->parentA)->get("/chat/{$group->id}")->original->getData()['page']['props']['active']['members'])->keyBy('id');
+        $this->assertTrue($seen[$this->teacher->id]['can_message'], 'a parent may message the staff in the group');
     }
 
     public function test_starting_the_same_chat_twice_reuses_it(): void
@@ -192,10 +247,11 @@ class ChatTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['action' => 'chat.group_created']);
     }
 
-    public function test_a_direct_chat_becomes_read_only_when_the_teacher_is_no_longer_the_class_teacher(): void
+    public function test_a_direct_chat_becomes_read_only_when_the_teacher_may_no_longer_message_parents(): void
     {
         $c = $this->direct($this->parentA, $this->teacher);
-        $this->sectionA->update(['class_teacher_id' => $this->otherTeacher->id]);
+        $this->teacher->revokePermissionTo('parent-messages');
+        app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
 
         $this->actingAs($this->parentA)->postJson("/chat/{$c->id}/messages", ['body' => 'still there?'])->assertForbidden();
         $this->actingAs($this->parentA)->get("/chat/{$c->id}")->assertOk()->assertInertia(fn ($p) => $p->where('active.can_post', false));

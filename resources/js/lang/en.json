@@ -5006,7 +5006,8 @@
         "open_class_group": "Open the class group",
         "you_deleted": "You deleted this message",
         "tap_to_download": "Tap to download",
-        "more_actions": "More"
+        "more_actions": "More",
+        "message_button": "Message"
     },
     "charts": {
         "att_by_month": "Attendance month by month",

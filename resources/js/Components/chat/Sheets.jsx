@@ -268,6 +268,10 @@ export function GroupInfoSheet({ open, onClose, conversation, me }) {
                         <ChatAvatar id={m.id} name={m.name} photo={m.photo} size={42} />
                         <span className="min-w-0 flex-1 truncate text-base text-stone-900 dark:text-stone-100">{m.name}{m.id === me ? ` (${t('chat.you')})` : ''}</span>
                         {m.is_admin && <span className="rounded-full bg-brand-600/10 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:text-brand-300">{t('chat.admin')}</span>}
+                        {m.can_message && (
+                            <button type="button" onClick={() => router.post(route('chat.direct'), { user_id: m.id })}
+                                className="min-h-[40px] rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-900/30" data-testid={`chat-member-message-${m.id}`}>{t('chat.message_button')}</button>
+                        )}
                         {admin && !automatic && m.id !== me && (
                             <button type="button" onClick={async () => (await ask({ tone: 'danger', title: t('chat.remove_confirm', { name: m.name }), confirmLabel: t('chat.remove') })) && router.delete(route('chat.members.destroy', [conversation.id, m.id]), opts)}
                                 className="min-h-[40px] rounded-lg px-3 text-sm font-semibold text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/30">{t('chat.remove')}</button>

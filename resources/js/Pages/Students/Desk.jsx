@@ -1,6 +1,7 @@
 import Avatar from '@/Components/Avatar';
 import { BackLink, Button, Card, EmptyState, Page, StatusBadge, usePdfPreview } from '@/Components/ui';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import MessageButton, { useCanMessageParents } from '@/Components/chat/MessageButton';
 import { BanknotesIcon, ClipboardDocumentCheckIcon, DocumentChartBarIcon, IdentificationIcon, PencilSquareIcon, PrinterIcon, UserCircleIcon, UserIcon } from '@heroicons/react/24/outline';
 import { Link } from '@inertiajs/react';
 import { useTranslation } from 'react-i18next';
@@ -30,6 +31,7 @@ function AskElsewhere({ id, text }) {
 }
 
 export default function Desk({ student, can, fees, attendance, reportCard, profileUrl, viewProfileUrl, cardUrl }) {
+    const canMessage = useCanMessageParents();
     const { t } = useTranslation();
     const [openPdf, pdfModal] = usePdfPreview();
 
@@ -69,8 +71,13 @@ export default function Desk({ student, can, fees, attendance, reportCard, profi
                             {student.guardians.length === 0 ? (
                                 <p className="text-base text-stone-700 dark:text-stone-300" data-testid="no-guardian">{t('desk.no_parent')}</p>
                             ) : (
-                                <ul className="mt-1 space-y-1 text-base text-stone-800 dark:text-stone-200">
-                                    {student.guardians.map((g) => <li key={g.name}>{g.name} ({g.relationship}){g.phone ? ` · ${g.phone}` : ''}</li>)}
+                                <ul className="mt-1 space-y-2 text-base text-stone-800 dark:text-stone-200">
+                                    {student.guardians.map((g) => (
+                                        <li key={g.id ?? g.name} className="flex flex-wrap items-center gap-3">
+                                            <span>{g.name} ({g.relationship}){g.phone ? ` · ${g.phone}` : ''}</span>
+                                            {canMessage && g.id && g.active && <MessageButton userId={g.id} variant="quiet" />}
+                                        </li>
+                                    ))}
                                 </ul>
                             )}
                             <p className="mt-2 text-base text-stone-600 dark:text-stone-400">{t('desk.no_account_needed')}</p>

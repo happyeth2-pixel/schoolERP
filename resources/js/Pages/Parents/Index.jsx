@@ -1,5 +1,6 @@
 import Avatar from '@/Components/Avatar';
 import { CredentialsModal } from '@/Components/CredentialsPanel';
+import MessageButton, { useCanMessageParents } from '@/Components/chat/MessageButton';
 import Modal from '@/Components/Modal';
 import Pagination from '@/Components/Pagination';
 import { Alert, BackLink, Button, Card, EmptyState, Input, Page, StatusBadge, useConfirm } from '@/Components/ui';
@@ -117,6 +118,8 @@ export default function Index({ parents, parentsMeta, search: initialSearch, can
         if (ok) router.post(route('parents.reactivate', p.id), { reset_password: true }, { preserveScroll: true });
     };
 
+    const canMessage = useCanMessageParents();
+
     return (
         <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">{t('parents.title')}</h2>}>
             <Page
@@ -186,6 +189,7 @@ export default function Index({ parents, parentsMeta, search: initialSearch, can
                                     <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">{t('staff.col_last_login')}: {p.last_login_at ?? t('staff.never_signed_in')}</p>
                                 )}
                                 <div className="mt-4 flex flex-wrap gap-3">
+                                    {canMessage && p.status === 'active' && <MessageButton userId={p.id} />}
                                     {canView && <Button size="md" variant="quiet" onClick={() => setViewing(p)}>{t('staff.view_button')}</Button>}
                                     {canManage && <Button size="md" variant="quiet" onClick={() => resetPassword(p)}>{t('staff.reset_button')}</Button>}
                                     {canManage && p.status === 'active' && <Button size="md" variant="quiet" className="!text-red-700 hover:!bg-red-50 dark:!text-red-300" onClick={() => disable(p)}>{t('staff.disable_button')}</Button>}

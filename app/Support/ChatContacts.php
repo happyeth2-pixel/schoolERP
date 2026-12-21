@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\Gate;
  * THE rule for who may chat with whom. Every chat action (starting a chat, adding someone to a group,
  * sending into a one-to-one chat) asks canContact(); the "new chat" list is built from the same rule.
  *
- *  - staff <-> staff: same school, and either is org-wide (owner, org-level auditor) or both are in the
- *    same branch;
- *  - staff <-> parent: only where StudentPolicy::sendMessage already lets that staff member message about one
- *    of that parent's children (the child's homeroom teacher, or a branch admin/owner over the child's
- *    branch with `parent-messages`) -- exactly the reach the older per-student Messages already had;
+ *  - staff <-> staff: anyone on the staff of the same school -- teachers with teachers, owners with
+ *    owners, any branch with any other (colleagues on another campus are listed with their branch's name);
+ *  - staff <-> parent: any staff member holding `parent-messages` (the owner decides who, per account) with
+ *    any parent of the school. The "new chat" list starts with the families they look after (their class,
+ *    their branch) and finds every other parent of the school by search;
  *  - parent <-> parent: never (families' contact details are not shared with each other);
  *  - students and inactive accounts: never.
  */
@@ -48,7 +48,7 @@ class ChatContacts
         }
 
         if (self::isStaff($a) && self::isStaff($b)) {
-            return $a->isOrgWide() || $b->isOrgWide() || $a->branch_id === $b->branch_id;
+            return true; // same school and both active: checked above
         }
         if (self::isStaff($a) && self::isParent($b)) {
             return self::staffCanReachParent($a, $b);
@@ -62,12 +62,8 @@ class ChatContacts
 
     public static function staffCanReachParent(User $staff, User $parent): bool
     {
-        if (! $staff->can('parent-messages')) {
-            return false;
-        }
-
-        return $parent->children()->with('currentEnrollment.section')->get()
-            ->contains(fn (Student $s) => Gate::forUser($staff)->allows('sendMessage', $s));
+        // same school and both active are already checked by canContact()
+        return $staff->can('parent-messages');
     }
 
     /**
@@ -99,6 +95,16 @@ class ChatContacts
                 $people->push(self::row($s, $subtitle, $homeroomOf->isNotEmpty() ? 'teachers' : 'staff'));
             }
 
+            // typing a name finds anyone on the staff who talks with families, not only their children's own
+            if ($search !== '') {
+                $listed = $people->pluck('id')->flip();
+                $more = self::staffQuery($user, $search)->with('branch:id,name')->limit($limit)->get()
+                    ->filter(fn (User $s) => ! $listed->has($s->id) && $s->can('parent-messages'));
+                foreach ($more as $s) {
+                    $people->push(self::row($s, $s->title ?: self::roleLabel($s), 'staff'));
+                }
+            }
+
             return $people->sortBy([['group', 'desc'], ['name', 'asc']])->values()->take($limit);
         }
 
@@ -106,21 +112,22 @@ class ChatContacts
             return $people;
         }
 
-        // colleagues
-        $colleagues = self::staffQuery($user, $search)
-            ->when(! $user->isOrgWide(), fn ($q) => $q->where(fn ($w) => $w->whereNull('branch_id')->orWhere('branch_id', $user->branch_id)))
-            ->limit($limit)->get();
+        // colleagues: the whole staff of the school, own branch first; someone on another campus says which
+        $colleagues = self::staffQuery($user, $search)->with('branch:id,name')->limit($limit)->get()
+            ->sortBy(fn (User $c) => $c->branch_id === null || $c->branch_id === $user->branch_id ? 0 : 1)->values();
         foreach ($colleagues as $c) {
-            $people->push(self::row($c, $c->title ?: self::roleLabel($c), 'staff'));
+            $who = $c->title ?: self::roleLabel($c);
+            $elsewhere = $c->branch_id !== null && $user->branch_id !== null && $c->branch_id !== $user->branch_id;
+            $people->push(self::row($c, $elsewhere && $c->branch ? "{$who} · {$c->branch->name}" : $who, 'staff'));
         }
 
         // families this person may message
         if ($user->can('parent-messages')) {
-            $students = self::reachableStudents($user)->with('guardians')->get(['students.id', 'students.first_name', 'students.branch_id', 'students.school_id']);
+            $students = self::reachableStudents($user)->with('guardians', 'currentEnrollment.section.grade')->get(['students.id', 'students.first_name', 'students.branch_id', 'students.school_id']);
             $childrenOf = [];
             foreach ($students as $st) {
                 foreach ($st->guardians as $p) {
-                    $childrenOf[$p->id][] = $st->first_name;
+                    $childrenOf[$p->id][] = self::childLabel($st);
                 }
             }
             if ($childrenOf) {
@@ -130,6 +137,21 @@ class ChatContacts
                     ->orderBy('name')->limit($limit)->get();
                 foreach ($parents as $p) {
                     $people->push(self::row($p, __('chat.parent_of', ['names' => collect($childrenOf[$p->id])->unique()->join(', ')]), 'parents'));
+                }
+            }
+
+            // typing a name or phone finds every parent of the school, not only the families this person looks after
+            if ($search !== '') {
+                $listed = $people->pluck('id')->flip();
+                $more = User::role('parent')->where('school_id', $user->school_id)->where('status', 'active')
+                    ->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")
+                        ->orWhereHas('children', fn ($c) => $c->where('first_name', 'like', "%{$search}%")))
+                    ->with('children.currentEnrollment.section.grade')
+                    ->orderBy('name')->limit($limit)->get()
+                    ->reject(fn (User $p) => $listed->has($p->id));
+                foreach ($more as $p) {
+                    $names = $p->children->map(fn (Student $c) => self::childLabel($c))->unique()->join(', ');
+                    $people->push(self::row($p, $names !== '' ? __('chat.parent_of', ['names' => $names]) : __('chat.role_parent'), 'parents'));
                 }
             }
         }
@@ -181,6 +203,14 @@ class ChatContacts
             ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$search}%")->orWhere('phone', 'like', "%{$search}%")
                 ->orWhere('title', 'like', "%{$search}%")->orWhereHas('roles', fn ($r) => $r->where('name', 'like', '%'.str_replace(' ', '_', $search).'%'))))
             ->orderBy('name');
+    }
+
+    /** "Abenezer (Grade 5 A)": the class tells apart families whose names are the same. */
+    private static function childLabel(Student $child): string
+    {
+        $section = $child->currentEnrollment?->section;
+
+        return $section ? "{$child->first_name} (".trim(($section->grade?->name ?? '').' '.$section->name).')' : $child->first_name;
     }
 
     private static function roleLabel(User $u): string

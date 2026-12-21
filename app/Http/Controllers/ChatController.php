@@ -654,8 +654,17 @@ class ChatController extends Controller
             $participants = $participants->filter(fn ($p) => $p->user_id === $user->id || ! $parentIds->has($p->user_id));
         }
 
-        return $participants->map(fn ($p) => ['id' => $p->user_id, 'name' => $p->user?->name, 'photo' => $p->user?->profile_photo_url, 'is_admin' => $p->is_admin])
-            ->sortBy([['is_admin', 'desc'], ['name', 'asc']])->values();
+        // full accounts (the list itself loads only names and photos) for the chat rule's school/status/role checks
+        $people = User::whereKey($participants->pluck('user_id'))->with('roles')->get()->keyBy('id');
+
+        return $participants->map(fn ($p) => [
+            'id' => $p->user_id,
+            'name' => $p->user?->name,
+            'photo' => $p->user?->profile_photo_url,
+            'is_admin' => $p->is_admin,
+            // tap a member to message them privately, wherever the chat rule allows it
+            'can_message' => $p->user_id !== $user->id && $people->has($p->user_id) && ChatContacts::canContact($user, $people[$p->user_id]),
+        ])->sortBy([['is_admin', 'desc'], ['name', 'asc']])->values();
     }
 
     /** Live update to everyone in the conversation; never lets a down socket server break the action itself. */

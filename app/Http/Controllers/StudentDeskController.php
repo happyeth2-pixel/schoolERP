@@ -59,6 +59,8 @@ class StudentDeskController extends Controller
                 'class' => $student->currentEnrollment?->section ? "{$student->currentEnrollment->section->grade->name} {$student->currentEnrollment->section->name}" : null,
                 'status' => $student->status,
                 'guardians' => $student->guardians->map(fn ($g) => [
+                    'id' => $g->id,
+                    'active' => ($g->status ?? 'active') === 'active',
                     'name' => $g->name,
                     'relationship' => Student::relationshipLabel($g->pivot->relationship),
                     'phone' => $canContact && $g->phone ? PhoneNumber::display($g->phone) : null,

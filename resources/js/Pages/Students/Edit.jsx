@@ -23,6 +23,7 @@ import {
 import { todayISO } from '@/calendar';
 import { useUnsavedGuard } from '@/useUnsavedGuard';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import MessageButton, { useCanMessageParents } from '@/Components/chat/MessageButton';
 import { BookOpenIcon, ChatBubbleLeftRightIcon, DocumentChartBarIcon, ExclamationTriangleIcon, HeartIcon, IdentificationIcon, LifebuoyIcon, PhoneIcon, UserPlusIcon } from '@heroicons/react/24/outline';
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
@@ -383,6 +384,7 @@ function DetailsForm({ student, canManage }) {
 }
 
 export default function Edit({ student, guardianRelationships, canOverrideCapacity, canManage, availableServices, transferSections, canManageServices, minWithdrawDate, canViewMedical, canViewDiscipline, canMessage }) {
+    const canMessageParents = useCanMessageParents();
     const { t } = useTranslation();
     const { errors: pageErrors, flash } = usePage().props;
     const credentials = flash?.credentials;
@@ -472,6 +474,7 @@ export default function Edit({ student, guardianRelationships, canOverrideCapaci
                                         {g.email && <span className="block break-words text-base text-stone-600 dark:text-stone-400">{g.email}</span>}
                                     </span>
                                     <span className="flex flex-wrap gap-2">
+                                        {canMessageParents && g.active && <MessageButton userId={g.id} />}
                                         {g.phone && <Button as="a" href={`tel:${g.phone.replace(/\s+/g, '')}`} size="md" variant="secondary" icon={PhoneIcon}>{g.phone}</Button>}
                                         {canManage && <Button size="md" variant="quiet" onClick={() => removeGuardian(g)}>{t('student.unlink')}</Button>}
                                     </span>

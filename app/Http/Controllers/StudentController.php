@@ -515,6 +515,7 @@ class StudentController extends Controller
                     : null,
                 'guardians' => $student->guardians->map(fn ($g) => [
                     'id' => $g->id,
+                    'active' => ($g->status ?? 'active') === 'active',
                     'name' => $g->name,
                     'email' => $g->email,
                     // a parent's number is what a front desk needs to call them; only shown to people who manage students
