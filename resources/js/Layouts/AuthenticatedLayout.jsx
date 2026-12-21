@@ -603,6 +603,7 @@ export default function AuthenticatedLayout({ header, children }) {
         return () => { clearTimeout(t0); off(); };
     }, []);
     const onHome = route().current('dashboard');
+    const inChat = route().current('chat.*');
     const { t } = useTranslation();
     const user = auth.user;
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -667,7 +668,9 @@ export default function AuthenticatedLayout({ header, children }) {
                         <IconButton icon={ChevronRightIcon} label={t('layout.go_forward')} className="hidden shrink-0 sm:inline-flex" onClick={() => window.history.forward()} />
                         {/* Parents and teachers have no menu, so their way home is this house icon (shown everywhere
                             except on the home page itself) -- e.g. from inside a chat straight back to their buttons. */}
-                        {noSidebar && !onHome && (
+                        {/* Office staff get it inside Chat too: there the menu is hidden behind the button on a phone,
+                            and one tap home beats walking Back through the chats. */}
+                        {(noSidebar || inChat) && !onHome && (
                             <IconButton
                                 icon={HomeIcon}
                                 label={t('layout.back_home')}

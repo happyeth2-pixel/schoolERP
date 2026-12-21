@@ -490,6 +490,8 @@ export default function ChatIndex({ conversations: initialList, active, messages
     const [list, setList] = useState(initialList);
     const [newOpen, setNewOpen] = useState(false);
     const [boxRef, height] = useFillHeight();
+    const openedFromList = useRef(false);
+    useEffect(() => { if (!active) openedFromList.current = false; }, [active]);
 
     useEffect(() => setList(initialList), [initialList]);
 
@@ -518,8 +520,21 @@ export default function ChatIndex({ conversations: initialList, active, messages
     }, [me, refreshList, active]);
 
     const onRead = useCallback((id) => setList((l) => l.map((c) => (c.id === id ? { ...c, unread: 0 } : c))), []);
-    const open = (id) => router.get(route('chat.show', id), {}, visitOpts);
-    const back = () => router.get(route('chat.index'), {}, visitOpts);
+    // Back must not pile up: list -> chat adds ONE history entry, the chat's own back arrow takes it off again
+    // (instead of adding the list a second time), and switching chats on a wide screen swaps the entry. So from
+    // any chat the phone's Back goes to the list, and from the list straight to where the person came from.
+    const open = (id) => {
+        if (!active) openedFromList.current = true;
+        router.get(route('chat.show', id), {}, { ...visitOpts, replace: !!active });
+    };
+    const back = () => {
+        if (openedFromList.current) {
+            openedFromList.current = false;
+            window.history.back();
+        } else {
+            router.get(route('chat.index'), {}, { ...visitOpts, replace: true });
+        }
+    };
 
     return (
         <AuthenticatedLayout header={<h2 className="text-lg font-semibold text-stone-800 dark:text-stone-200">{t('chat.title')}</h2>}>

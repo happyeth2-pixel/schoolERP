@@ -132,10 +132,10 @@ mindmap
     <tr><th>Role</th><th>Scope</th><th>Typical work</th></tr>
     <tr><td><b>Owner</b></td><td>Whole school</td><td>Everything; settings, colours, approvals, finance, staff.</td></tr>
     <tr><td><b>Branch admin</b></td><td>One branch (or org-wide)</td><td>Principal, registrar or front desk; the exact permission set decides which. Accounts titled "Registrar" also hold <code>verify-payments</code> and check parents' payment slips.</td></tr>
-    <tr><td><b>Teacher</b></td><td>Own classes</td><td>Attendance, marks, homework, class chat group.</td></tr>
+    <tr><td><b>Teacher</b></td><td>Own classes</td><td>Attendance, marks, homework, class chat group; chats with any colleague and with the families they may message.</td></tr>
     <tr><td><b>Accountant</b></td><td>Branch or school</td><td>Invoices, payment verification, refunds, accounting.</td></tr>
     <tr><td><b>Auditor</b></td><td>Read-only</td><td>Sees everything in scope, changes nothing.</td></tr>
-    <tr><td><b>Parent</b></td><td>Own children</td><td>Attendance, results, fees and payments, chat with the class teacher.</td></tr>
+    <tr><td><b>Parent</b></td><td>Own children</td><td>Attendance, results, fees and payments; chats with the class teacher and with school staff who handle families (never with other parents).</td></tr>
   </table>
 </section>
 
@@ -346,6 +346,7 @@ flowchart LR
     UC6([Pay a bill / upload slip]):::uc
     UC7([Verify payment]):::uc
     UC8([Chat and school groups]):::uc
+    UC13([Message a colleague or parent]):::uc
     UC9([Run payroll]):::uc
     UC10([View activity history]):::uc
     UC11([Set colours and limits]):::uc
@@ -362,6 +363,10 @@ flowchart LR
   PA --- UC8
   TE --- UC8
   OW --- UC8
+  TE --- UC13
+  BA --- UC13
+  AC --- UC13
+  OW --- UC13
   OW --- UC9
   AU --- UC10
   OW --- UC10
@@ -599,6 +604,8 @@ classDiagram
     +canContact(User a, User b)$ bool
     +for(User, search)$ Collection
     +canCreateGroups(User)$ bool
+    -staffCanReachParent(User)$ bool
+    -childLabel(Student)$ string
   }
   class ChatGroups {
     &lt;&lt;service&gt;&gt;
@@ -1047,6 +1054,43 @@ sequenceDiagram
   PC->>DB: COMMIT
   PC->>N: PaymentVerified → guardians
   PC-->>UI: redirect with success flash
+  </div>
+  <h3>Who can start a private chat with whom</h3>
+  <p>One rule, <code>ChatContacts::canContact(a, b)</code>, decides every private chat. It is checked when the contact list is built, when a <b>Message</b> button is shown (<code>members[].can_message</code>, <code>useCanMessageParents()</code>) and again on the server in <code>ChatController@startDirect</code>, so a hidden button is a convenience, never the protection.</p>
+  <table class="small">
+    <tr><th>From \ To</th><th>Staff (any role, any branch)</th><th>Parent</th></tr>
+    <tr><td><b>Staff</b></td><td>✅ always (same school, both active)</td><td>✅ if the staff member holds <code>parent-messages</code></td></tr>
+    <tr><td><b>Parent</b></td><td>✅ staff who hold <code>parent-messages</code> (own children's class teachers listed first)</td><td>❌ never</td></tr>
+  </table>
+  <p class="small">Never across schools, never with an inactive account. In <i>New chat</i> an empty search lists one's own circle first (own branch colleagues, own families); typing searches the whole school by name, phone or child's name. Parents with the same name are told apart by their child's class, e.g. <i>Abenezer (Grade 5 A)</i>.</p>
+
+  <p class="small"><b>Back button inside Chat.</b> Opening a chat from the list pushes one history entry; the chat's own ← arrow calls <code>history.back()</code> (it does not push the list again); switching chats on a wide screen uses <code>replace</code>. So the phone's Back goes chat → list → the page before Chat, never through every chat opened. Inside Chat the header's 🏠 Home is shown for every role, not only for parents and teachers.</p>
+
+  <h3>Start a private chat from a profile</h3>
+  <div class="mermaid">
+sequenceDiagram
+  autonumber
+  actor S as Staff member
+  participant UI as Find Parent / student page / group info
+  participant CC as ChatController@startDirect
+  participant CT as ChatContacts
+  participant DB as Database
+  S->>UI: press Message next to a person
+  UI->>CC: POST /chat/direct {user_id}
+  CC->>CT: canContact(me, them)?
+  alt not allowed
+    CT-->>CC: false
+    CC-->>UI: 403 "You can't message this person"
+  else allowed
+    CT-->>CC: true
+    CC->>DB: find the direct chat of these two people
+    opt none yet
+      CC->>DB: create conversation + 2 participants (one transaction)
+    end
+    CC-->>UI: redirect /chat/{id}
+    UI-->>S: chat opens, ready to type
+  end
+  Note over CC,DB: Pressing Message twice never makes a second chat
   </div>
   <h3>Send a chat message</h3>
   <div class="mermaid">
